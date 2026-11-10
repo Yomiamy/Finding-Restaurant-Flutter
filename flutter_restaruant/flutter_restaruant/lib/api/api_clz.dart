@@ -176,10 +176,13 @@ final dioClient = () {
     ],
   );
   final insp = inspector;
-  if (kDebugMode && insp != null) {
-    client.dio.interceptors.add(
-      FlutterInspectorDioInterceptor(insp, sourceDio: client.dio),
-    );
+  if (kDebugMode) {
+    if (insp != null) {
+      client.dio.interceptors.add(
+        FlutterInspectorDioInterceptor(insp, sourceDio: client.dio),
+      );
+    }
+    client.dio.interceptors.add(createZeroInspectorDioInterceptor());
   }
   return client;
 }();
