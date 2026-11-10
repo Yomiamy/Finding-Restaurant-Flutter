@@ -71,6 +71,7 @@ dependencies:
 
   # 開發除錯工具 (Developer Tooling — debug only)
   flutter_inspector_kit: ^3.1.0 # App 內除錯儀表板 (網路/導航/日誌)，全數以 kDebugMode 圍住
+  zero_inspector_kit: ^2.4.0 # App 內開發者控制台 (網路/日誌/DB/SharedPreferences/FPS/記憶體/異常)，全數以 kDebugMode 圍住
 
   # Standard Flutter SDK and core packages
   flutter:
