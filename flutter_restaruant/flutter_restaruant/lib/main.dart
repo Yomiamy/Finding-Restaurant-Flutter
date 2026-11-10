@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:logger/logger.dart';
+import 'package:zero_inspector_kit/zero_inspector_kit.dart';
 
 import 'features/component/ad/ad_barrel.dart';
 import 'api/dto/ai_model_config.dart';
@@ -47,6 +48,7 @@ void main() async {
       // 於 runApp 前載入，使 isGuest 可被 UI 同步查詢
       SignInManager().loadPrefs(),
       if (kDebugMode) registerSharedPreferencesSource(),
+      if (kDebugMode) initZeroInspector(),
     ]);
 
     // App Check：驗證請求來自正版 App，保護 Firebase AI（Gemini）等後端配額。
@@ -76,7 +78,11 @@ void main() async {
     Logger().e('Initialization failed', error: e, stackTrace: st);
   }
 
-  runApp(const FindingRestaruantApp());
+  runApp(
+    kDebugMode
+        ? ZeroInspectorKit.wrapApp(const FindingRestaruantApp())
+        : const FindingRestaruantApp(),
+  );
 }
 
 /// release 的 `providerApple`。
@@ -96,8 +102,11 @@ class FindingRestaruantApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PlatformApp(
     navigatorKey: navigatorKey,
-    navigatorObservers: kDebugMode && inspector != null
-        ? [inspector!.navigatorObserver]
+    navigatorObservers: kDebugMode
+        ? [
+            if (inspector != null) inspector!.navigatorObserver,
+            InspectorRouteObserver(),
+          ]
         : const [],
     localizationsDelegates: const [
       S.delegate,
