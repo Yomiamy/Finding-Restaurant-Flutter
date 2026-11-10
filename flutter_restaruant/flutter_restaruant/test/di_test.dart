@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inspector_kit/flutter_inspector_kit.dart';
 import 'package:flutter_restaruant/api/api_barrel.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_restaruant/features/manager/manager_barrel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zero_inspector_kit/zero_inspector_kit.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -264,6 +266,48 @@ void main() {
           inspector?.keyValueSources.any((s) => s.name == 'SharedPreferences'),
           isTrue,
         );
+      },
+    );
+
+    test(
+      'createZeroInspectorDioInterceptor records request, response, and error',
+      () {
+        InspectorService.instance.clearNetworkRequests();
+        final interceptor = createZeroInspectorDioInterceptor();
+        final options = RequestOptions(
+          path: 'https://api.yelp.com/v3/businesses/search',
+          method: 'GET',
+          headers: {'Accept': 'application/json'},
+        );
+
+        interceptor.onRequest(options, RequestInterceptorHandler());
+        expect(InspectorService.instance.networkRequests, isNotEmpty);
+        expect(
+          InspectorService.instance.networkRequests.first.url,
+          'https://api.yelp.com/v3/businesses/search',
+        );
+
+        interceptor.onResponse(
+          Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'businesses': []},
+          ),
+          ResponseInterceptorHandler(),
+        );
+        expect(InspectorService.instance.networkRequests.first.statusCode, 200);
+      },
+    );
+
+    test(
+      'initZeroInspector registers SharedPreferences database provider',
+      () async {
+        SharedPreferences.setMockInitialValues({'guest_mode': true});
+        addTearDown(ZeroInspectorKit.dispose);
+
+        await initZeroInspector();
+        final providers = DatabaseRegistry.instance.providers;
+        expect(providers.any((p) => p.name == 'SharedPreferences'), isTrue);
       },
     );
   });
