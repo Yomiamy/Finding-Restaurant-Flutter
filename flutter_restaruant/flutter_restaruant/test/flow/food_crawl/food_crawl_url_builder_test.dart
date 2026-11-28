@@ -61,12 +61,42 @@ void main() {
       });
 
       expect(uri, isNotNull);
-      expect(uri!.host, 'www.google.com');
+      expect(uri!.scheme, 'https');
+      expect(uri.host, 'www.google.com');
       expect(uri.path, '/maps/dir/');
       expect(uri.queryParameters['api'], '1');
       expect(uri.queryParameters['origin'], '25.0418,121.5435');
       expect(uri.queryParameters['destination'], '台北市大安區敦化南路20號');
       expect(uri.queryParameters.containsKey('waypoints'), isFalse);
+    });
+
+    test('超範圍經緯度降級為店名，且非座標站點內的 | 字元被消毒不切斷 waypoints', () {
+      const outOfRangeWithPipe = RestaurantEntity(
+        id: 'biz-pipe',
+        name: 'Bistro X | 台北大安店',
+        coordinates: RestaurantCoordinatesEntity(
+          latitude: 95.0,
+          longitude: 185.0,
+        ),
+      );
+      const itinerary = FoodCrawlItineraryEntity(
+        stops: [
+          FoodCrawlStopEntity(restaurantId: 'biz-1'),
+          FoodCrawlStopEntity(restaurantId: 'biz-pipe'),
+          FoodCrawlStopEntity(restaurantId: 'biz-4'),
+        ],
+      );
+
+      final uri = FoodCrawlUrlBuilder.buildGoogleMapsRouteUri(itinerary, const {
+        'biz-1': _Data.withCoords,
+        'biz-pipe': outOfRangeWithPipe,
+        'biz-4': _Data.withDisplayAddress,
+      });
+
+      expect(uri, isNotNull);
+      expect(uri!.scheme, 'https');
+      expect(uri.queryParameters['waypoints'], 'Bistro X 台北大安店');
+      expect(uri.queryParameters['waypoints']?.contains('|'), isFalse);
     });
 
     test('4 站時以 | 串接中間 2 個 waypoints（座標→地址→店名降級）', () {
@@ -145,6 +175,7 @@ void main() {
         selectedDate: _Data.date,
       );
 
+      expect(uri.scheme, 'https');
       expect(uri.host, 'calendar.google.com');
       expect(uri.path, '/calendar/render');
       expect(uri.queryParameters['action'], 'TEMPLATE');

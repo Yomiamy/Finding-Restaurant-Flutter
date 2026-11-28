@@ -92,11 +92,21 @@ abstract final class FoodCrawlUrlBuilder {
   static String? _resolveLocationToken(RestaurantEntity restaurant) {
     final lat = restaurant.coordinates?.latitude;
     final lng = restaurant.coordinates?.longitude;
-    if (lat != null && lng != null && lat.isFinite && lng.isFinite) {
+    if (lat != null &&
+        lng != null &&
+        lat.isFinite &&
+        lng.isFinite &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180) {
       return '$lat,$lng';
     }
-    final address = _resolveHumanAddress(restaurant);
-    return address.isEmpty ? null : address;
+    // Google Maps 以 '|' 作為 waypoints 分隔符，非座標文字須置換避免切斷單一站點。
+    final sanitized = _resolveHumanAddress(
+      restaurant,
+    ).replaceAll('|', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return sanitized.isEmpty ? null : sanitized;
   }
 
   static String _resolveHumanAddress(RestaurantEntity restaurant) {

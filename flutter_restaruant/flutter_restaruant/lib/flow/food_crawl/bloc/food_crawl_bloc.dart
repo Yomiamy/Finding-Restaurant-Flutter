@@ -97,7 +97,8 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
       if (requestId != _requestId || isClosed) return;
 
       final restaurantsById = <String, RestaurantEntity>{
-        for (final r in validRestaurants) r.id!.trim(): r,
+        for (final r in validRestaurants)
+          r.id!.trim(): r.id == r.id!.trim() ? r : r.copyWith(id: r.id!.trim()),
       };
       emit(
         FoodCrawlSuccess(

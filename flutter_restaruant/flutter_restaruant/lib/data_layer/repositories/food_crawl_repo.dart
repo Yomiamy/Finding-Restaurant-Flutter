@@ -209,6 +209,14 @@ class FoodCrawlRepo implements FoodCrawlRepository {
     return '${match.group(1)}:${match.group(2)}';
   }
 
+  static String _escapeXml(String value) => value
+      .replaceAll(RegExp(r'[\r\n]+'), ' ')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+
   /// 將勾選餐廳、當日營業時間、出發日期與起始時間格式化為隔離提示詞。
   @visibleForTesting
   static String formatPrompt({
@@ -228,7 +236,7 @@ class FoodCrawlRepo implements FoodCrawlRepository {
 
     buffer.writeln('【行程條件】');
     buffer.writeln('- 出發日期：$dateStr（$weekdayStr）');
-    buffer.writeln('- 起始時間：${startTime.trim()}');
+    buffer.writeln('- 起始時間：${_escapeXml(startTime.trim())}');
     buffer.writeln('- 候選餐廳數量：${restaurants.length} 間');
 
     buffer.writeln('\n【使用者勾選之真實候選餐廳名單】');
@@ -238,7 +246,8 @@ class FoodCrawlRepo implements FoodCrawlRepository {
       final trimmedId = restaurant.id?.trim() ?? '';
       final detail = detailsById[trimmedId];
       final hoursText = formatHoursForDate(detail, date);
-      final name = restaurant.name?.trim() ?? '未知餐廳';
+      final rawName = restaurant.name?.trim();
+      final name = (rawName != null && rawName.isNotEmpty) ? rawName : '未知餐廳';
       final categories = restaurant.categories
           ?.map((c) => c.title?.trim())
           .whereType<String>()
@@ -251,16 +260,17 @@ class FoodCrawlRepo implements FoodCrawlRepository {
       final address = (displayAddress != null && displayAddress.isNotEmpty)
           ? displayAddress
           : (restaurant.location?.address1?.trim() ?? '');
+      final price = restaurant.price?.trim();
       final lat = restaurant.coordinates?.latitude;
       final lng = restaurant.coordinates?.longitude;
 
-      buffer.writeln('<restaurant id="$trimmedId">');
-      buffer.writeln('  店名：$name');
+      buffer.writeln('<restaurant id="${_escapeXml(trimmedId)}">');
+      buffer.writeln('  店名：${_escapeXml(name)}');
       if (categories != null && categories.isNotEmpty) {
-        buffer.writeln('  料理分類：$categories');
+        buffer.writeln('  料理分類：${_escapeXml(categories)}');
       }
-      if (restaurant.price != null && restaurant.price!.trim().isNotEmpty) {
-        buffer.writeln('  價位：${restaurant.price!.trim()}');
+      if (price != null && price.isNotEmpty) {
+        buffer.writeln('  價位：${_escapeXml(price)}');
       }
       if (restaurant.rating != null) {
         buffer.writeln(
@@ -268,9 +278,16 @@ class FoodCrawlRepo implements FoodCrawlRepository {
         );
       }
       if (address.isNotEmpty) {
-        buffer.writeln('  地址：$address');
+        buffer.writeln('  地址：${_escapeXml(address)}');
       }
-      if (lat != null && lng != null && lat.isFinite && lng.isFinite) {
+      if (lat != null &&
+          lng != null &&
+          lat.isFinite &&
+          lng.isFinite &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180) {
         buffer.writeln('  地理座標：$lat, $lng');
       }
       buffer.writeln('  當日營業時間：$hoursText');

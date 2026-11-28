@@ -93,10 +93,15 @@ void main() {
         FoodCrawlSuccess(
           itinerary: _Data.itineraryA,
           selectedDate: _Data.date,
-          restaurantsById: const {'biz-1': _Data.r1, 'biz-2': _Data.r2},
+          restaurantsById: {
+            'biz-1': _Data.r1.copyWith(id: 'biz-1'),
+            'biz-2': _Data.r2,
+          },
         ),
       ],
-      verify: (_) {
+      verify: (bloc) {
+        final state = bloc.state as FoodCrawlSuccess;
+        expect(state.restaurantsById['biz-1']?.id, 'biz-1');
         verify(
           () => mockRepo.generateItinerary(
             restaurants: const [_Data.r1, _Data.r2],
@@ -147,7 +152,10 @@ void main() {
         FoodCrawlSuccess(
           itinerary: _Data.itineraryA,
           selectedDate: _Data.date,
-          restaurantsById: const {'biz-1': _Data.r1, 'biz-2': _Data.r2},
+          restaurantsById: {
+            'biz-1': _Data.r1.copyWith(id: 'biz-1'),
+            'biz-2': _Data.r2,
+          },
         ),
       ],
     );
@@ -236,7 +244,10 @@ void main() {
         FoodCrawlSuccess(
           itinerary: _Data.itineraryA,
           selectedDate: _Data.date,
-          restaurantsById: const {'biz-1': _Data.r1, 'biz-2': _Data.r2},
+          restaurantsById: {
+            'biz-1': _Data.r1.copyWith(id: 'biz-1'),
+            'biz-2': _Data.r2,
+          },
         ),
       ],
     );
