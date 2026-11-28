@@ -31,37 +31,39 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m4(meters) => "${meters} 公尺";
 
-  static String m5(title) => "已加入「${title}」";
+  static String m5(count) => "已選 ${count} / 4 間";
 
-  static String m6(title) => "此餐廳已在「${title}」中";
+  static String m6(title) => "已加入「${title}」";
 
-  static String m7(title) => "你已在「${title}」中";
+  static String m7(title) => "此餐廳已在「${title}」中";
 
-  static String m8(code) => "已複製邀請碼：${code}";
+  static String m8(title) => "你已在「${title}」中";
 
-  static String m9(title) => "已建立地圖「${title}」";
+  static String m9(code) => "已複製邀請碼：${code}";
 
-  static String m10(title) => "確定要刪除「${title}」嗎？地圖內的推薦與投票將一併移除且無法復原。";
+  static String m10(title) => "已建立地圖「${title}」";
 
-  static String m11(count) => "匯入所選（${count}）";
+  static String m11(title) => "確定要刪除「${title}」嗎？地圖內的推薦與投票將一併移除且無法復原。";
 
-  static String m12(added) => "已匯入 ${added} 間餐廳";
+  static String m12(count) => "匯入所選（${count}）";
 
-  static String m13(count) => "${count} 間餐廳";
+  static String m13(added) => "已匯入 ${added} 間餐廳";
 
-  static String m14(title) => "已加入地圖「${title}」";
+  static String m14(count) => "${count} 間餐廳";
 
-  static String m15(title) => "確定要退出「${title}」嗎？";
+  static String m15(title) => "已加入地圖「${title}」";
 
-  static String m16(count) => "${count} 位成員";
+  static String m16(title) => "確定要退出「${title}」嗎？";
 
-  static String m17(name) => "推薦人：${name}";
+  static String m17(count) => "${count} 位成員";
 
-  static String m18(name) => "確定要從地圖中移除「${name}」嗎？";
+  static String m18(name) => "推薦人：${name}";
 
-  static String m19(error) => "菜單辨識失敗：${error}";
+  static String m19(name) => "確定要從地圖中移除「${name}」嗎？";
 
-  static String m20(error) => "重試分析失敗：${error}";
+  static String m20(error) => "菜單辨識失敗：${error}";
+
+  static String m21(error) => "重試分析失敗：${error}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -229,6 +231,44 @@ class MessageLookup extends MessageLookupByLibrary {
       "最佳配對",
     ),
     "filter_sorting_rule_distance": MessageLookupByLibrary.simpleMessage("距離"),
+    "food_crawl_add_calendar_btn": MessageLookupByLibrary.simpleMessage(
+      "一鍵匯入行事曆",
+    ),
+    "food_crawl_date_label": MessageLookupByLibrary.simpleMessage("出發日期"),
+    "food_crawl_failed_hint": MessageLookupByLibrary.simpleMessage(
+      "無法生成巡禮行程，請稍後再試",
+    ),
+    "food_crawl_generate_btn": MessageLookupByLibrary.simpleMessage("生成巡禮行程"),
+    "food_crawl_launch_failed": MessageLookupByLibrary.simpleMessage(
+      "無法開啟外部連結",
+    ),
+    "food_crawl_loading_hint": MessageLookupByLibrary.simpleMessage(
+      "正在整合營業時間並規劃順路行程...",
+    ),
+    "food_crawl_max_selection_hint": MessageLookupByLibrary.simpleMessage(
+      "最多只能選擇 4 間餐廳",
+    ),
+    "food_crawl_min_favors_hint": MessageLookupByLibrary.simpleMessage(
+      "至少需要收藏 2 間餐廳才能規劃美食巡禮",
+    ),
+    "food_crawl_mode_drive": MessageLookupByLibrary.simpleMessage("車行"),
+    "food_crawl_mode_transit": MessageLookupByLibrary.simpleMessage("大眾運輸"),
+    "food_crawl_mode_walk": MessageLookupByLibrary.simpleMessage("步行"),
+    "food_crawl_open_maps_btn": MessageLookupByLibrary.simpleMessage(
+      "在 Google Maps 開啟整條路線",
+    ),
+    "food_crawl_recommended_prefix": MessageLookupByLibrary.simpleMessage(
+      "推薦：",
+    ),
+    "food_crawl_retry_btn": MessageLookupByLibrary.simpleMessage("重新生成"),
+    "food_crawl_select_at_least_two": MessageLookupByLibrary.simpleMessage(
+      "請至少選擇 2 間餐廳",
+    ),
+    "food_crawl_selection_title": m5,
+    "food_crawl_sheet_title": MessageLookupByLibrary.simpleMessage("AI 美食巡禮行程"),
+    "food_crawl_start_time_label": MessageLookupByLibrary.simpleMessage("開始時間"),
+    "food_crawl_tips_title": MessageLookupByLibrary.simpleMessage("行程小提醒"),
+    "food_crawl_tooltip": MessageLookupByLibrary.simpleMessage("AI 規劃美食巡禮"),
     "food_maps_add_sheet_create_new": MessageLookupByLibrary.simpleMessage(
       "建立新地圖並加入",
     ),
@@ -241,10 +281,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_add_to_map_tooltip": MessageLookupByLibrary.simpleMessage(
       "加入美食地圖",
     ),
-    "food_maps_added_success": m5,
-    "food_maps_already_in_map": m6,
-    "food_maps_already_member": m7,
-    "food_maps_code_copied": m8,
+    "food_maps_added_success": m6,
+    "food_maps_already_in_map": m7,
+    "food_maps_already_member": m8,
+    "food_maps_code_copied": m9,
     "food_maps_copy_code_tooltip": MessageLookupByLibrary.simpleMessage(
       "複製邀請碼",
     ),
@@ -252,8 +292,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_create_dialog_title": MessageLookupByLibrary.simpleMessage(
       "建立共編美食地圖",
     ),
-    "food_maps_created_success": m9,
-    "food_maps_delete_confirm": m10,
+    "food_maps_created_success": m10,
+    "food_maps_delete_confirm": m11,
     "food_maps_delete_map": MessageLookupByLibrary.simpleMessage("刪除地圖"),
     "food_maps_deleted_success": MessageLookupByLibrary.simpleMessage(
       "已刪除美食地圖",
@@ -302,24 +342,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_import_favorites_title": MessageLookupByLibrary.simpleMessage(
       "從我的最愛匯入",
     ),
-    "food_maps_import_submit": m11,
-    "food_maps_import_success": m12,
+    "food_maps_import_submit": m12,
+    "food_maps_import_success": m13,
     "food_maps_invite_code_hint": MessageLookupByLibrary.simpleMessage(
       "請輸入好友分享的邀請碼",
     ),
     "food_maps_invite_code_label": MessageLookupByLibrary.simpleMessage(
       "8 碼邀請碼",
     ),
-    "food_maps_item_count": m13,
+    "food_maps_item_count": m14,
     "food_maps_join_action": MessageLookupByLibrary.simpleMessage("輸入邀請碼"),
     "food_maps_join_dialog_title": MessageLookupByLibrary.simpleMessage(
       "加入共編地圖",
     ),
-    "food_maps_joined_success": m14,
-    "food_maps_leave_confirm": m15,
+    "food_maps_joined_success": m15,
+    "food_maps_leave_confirm": m16,
     "food_maps_leave_map": MessageLookupByLibrary.simpleMessage("退出地圖"),
     "food_maps_left_success": MessageLookupByLibrary.simpleMessage("已退出美食地圖"),
-    "food_maps_member_count": m16,
+    "food_maps_member_count": m17,
     "food_maps_name_hint": MessageLookupByLibrary.simpleMessage("例如：台北深夜拉麵地圖"),
     "food_maps_name_label": MessageLookupByLibrary.simpleMessage("地圖名稱"),
     "food_maps_no_coordinates": MessageLookupByLibrary.simpleMessage(
@@ -331,9 +371,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_note_label": MessageLookupByLibrary.simpleMessage("私房推薦短評（選填）"),
     "food_maps_note_updated": MessageLookupByLibrary.simpleMessage("已更新推薦短評"),
     "food_maps_owner_badge": MessageLookupByLibrary.simpleMessage("建立者"),
-    "food_maps_recommended_by": m17,
+    "food_maps_recommended_by": m18,
     "food_maps_remove_restaurant": MessageLookupByLibrary.simpleMessage("移除餐廳"),
-    "food_maps_remove_restaurant_confirm": m18,
+    "food_maps_remove_restaurant_confirm": m19,
     "food_maps_restaurant_removed": MessageLookupByLibrary.simpleMessage(
       "已移除餐廳",
     ),
@@ -371,8 +411,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "menu_vision_empty_dishes": MessageLookupByLibrary.simpleMessage(
       "未能成功辨識出菜色項目，請確認照片清晰後重試",
     ),
-    "menu_vision_error_analyze_failed": m19,
-    "menu_vision_error_retry_failed": m20,
+    "menu_vision_error_analyze_failed": m20,
+    "menu_vision_error_retry_failed": m21,
     "menu_vision_error_unexpected_format": MessageLookupByLibrary.simpleMessage(
       "未預期的組件格式",
     ),
