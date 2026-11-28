@@ -314,10 +314,12 @@ class _TransitConnector extends StatelessWidget {
       ),
     };
 
+    final note = currentTransit.note.trim();
+    final distanceLabel = currentTransit.distanceLabel.trim();
     final labelParts = <String>[
       modeLabel,
-      if (currentTransit.note.isNotEmpty) currentTransit.note,
-      if (currentTransit.distanceLabel.isNotEmpty) currentTransit.distanceLabel,
+      if (note.isNotEmpty) note,
+      if (distanceLabel.isNotEmpty) distanceLabel,
     ];
 
     return Padding(

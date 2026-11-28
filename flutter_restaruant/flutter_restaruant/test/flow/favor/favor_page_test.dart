@@ -43,6 +43,7 @@ void main() {
 
   setUp(() {
     mockFavorBloc = _MockFavorBloc();
+    when(() => mockFavorBloc.isClosed).thenReturn(false);
   });
 
   Widget buildApp(Widget home, {RouteFactory? onGenerateRoute}) {
@@ -363,6 +364,74 @@ void main() {
       // 觸發 onFavorChanged 會重新派發 FetchFavorInfoEvent
       capturedOnFavorChanged?.call();
       verify(() => mockFavorBloc.add(const FetchFavorInfoEvent())).called(2);
+    });
+
+    testWidgets('刷新後部分已選店家被移除但總有效數仍 ≥ 2 時保留多選模式並同步剪除失效選取', (tester) async {
+      final controller = StreamController<FavorState>.broadcast();
+      whenListen(
+        mockFavorBloc,
+        controller.stream,
+        initialState: Success(favorInfos: _Data.fiveStores.take(3).toList()),
+      );
+
+      await tester.pumpWidget(buildApp(const FavorPage()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(S.current.food_crawl_tooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('最愛餐廳 1'));
+      await tester.tap(find.text('最愛餐廳 2'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(S.current.food_crawl_selection_title(2)),
+        findsOneWidget,
+      );
+
+      // 刷新後 biz-1 被移除，剩 biz-2 與 biz-3（有效數仍為 2）
+      controller.add(Success(favorInfos: [_Data.store(2), _Data.store(3)]));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FavorCrawlBottomBar), findsOneWidget);
+      expect(
+        find.text(S.current.food_crawl_selection_title(1)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(S.current.food_crawl_select_at_least_two),
+        findsOneWidget,
+      );
+
+      await controller.close();
+    });
+
+    testWidgets('底部操作列可開啟日期與起始時間選擇器並更新設定', (tester) async {
+      when(
+        () => mockFavorBloc.state,
+      ).thenReturn(Success(favorInfos: _Data.fiveStores.take(2).toList()));
+
+      await tester.pumpWidget(buildApp(const FavorPage()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(S.current.food_crawl_tooltip));
+      await tester.pumpAndSettle();
+
+      // 開啟日期選擇器並確認
+      await tester.tap(find.textContaining(S.current.food_crawl_date_label));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.text('確定'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+
+      // 開啟時間選擇器並確認
+      await tester.tap(
+        find.textContaining(S.current.food_crawl_start_time_label),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.text('確定'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsNothing);
     });
   });
 }

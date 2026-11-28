@@ -64,9 +64,13 @@ class _FavorPageState extends State<FavorPage> {
       return;
     }
 
+    final today = DateUtils.dateOnly(DateTime.now());
     setState(() {
       _isSelectionMode = true;
       _selectedIds.clear();
+      if (_selectedDate.isBefore(today)) {
+        _selectedDate = today;
+      }
     });
   }
 
@@ -89,10 +93,7 @@ class _FavorPageState extends State<FavorPage> {
     final validRestaurants = FoodCrawlConstraints.normalizeValidRestaurants(
       state.favorInfos,
     );
-    final validIds = validRestaurants
-        .map((r) => r.id?.trim() ?? '')
-        .where((id) => id.isNotEmpty)
-        .toSet();
+    final validIds = {for (final r in validRestaurants) r.id!.trim()};
     final pruned = _selectedIds.intersection(validIds);
     final shouldExit =
         _isSelectionMode &&
@@ -190,7 +191,10 @@ class _FavorPageState extends State<FavorPage> {
       _startTime.hour,
       _startTime.minute,
     );
-    void onFavorChanged() => _favorBloc.add(const FetchFavorInfoEvent());
+    void onFavorChanged() {
+      if (!mounted || _favorBloc.isClosed) return;
+      _favorBloc.add(const FetchFavorInfoEvent());
+    }
 
     final customOpen = widget.onOpenFoodCrawl;
     if (customOpen != null) {
@@ -375,6 +379,7 @@ class _FavorSelectableItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(

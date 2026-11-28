@@ -26,6 +26,7 @@ class _Data {
       latitude: 25.0418,
       longitude: 121.5435,
     ),
+    favor: true,
   );
 
   static const RestaurantEntity r2 = RestaurantEntity(
@@ -272,7 +273,11 @@ void main() {
         }
 
         expect(receivedEntities, hasLength(3));
-        expect(receivedEntities.first, _Data.r1);
+        expect(receivedEntities[0].favor, isTrue);
+        // 第 1 次返回 null（不強制翻轉本地覆寫），第 2 次進入仍為 true 並返回 true（觸發翻轉）
+        expect(receivedEntities[1].favor, isTrue);
+        // 第 3 次重進同一站點應帶入更新後的 favor: false，避免傳入過期快照
+        expect(receivedEntities[2].favor, isFalse);
       },
     );
 
