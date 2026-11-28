@@ -164,6 +164,12 @@ void main() {
       },
     );
 
+    test('FoodCrawlRepository resolves to FoodCrawlRepository', () {
+      expect(GetIt.I.isRegistered<FoodCrawlRepository>(), isTrue);
+      final repo = GetIt.I<FoodCrawlRepository>();
+      expect(repo, isA<FoodCrawlRepository>());
+    });
+
     test('Lazy singletons return the same instance', () {
       final mainRepo1 = GetIt.I<MainRepository>();
       final mainRepo2 = GetIt.I<MainRepository>();
@@ -176,6 +182,10 @@ void main() {
       final reviewSummaryRepo1 = GetIt.I<ReviewSummaryRepository>();
       final reviewSummaryRepo2 = GetIt.I<ReviewSummaryRepository>();
       expect(identical(reviewSummaryRepo1, reviewSummaryRepo2), isTrue);
+
+      final foodCrawlRepo1 = GetIt.I<FoodCrawlRepository>();
+      final foodCrawlRepo2 = GetIt.I<FoodCrawlRepository>();
+      expect(identical(foodCrawlRepo1, foodCrawlRepo2), isTrue);
     });
 
     test(

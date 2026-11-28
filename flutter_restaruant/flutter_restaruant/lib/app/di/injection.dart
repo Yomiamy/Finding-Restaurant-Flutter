@@ -67,4 +67,7 @@ void setupInjection() {
   getIt.registerLazySingleton<FoodMapRepository>(
     () => FoodMapRepo(dataSource: getIt<FoodMapDataSource>()),
   );
+  getIt.registerLazySingleton<FoodCrawlRepository>(
+    () => FoodCrawlRepo(detailRepository: getIt<RestaurantDetailRepository>()),
+  );
 }
