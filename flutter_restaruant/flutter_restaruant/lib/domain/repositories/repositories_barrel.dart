@@ -12,3 +12,4 @@ export 'yelp_category_repository.dart';
 export 'yelp_autocomplete_repository.dart';
 export 'ugc_note_repository.dart';
 export 'food_map_repository.dart';
+export 'food_crawl_repository.dart';
