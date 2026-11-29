@@ -44,6 +44,7 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
   final Duration _favorLookupTimeout;
 
   int _requestId = 0;
+  final Map<String, int> _favorSyncSeqById = <String, int>{};
   List<RestaurantEntity>? _lastRestaurants;
   DateTime? _lastDate;
   String? _lastStartTime;
@@ -85,6 +86,7 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
     required String startTime,
   }) async {
     final requestId = ++_requestId;
+    _favorSyncSeqById.clear();
 
     final validRestaurants = FoodCrawlConstraints.normalizeValidRestaurants(
       restaurants,
@@ -144,38 +146,78 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
     if (id.isEmpty || !current.restaurantsById.containsKey(id)) return;
 
     final requestId = _requestId;
-    var resolvedFavor = event.knownFavor;
-    if (resolvedFavor == null) {
-      final favorRepo = _favorRepository;
-      if (favorRepo == null) return;
-      try {
-        resolvedFavor = await favorRepo
-            .isFavor(id)
-            .timeout(_favorLookupTimeout);
-      } on Exception catch (e, st) {
-        Logger().w(
-          'Failed to reconcile food crawl stop favor status for $id',
-          error: e,
-          stackTrace: st,
-        );
-        return;
-      }
+    final syncSeq = (_favorSyncSeqById[id] ?? 0) + 1;
+    _favorSyncSeqById[id] = syncSeq;
+
+    final knownFavor = event.knownFavor;
+    if (knownFavor != null) {
+      _emitSyncedFavor(emit, id: id, resolvedFavor: knownFavor);
+      return;
     }
 
-    if (isClosed || requestId != _requestId) return;
+    final favorRepo = _favorRepository;
+    if (favorRepo == null) return;
+
+    if (!current.syncingFavorIds.contains(id)) {
+      emit(
+        FoodCrawlSuccess(
+          itinerary: current.itinerary,
+          selectedDate: current.selectedDate,
+          selectedStartTime: current.selectedStartTime,
+          restaurantsById: current.restaurantsById,
+          syncingFavorIds: {...current.syncingFavorIds, id},
+        ),
+      );
+    }
+
+    bool? resolvedFavor;
+    try {
+      resolvedFavor = await favorRepo.isFavor(id).timeout(_favorLookupTimeout);
+    } on Exception catch (e, st) {
+      Logger().w(
+        'Failed to reconcile food crawl stop favor status for $id',
+        error: e,
+        stackTrace: st,
+      );
+    }
+
+    if (isClosed ||
+        requestId != _requestId ||
+        _favorSyncSeqById[id] != syncSeq) {
+      return;
+    }
+    _emitSyncedFavor(emit, id: id, resolvedFavor: resolvedFavor);
+  }
+
+  void _emitSyncedFavor(
+    Emitter<FoodCrawlState> emit, {
+    required String id,
+    required bool? resolvedFavor,
+  }) {
     final latest = state;
     if (latest is! FoodCrawlSuccess) return;
     final target = latest.restaurantsById[id];
-    if (target == null || target.favor == resolvedFavor) return;
+    if (target == null) return;
 
-    final updatedMap = Map<String, RestaurantEntity>.of(latest.restaurantsById)
-      ..[id] = target.copyWith(favor: resolvedFavor);
+    final wasSyncing = latest.syncingFavorIds.contains(id);
+    final favorChanged = resolvedFavor != null && target.favor != resolvedFavor;
+    if (!wasSyncing && !favorChanged) return;
+
+    final updatedMap = favorChanged
+        ? (Map<String, RestaurantEntity>.of(latest.restaurantsById)
+            ..[id] = target.copyWith(favor: resolvedFavor))
+        : latest.restaurantsById;
+    final updatedSyncing = wasSyncing
+        ? (Set<String>.of(latest.syncingFavorIds)..remove(id))
+        : latest.syncingFavorIds;
+
     emit(
       FoodCrawlSuccess(
         itinerary: latest.itinerary,
         selectedDate: latest.selectedDate,
         selectedStartTime: latest.selectedStartTime,
         restaurantsById: updatedMap,
+        syncingFavorIds: updatedSyncing,
       ),
     );
   }

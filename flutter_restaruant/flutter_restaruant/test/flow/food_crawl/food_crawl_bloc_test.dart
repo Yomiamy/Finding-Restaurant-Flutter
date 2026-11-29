@@ -586,5 +586,108 @@ void main() {
       expect((bloc.state as FoodCrawlSuccess).itinerary, _Data.itineraryB);
       await bloc.close();
     });
+
+    test('同店較舊的非同步 isFavor 查詢晚於較新的 knownFavor 同步完成時，不覆寫較新收藏狀態', () async {
+      final mockFavorRepo = _MockFavorRepository();
+      final staleLookup = Completer<bool>();
+      final r1 = _Data.r1.copyWith(id: 'biz-1', favor: false);
+      final r2 = _Data.r2.copyWith(favor: true);
+      when(
+        () => mockRepo.generateItinerary(
+          restaurants: [r1, r2],
+          date: _Data.date,
+          startTime: _Data.startTime,
+        ),
+      ).thenAnswer((_) async => _Data.itineraryA);
+      when(
+        () => mockFavorRepo.isFavor('biz-1'),
+      ).thenAnswer((_) => staleLookup.future);
+
+      final bloc = FoodCrawlBloc(
+        repository: mockRepo,
+        favorRepository: mockFavorRepo,
+      );
+      bloc.add(
+        GenerateFoodCrawlEvent(
+          restaurants: [r1, r2],
+          date: _Data.date,
+          startTime: _Data.startTime,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      // 1. 較舊查詢開始，標記 biz-1 進入 syncingFavorIds
+      bloc.add(const SyncFoodCrawlStopFavorEvent(restaurantId: 'biz-1'));
+      await Future<void>.delayed(Duration.zero);
+      final syncingState = bloc.state as FoodCrawlSuccess;
+      expect(syncingState.syncingFavorIds, {'biz-1'});
+      expect(
+        () => syncingState.syncingFavorIds.add('biz-2'),
+        throwsUnsupportedError,
+      );
+
+      // 2. 較新的 knownFavor: true 立即寫入並解除對帳中狀態
+      bloc.add(
+        const SyncFoodCrawlStopFavorEvent(
+          restaurantId: 'biz-1',
+          knownFavor: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final updatedState = bloc.state as FoodCrawlSuccess;
+      expect(updatedState.restaurantsById['biz-1']?.favor, isTrue);
+      expect(updatedState.syncingFavorIds, isEmpty);
+
+      // 3. 較舊查詢晚回 false -> 必須被每店序號丟棄，不可覆寫為 false
+      staleLookup.complete(false);
+      await Future<void>.delayed(Duration.zero);
+      final finalState = bloc.state as FoodCrawlSuccess;
+      expect(finalState.restaurantsById['biz-1']?.favor, isTrue);
+      expect(finalState.syncingFavorIds, isEmpty);
+
+      await bloc.close();
+    });
+
+    test('isFavor 對帳逾時時安全解除 syncingFavorIds 不鎖死站點', () async {
+      final mockFavorRepo = _MockFavorRepository();
+      final neverCompletes = Completer<bool>();
+      final r1Favor = _Data.r1.copyWith(id: 'biz-1', favor: true);
+      final r2Favor = _Data.r2.copyWith(favor: true);
+      when(
+        () => mockRepo.generateItinerary(
+          restaurants: [r1Favor, r2Favor],
+          date: _Data.date,
+          startTime: _Data.startTime,
+        ),
+      ).thenAnswer((_) async => _Data.itineraryA);
+      when(
+        () => mockFavorRepo.isFavor('biz-1'),
+      ).thenAnswer((_) => neverCompletes.future);
+
+      final bloc = FoodCrawlBloc(
+        repository: mockRepo,
+        favorRepository: mockFavorRepo,
+        favorLookupTimeout: const Duration(milliseconds: 20),
+      );
+      bloc.add(
+        GenerateFoodCrawlEvent(
+          restaurants: [r1Favor, r2Favor],
+          date: _Data.date,
+          startTime: _Data.startTime,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      bloc.add(const SyncFoodCrawlStopFavorEvent(restaurantId: 'biz-1'));
+      await Future<void>.delayed(Duration.zero);
+      expect((bloc.state as FoodCrawlSuccess).syncingFavorIds, {'biz-1'});
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final afterTimeout = bloc.state as FoodCrawlSuccess;
+      expect(afterTimeout.syncingFavorIds, isEmpty);
+      expect(afterTimeout.restaurantsById['biz-1']?.favor, isTrue);
+
+      await bloc.close();
+    });
   });
 }

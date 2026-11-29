@@ -371,14 +371,15 @@ class _FoodCrawlSuccessContent extends StatelessWidget {
               const SizedBox(height: ThemeSize.space16),
               ...itinerary.stops.indexed.map((entry) {
                 final (i, stop) = entry;
-                final restaurant =
-                    state.restaurantsById[stop.restaurantId.trim()];
+                final stopId = stop.restaurantId.trim();
+                final restaurant = state.restaurantsById[stopId];
+                final isSyncingFavor = state.syncingFavorIds.contains(stopId);
                 return ItineraryStopCard(
                   stepNumber: i + 1,
                   stop: stop,
                   isLast: i == itinerary.stops.length - 1,
                   restaurant: restaurant,
-                  onTap: restaurant != null
+                  onTap: (restaurant != null && !isSyncingFavor)
                       ? () => onTapStop(restaurant)
                       : null,
                 );

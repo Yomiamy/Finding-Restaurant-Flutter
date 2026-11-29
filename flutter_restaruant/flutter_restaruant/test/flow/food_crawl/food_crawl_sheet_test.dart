@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -329,6 +331,81 @@ void main() {
         expect(receivedEntities[4].favor, isTrue);
       },
     );
+
+    testWidgets('延遲 isFavor 對帳期間阻擋以舊收藏狀態重開站點，對帳完成後開放並帶入最新狀態', (tester) async {
+      final mockCrawlRepo = _MockFoodCrawlRepository();
+      final mockFavorRepo = _MockFavorRepository();
+      final pendingFavorLookup = Completer<bool>();
+      when(
+        () => mockCrawlRepo.generateItinerary(
+          restaurants: const [_Data.r1, _Data.r2],
+          date: _Data.date,
+          startTime: _Data.startTime,
+        ),
+      ).thenAnswer((_) async => _Data.itinerary);
+      when(
+        () => mockFavorRepo.isFavor('biz-1'),
+      ).thenAnswer((_) => pendingFavorLookup.future);
+
+      final realBloc = FoodCrawlBloc(
+        repository: mockCrawlRepo,
+        favorRepository: mockFavorRepo,
+      );
+      addTearDown(realBloc.close);
+
+      final receivedEntities = <RestaurantEntity>[];
+
+      await tester.pumpWidget(
+        buildApp(
+          Scaffold(
+            body: FoodCrawlSheet(
+              restaurants: const [_Data.r1, _Data.r2],
+              selectedDate: _Data.date,
+              startTime: _Data.startTime,
+              bloc: realBloc,
+            ),
+          ),
+          onGenerateRoute: (settings) {
+            if (settings.name == RestaurantDetailPage.routeName) {
+              final tuple =
+                  settings.arguments as Tuple2<RestaurantEntity, dynamic>;
+              receivedEntities.add(tuple.item1);
+              return MaterialPageRoute<bool?>(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => Navigator.of(context).pop(null),
+                    child: const Text('PopSystemBack'),
+                  ),
+                ),
+              );
+            }
+            return null;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. 首次進入詳情頁並模擬系統返回（回傳 null），觸發延遲中的 isFavor 對帳
+      await tester.tap(find.text('晨光早午餐'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PopSystemBack'));
+      await tester.pumpAndSettle();
+      expect(receivedEntities, hasLength(1));
+      expect(receivedEntities[0].favor, isTrue);
+
+      // 2. isFavor 尚未完成時立即再次點擊同一站點 -> 阻擋導航，避免傳入舊的 favor: true
+      await tester.tap(find.text('晨光早午餐'));
+      await tester.pump();
+      expect(receivedEntities, hasLength(1));
+
+      // 3. 對帳完成回傳 false -> 重新開放點擊，重進時帶入最新 favor: false
+      pendingFavorLookup.complete(false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('晨光早午餐'));
+      await tester.pumpAndSettle();
+      expect(receivedEntities, hasLength(2));
+      expect(receivedEntities[1].favor, isFalse);
+    });
 
     testWidgets('Calendar 匯出於模型標題空白或首站時間缺漏時套用在地化標題與使用者所選出發時間', (tester) async {
       const blankMetaItinerary = FoodCrawlItineraryEntity(
