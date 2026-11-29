@@ -378,48 +378,52 @@ class _FavorSelectableItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colorScheme.primaryContainer.withValues(alpha: 0.28)
-              : Colors.transparent,
-          border: isSelected
-              ? Border(
-                  left: BorderSide(
-                    color: colorScheme.primary,
-                    width: ThemeSize.space4,
+    return Semantics(
+      selected: isSelected,
+      enabled: isSelectable,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: isSelected
+                ? colorScheme.primaryContainer.withValues(alpha: 0.28)
+                : Colors.transparent,
+            border: isSelected
+                ? Border(
+                    left: BorderSide(
+                      color: colorScheme.primary,
+                      width: ThemeSize.space4,
+                    ),
+                  )
+                : null,
+          ),
+          child: Stack(
+            children: [
+              RestaurantItemCell(summaryInfo: favorInfo),
+              Positioned(
+                top: ThemeSize.space16,
+                left: ThemeSize.space16,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface.withValues(alpha: 0.92),
+                    shape: BoxShape.circle,
                   ),
-                )
-              : null,
-        ),
-        child: Stack(
-          children: [
-            RestaurantItemCell(summaryInfo: favorInfo),
-            Positioned(
-              top: ThemeSize.space16,
-              left: ThemeSize.space16,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colorScheme.surface.withValues(alpha: 0.92),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isSelected
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
-                  size: ThemeSize.size24,
-                  color: !isSelectable
-                      ? colorScheme.outlineVariant
-                      : (isSelected
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant),
+                  child: Icon(
+                    isSelected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: ThemeSize.size24,
+                    color: !isSelectable
+                        ? colorScheme.outlineVariant
+                        : (isSelected
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -17,18 +17,35 @@ final class FoodCrawlLoading extends FoodCrawlState {
 }
 
 final class FoodCrawlSuccess extends FoodCrawlState {
-  const FoodCrawlSuccess({
-    required this.itinerary,
+  FoodCrawlSuccess({
+    required FoodCrawlItineraryEntity itinerary,
     required this.selectedDate,
-    required this.restaurantsById,
-  });
+    required Map<String, RestaurantEntity> restaurantsById,
+    this.selectedStartTime,
+  }) : itinerary = FoodCrawlItineraryEntity(
+         title: itinerary.title,
+         summary: itinerary.summary,
+         stops: List<FoodCrawlStopEntity>.unmodifiable(itinerary.stops),
+         tips: List<String>.unmodifiable(itinerary.tips),
+       ),
+       restaurantsById = Map<String, RestaurantEntity>.unmodifiable(
+         restaurantsById,
+       );
 
   final FoodCrawlItineraryEntity itinerary;
   final DateTime selectedDate;
+  final String? selectedStartTime;
   final Map<String, RestaurantEntity> restaurantsById;
 
   @override
-  List<Object?> get props => [itinerary, selectedDate, restaurantsById];
+  List<Object?> get props => [
+    itinerary,
+    selectedDate,
+    selectedStartTime,
+    restaurantsById,
+    // RestaurantEntity.operator == 僅比對 id，額外納入 favor 狀態確保收藏對帳可觸發狀態發佈。
+    {for (final entry in restaurantsById.entries) entry.key: entry.value.favor},
+  ];
 }
 
 final class FoodCrawlFailure extends FoodCrawlState {

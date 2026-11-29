@@ -67,7 +67,6 @@ class FoodCrawlSheet extends StatefulWidget {
 class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
   late FoodCrawlBloc _bloc;
   late bool _isLocalBloc;
-  final Map<String, bool> _favorOverrides = <String, bool>{};
 
   @override
   void initState() {
@@ -82,7 +81,6 @@ class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
       if (_isLocalBloc) {
         unawaited(_bloc.close());
       }
-      _favorOverrides.clear();
       _initBloc();
     }
   }
@@ -114,17 +112,7 @@ class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
     RestaurantEntity restaurant,
   ) async {
     final trimmedId = restaurant.id?.trim() ?? '';
-    final effectiveFavor = trimmedId.isNotEmpty
-        ? (_favorOverrides[trimmedId] ?? restaurant.favor)
-        : restaurant.favor;
-    final effectiveRestaurant = effectiveFavor == restaurant.favor
-        ? restaurant
-        : restaurant.copyWith(favor: effectiveFavor);
-
-    final arguments = Tuple2<RestaurantEntity, dynamic>(
-      effectiveRestaurant,
-      null,
-    );
+    final arguments = Tuple2<RestaurantEntity, dynamic>(restaurant, null);
     final needRefresh =
         await Navigator.of(
               sheetContext,
@@ -132,8 +120,17 @@ class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
             as bool?;
     if (!mounted) return;
 
-    if (needRefresh == true && trimmedId.isNotEmpty) {
-      _favorOverrides[trimmedId] = !effectiveFavor;
+    if (trimmedId.isNotEmpty && !_bloc.isClosed) {
+      if (needRefresh == true) {
+        _bloc.add(
+          SyncFoodCrawlStopFavorEvent(
+            restaurantId: trimmedId,
+            knownFavor: !restaurant.favor,
+          ),
+        );
+      } else if (needRefresh == null) {
+        _bloc.add(SyncFoodCrawlStopFavorEvent(restaurantId: trimmedId));
+      }
     }
     if (needRefresh ?? true) {
       widget.onFavorChanged?.call();
@@ -211,6 +208,8 @@ class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
                                 itinerary: state.itinerary,
                                 restaurantsById: state.restaurantsById,
                                 selectedDate: state.selectedDate,
+                                fallbackStartTime: state.selectedStartTime,
+                                fallbackTitle: S.current.food_crawl_sheet_title,
                               ),
                             ),
                           ),

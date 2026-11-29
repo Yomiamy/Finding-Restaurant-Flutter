@@ -2,6 +2,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_restaruant/domain/entities/entities_barrel.dart';
+import 'package:flutter_restaruant/domain/repositories/favor_repository.dart';
+import 'package:flutter_restaruant/domain/repositories/food_crawl_repository.dart';
 import 'package:flutter_restaruant/features/utils/utils_barrel.dart';
 import 'package:flutter_restaruant/flow/food_crawl/food_crawl_barrel.dart';
 import 'package:flutter_restaruant/flow/restaurant/view/restaurant_detail_page.dart';
@@ -11,6 +13,10 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockFoodCrawlBloc extends MockBloc<FoodCrawlEvent, FoodCrawlState>
     implements FoodCrawlBloc {}
+
+class _MockFoodCrawlRepository extends Mock implements FoodCrawlRepository {}
+
+class _MockFavorRepository extends Mock implements FavorRepository {}
 
 class _Data {
   static final DateTime date = DateTime(2026, 11, 28);
@@ -89,10 +95,14 @@ void main() {
       ),
     );
     registerFallbackValue(const RetryFoodCrawlEvent());
+    registerFallbackValue(
+      const SyncFoodCrawlStopFavorEvent(restaurantId: 'biz-1'),
+    );
   });
 
   setUp(() {
     mockBloc = _MockFoodCrawlBloc();
+    when(() => mockBloc.isClosed).thenReturn(false);
   });
 
   Widget buildApp(Widget home, {RouteFactory? onGenerateRoute}) {
@@ -223,12 +233,36 @@ void main() {
     });
 
     testWidgets(
-      '點擊站點導航至 RestaurantDetailPage，逐次驗證回返 null 與 true 觸發刷新、false 不觸發',
+      '點擊站點導航至 RestaurantDetailPage，逐次驗證回返 null 與 true 派發同步並刷新、false 不觸發',
       (tester) async {
-        when(() => mockBloc.state).thenReturn(_Data.successState);
+        final mockCrawlRepo = _MockFoodCrawlRepository();
+        final mockFavorRepo = _MockFavorRepository();
+        when(
+          () => mockCrawlRepo.generateItinerary(
+            restaurants: const [_Data.r1, _Data.r2],
+            date: _Data.date,
+            startTime: _Data.startTime,
+          ),
+        ).thenAnswer((_) async => _Data.itinerary);
+
+        var persistedFavor = false;
+        when(
+          () => mockFavorRepo.isFavor('biz-1'),
+        ).thenAnswer((_) async => persistedFavor);
+
+        final realBloc = FoodCrawlBloc(
+          repository: mockCrawlRepo,
+          favorRepository: mockFavorRepo,
+        );
+        addTearDown(realBloc.close);
+
         final receivedEntities = <RestaurantEntity>[];
-        final popValues = <bool?>[null, true, false];
-        const expectedCounts = <int>[1, 2, 2];
+        // 1. 系統返回 (null) 且後端已取消收藏 -> 對帳為 false
+        // 2. AppBar 返回 (true) 表示重新收藏 -> 更新為 true
+        // 3. AppBar 返回 (false) 表示未異動 -> 不刷新、維持 true
+        // 4. 系統返回 (null) 且後端仍為 true -> 對帳維持 true（不誤翻轉）
+        final popValues = <bool?>[null, true, false, null];
+        const expectedCounts = <int>[1, 2, 2, 3];
         var popIndex = 0;
         var favorRefreshCount = 0;
 
@@ -239,7 +273,7 @@ void main() {
                 restaurants: const [_Data.r1, _Data.r2],
                 selectedDate: _Data.date,
                 startTime: _Data.startTime,
-                bloc: mockBloc,
+                bloc: realBloc,
                 onFavorChanged: () => favorRefreshCount++,
               ),
             ),
@@ -248,7 +282,12 @@ void main() {
                 final tuple =
                     settings.arguments as Tuple2<RestaurantEntity, dynamic>;
                 receivedEntities.add(tuple.item1);
-                final popResult = popValues[popIndex++];
+                final popResult = popIndex < popValues.length
+                    ? popValues[popIndex++]
+                    : false;
+                if (popIndex == 4) {
+                  persistedFavor = true;
+                }
                 return MaterialPageRoute<bool?>(
                   builder: (context) => Scaffold(
                     body: TextButton(
@@ -272,14 +311,82 @@ void main() {
           expect(favorRefreshCount, expectedCounts[i]);
         }
 
-        expect(receivedEntities, hasLength(3));
+        // 第 5 次重進，驗證第 4 次系統返回未異動時仍保持 favor: true
+        await tester.tap(find.text('晨光早午餐'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('PopDetail'));
+        await tester.pumpAndSettle();
+
+        expect(receivedEntities, hasLength(5));
         expect(receivedEntities[0].favor, isTrue);
-        // 第 1 次返回 null（不強制翻轉本地覆寫），第 2 次進入仍為 true 並返回 true（觸發翻轉）
-        expect(receivedEntities[1].favor, isTrue);
-        // 第 3 次重進同一站點應帶入更新後的 favor: false，避免傳入過期快照
-        expect(receivedEntities[2].favor, isFalse);
+        // 第 1 次系統返回 null 且 Firestore 已取消收藏 -> 第 2 次重開正確帶入 false
+        expect(receivedEntities[1].favor, isFalse);
+        // 第 2 次返回 true -> 翻轉回 true
+        expect(receivedEntities[2].favor, isTrue);
+        // 第 3 次返回 false -> 維持 true
+        expect(receivedEntities[3].favor, isTrue);
+        // 第 4 次系統返回 null 但 Firestore 仍為 true -> 維持 true 不誤翻轉
+        expect(receivedEntities[4].favor, isTrue);
       },
     );
+
+    testWidgets('Calendar 匯出於模型標題空白或首站時間缺漏時套用在地化標題與使用者所選出發時間', (tester) async {
+      const blankMetaItinerary = FoodCrawlItineraryEntity(
+        title: '  ',
+        stops: [
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-1',
+            startTime: '',
+            endTime: '',
+          ),
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-2',
+            startTime: '20:00',
+            endTime: '21:30',
+          ),
+        ],
+      );
+      when(() => mockBloc.state).thenReturn(
+        FoodCrawlSuccess(
+          itinerary: blankMetaItinerary,
+          selectedDate: _Data.date,
+          selectedStartTime: '18:30',
+          restaurantsById: const {'biz-1': _Data.r1, 'biz-2': _Data.r2},
+        ),
+      );
+      Uri? launchedCalendarUri;
+
+      await tester.pumpWidget(
+        buildApp(
+          Scaffold(
+            body: FoodCrawlSheet(
+              restaurants: const [_Data.r1, _Data.r2],
+              selectedDate: _Data.date,
+              startTime: '18:30',
+              bloc: mockBloc,
+              onLaunchUri: (uri) async {
+                launchedCalendarUri = uri;
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(S.current.food_crawl_add_calendar_btn));
+      await tester.pumpAndSettle();
+
+      expect(launchedCalendarUri, isNotNull);
+      expect(
+        launchedCalendarUri!.queryParameters['text'],
+        S.current.food_crawl_sheet_title,
+      );
+      expect(
+        launchedCalendarUri!.queryParameters['dates'],
+        '20261128T183000/20261128T213000',
+      );
+    });
 
     testWidgets(
       '經由 FoodCrawlSheet.show 開啟：點位不足、啟動回傳 false 與拋出 Exception 皆於 Sheet 內顯示 SnackBar',
@@ -322,9 +429,10 @@ void main() {
         await tester.tap(find.text('OpenSheet'));
         await tester.pumpAndSettle();
 
-        // 1. Maps URI 為 null -> 顯示啟動失敗 SnackBar
+        // 1. Maps URI 為 null -> 不呼叫 launcher 並顯示啟動失敗 SnackBar
         await tester.tap(find.text(S.current.food_crawl_open_maps_btn));
         await tester.pumpAndSettle();
+        expect(launchAttempt, 0);
         expect(find.text(S.current.food_crawl_launch_failed), findsOneWidget);
         expect(
           find.descendant(
@@ -340,6 +448,7 @@ void main() {
         // 2. Calendar 啟動回傳 false -> 顯示啟動失敗 SnackBar
         await tester.tap(find.text(S.current.food_crawl_add_calendar_btn));
         await tester.pumpAndSettle();
+        expect(launchAttempt, 1);
         expect(find.text(S.current.food_crawl_launch_failed), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 4));
@@ -348,6 +457,7 @@ void main() {
         // 3. Calendar 啟動拋出 Exception -> 安全降級顯示 SnackBar 不崩潰
         await tester.tap(find.text(S.current.food_crawl_add_calendar_btn));
         await tester.pumpAndSettle();
+        expect(launchAttempt, 2);
         expect(find.text(S.current.food_crawl_launch_failed), findsOneWidget);
       },
     );

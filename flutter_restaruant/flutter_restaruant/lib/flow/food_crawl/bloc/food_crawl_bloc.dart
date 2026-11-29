@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 import 'package:meta/meta.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
+import '../../../domain/repositories/favor_repository.dart';
 import '../../../domain/repositories/food_crawl_repository.dart';
 
 part 'food_crawl_event.dart';
@@ -12,18 +13,35 @@ part 'food_crawl_state.dart';
 
 /// 管理一日美食巡禮行程生成與重試狀態機的 BLoC。
 class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
-  FoodCrawlBloc({required FoodCrawlRepository repository})
-    : _repository = repository,
-      super(const FoodCrawlInitial()) {
+  FoodCrawlBloc({
+    required FoodCrawlRepository repository,
+    FavorRepository? favorRepository,
+    Duration favorLookupTimeout = defaultFavorLookupTimeout,
+  }) : _repository = repository,
+       _favorRepository = favorRepository,
+       _favorLookupTimeout = favorLookupTimeout,
+       super(const FoodCrawlInitial()) {
     on<GenerateFoodCrawlEvent>(_onGenerate);
     on<RetryFoodCrawlEvent>(_onRetry);
+    on<SyncFoodCrawlStopFavorEvent>(_onSyncStopFavor);
   }
 
+  static const Duration defaultFavorLookupTimeout = Duration(seconds: 2);
+
   /// 從 GetIt 解析依賴建立實例，讓 View 層無須直接 import `GetIt` 或 `*Repository`。
-  factory FoodCrawlBloc.fromGetIt() =>
-      FoodCrawlBloc(repository: GetIt.I<FoodCrawlRepository>());
+  factory FoodCrawlBloc.fromGetIt() {
+    final getIt = GetIt.I;
+    return FoodCrawlBloc(
+      repository: getIt<FoodCrawlRepository>(),
+      favorRepository: getIt.isRegistered<FavorRepository>()
+          ? getIt<FavorRepository>()
+          : null,
+    );
+  }
 
   final FoodCrawlRepository _repository;
+  final FavorRepository? _favorRepository;
+  final Duration _favorLookupTimeout;
 
   int _requestId = 0;
   List<RestaurantEntity>? _lastRestaurants;
@@ -104,6 +122,7 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
         FoodCrawlSuccess(
           itinerary: itinerary,
           selectedDate: date,
+          selectedStartTime: startTime,
           restaurantsById: restaurantsById,
         ),
       );
@@ -112,5 +131,52 @@ class FoodCrawlBloc extends Bloc<FoodCrawlEvent, FoodCrawlState> {
       Logger().e('FoodCrawlBloc generation failed', error: e, stackTrace: st);
       emit(FoodCrawlFailure(errorMessage: e.toString(), canRetry: true));
     }
+  }
+
+  Future<void> _onSyncStopFavor(
+    SyncFoodCrawlStopFavorEvent event,
+    Emitter<FoodCrawlState> emit,
+  ) async {
+    final current = state;
+    if (current is! FoodCrawlSuccess) return;
+
+    final id = event.restaurantId.trim();
+    if (id.isEmpty || !current.restaurantsById.containsKey(id)) return;
+
+    final requestId = _requestId;
+    var resolvedFavor = event.knownFavor;
+    if (resolvedFavor == null) {
+      final favorRepo = _favorRepository;
+      if (favorRepo == null) return;
+      try {
+        resolvedFavor = await favorRepo
+            .isFavor(id)
+            .timeout(_favorLookupTimeout);
+      } on Exception catch (e, st) {
+        Logger().w(
+          'Failed to reconcile food crawl stop favor status for $id',
+          error: e,
+          stackTrace: st,
+        );
+        return;
+      }
+    }
+
+    if (isClosed || requestId != _requestId) return;
+    final latest = state;
+    if (latest is! FoodCrawlSuccess) return;
+    final target = latest.restaurantsById[id];
+    if (target == null || target.favor == resolvedFavor) return;
+
+    final updatedMap = Map<String, RestaurantEntity>.of(latest.restaurantsById)
+      ..[id] = target.copyWith(favor: resolvedFavor);
+    emit(
+      FoodCrawlSuccess(
+        itinerary: latest.itinerary,
+        selectedDate: latest.selectedDate,
+        selectedStartTime: latest.selectedStartTime,
+        restaurantsById: updatedMap,
+      ),
+    );
   }
 }

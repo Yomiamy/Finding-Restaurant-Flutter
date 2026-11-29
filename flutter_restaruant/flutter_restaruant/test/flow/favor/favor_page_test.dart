@@ -404,34 +404,147 @@ void main() {
       await controller.close();
     });
 
-    testWidgets('底部操作列可開啟日期與起始時間選擇器並更新設定', (tester) async {
+    testWidgets('多選項目向無障礙服務公開 selected 與 enabled 語意狀態', (tester) async {
+      final stores = [
+        _Data.store(1),
+        _Data.store(2),
+        const RestaurantEntity(id: '  ', name: '無效 ID 餐廳', favor: true),
+      ];
+      when(() => mockFavorBloc.state).thenReturn(Success(favorInfos: stores));
+
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(buildApp(const FavorPage()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip(S.current.food_crawl_tooltip));
+        await tester.pumpAndSettle();
+
+        final row1Finder = find.ancestor(
+          of: find.text('最愛餐廳 1'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.selected != null,
+          ),
+        );
+        final invalidRowFinder = find.ancestor(
+          of: find.text('無效 ID 餐廳'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.selected != null,
+          ),
+        );
+
+        expect(
+          tester.widget<Semantics>(row1Finder).properties.selected,
+          isFalse,
+        );
+        expect(tester.widget<Semantics>(row1Finder).properties.enabled, isTrue);
+        expect(
+          tester.widget<Semantics>(invalidRowFinder).properties.selected,
+          isFalse,
+        );
+        expect(
+          tester.widget<Semantics>(invalidRowFinder).properties.enabled,
+          isFalse,
+        );
+
+        await tester.tap(find.text('最愛餐廳 1'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Semantics>(row1Finder).properties.selected,
+          isTrue,
+        );
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    testWidgets('底部操作列可變更出發日期與起始時間，並將變更後的值傳遞至 onOpenFoodCrawl', (tester) async {
       when(
         () => mockFavorBloc.state,
       ).thenReturn(Success(favorInfos: _Data.fiveStores.take(2).toList()));
 
-      await tester.pumpWidget(buildApp(const FavorPage()));
+      DateTime? capturedDate;
+      String? capturedStartTime;
+
+      await tester.pumpWidget(
+        buildApp(
+          FavorPage(
+            onOpenFoodCrawl:
+                ({
+                  required context,
+                  required restaurants,
+                  required date,
+                  required startTime,
+                  required onFavorChanged,
+                }) {
+                  capturedDate = date;
+                  capturedStartTime = startTime;
+                },
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip(S.current.food_crawl_tooltip));
       await tester.pumpAndSettle();
 
-      // 開啟日期選擇器並確認
+      // 選擇隔天日期（處理跨月邊界）
+      final today = DateUtils.dateOnly(DateTime.now());
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
       await tester.tap(find.textContaining(S.current.food_crawl_date_label));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsOneWidget);
+      if (tomorrow.month != today.month) {
+        final dialogContext = tester.element(find.byType(DatePickerDialog));
+        await tester.tap(
+          find.byTooltip(
+            MaterialLocalizations.of(dialogContext).nextMonthTooltip,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('${tomorrow.day}').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('確定'));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsNothing);
 
-      // 開啟時間選擇器並確認
+      final expectedDateLabel =
+          '${tomorrow.year.toString().padLeft(4, '0')}/'
+          '${tomorrow.month.toString().padLeft(2, '0')}/'
+          '${tomorrow.day.toString().padLeft(2, '0')}';
+      expect(find.textContaining(expectedDateLabel), findsOneWidget);
+
+      // 切換時間選擇器為輸入模式並填入 下午 6:30（18:30）
       await tester.tap(
         find.textContaining(S.current.food_crawl_start_time_label),
       );
       await tester.pumpAndSettle();
       expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('下午'));
+      await tester.pumpAndSettle();
+      final timeInputs = find.descendant(
+        of: find.byType(TimePickerDialog),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(timeInputs.at(0), '6');
+      await tester.enterText(timeInputs.at(1), '30');
       await tester.tap(find.text('確定'));
       await tester.pumpAndSettle();
       expect(find.byType(TimePickerDialog), findsNothing);
+      expect(find.textContaining('18:30'), findsOneWidget);
+
+      // 勾選 2 間並觸發生成，確認變更後的日期與時間皆傳遞至 onOpenFoodCrawl
+      await tester.tap(find.text('最愛餐廳 1'));
+      await tester.tap(find.text('最愛餐廳 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.current.food_crawl_generate_btn));
+      await tester.pumpAndSettle();
+
+      expect(capturedDate, tomorrow);
+      expect(capturedStartTime, '18:30');
     });
   });
 }

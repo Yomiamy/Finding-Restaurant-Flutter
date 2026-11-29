@@ -9,11 +9,11 @@ sealed class FoodCrawlEvent extends Equatable {
 }
 
 final class GenerateFoodCrawlEvent extends FoodCrawlEvent {
-  const GenerateFoodCrawlEvent({
-    required this.restaurants,
+  GenerateFoodCrawlEvent({
+    required List<RestaurantEntity> restaurants,
     required this.date,
     required this.startTime,
-  });
+  }) : restaurants = List<RestaurantEntity>.unmodifiable(restaurants);
 
   final List<RestaurantEntity> restaurants;
   final DateTime date;
@@ -25,4 +25,17 @@ final class GenerateFoodCrawlEvent extends FoodCrawlEvent {
 
 final class RetryFoodCrawlEvent extends FoodCrawlEvent {
   const RetryFoodCrawlEvent();
+}
+
+final class SyncFoodCrawlStopFavorEvent extends FoodCrawlEvent {
+  const SyncFoodCrawlStopFavorEvent({
+    required this.restaurantId,
+    this.knownFavor,
+  });
+
+  final String restaurantId;
+  final bool? knownFavor;
+
+  @override
+  List<Object?> get props => [restaurantId, knownFavor];
 }
