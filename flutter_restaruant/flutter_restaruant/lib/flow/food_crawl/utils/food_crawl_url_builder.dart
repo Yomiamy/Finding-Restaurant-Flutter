@@ -2,6 +2,9 @@ import '../../../domain/entities/entities_barrel.dart';
 
 /// 外部地圖與行事曆匯出 URL 建構工具（純函式，零 `S.current` 依賴）。
 abstract final class FoodCrawlUrlBuilder {
+  /// Google Maps URLs 官方單一請求長度上限（字元）。
+  static const int maxGoogleMapsUrlLength = 2048;
+
   static final RegExp _hhmmPattern = RegExp(r'^(\d{1,2}):(\d{2})$');
 
   /// 將小時與分鐘格式化為 24 小時制 `HH:mm`。
@@ -10,23 +13,23 @@ abstract final class FoodCrawlUrlBuilder {
 
   /// 建構 Google Maps 多停靠點路線 URL（`maps/dir/?api=1`）。
   ///
-  /// 依站點順序優先取有限經緯度，降級為地址再降級為店名；有效點位少於 2 站時回傳 `null`。
+  /// 依站點順序優先取有限經緯度，降級為地址再降級為店名；
+  /// 站點不足 2 站、任一站點無法解析位置，或編碼後超過 2,048 字元時回傳 `null`。
   static Uri? buildGoogleMapsRouteUri(
     FoodCrawlItineraryEntity itinerary,
     Map<String, RestaurantEntity> restaurantsById,
   ) {
+    if (itinerary.stops.length < 2) {
+      return null;
+    }
+
     final points = <String>[];
     for (final stop in itinerary.stops) {
       final restaurant = restaurantsById[stop.restaurantId.trim()];
-      if (restaurant == null) continue;
+      if (restaurant == null) return null;
       final point = _resolveLocationToken(restaurant);
-      if (point != null) {
-        points.add(point);
-      }
-    }
-
-    if (points.length < 2) {
-      return null;
+      if (point == null) return null;
+      points.add(point);
     }
 
     final params = <String, String>{
@@ -38,25 +41,32 @@ abstract final class FoodCrawlUrlBuilder {
       params['waypoints'] = points.sublist(1, points.length - 1).join('|');
     }
 
-    return Uri.https('www.google.com', '/maps/dir/', params);
+    final uri = Uri.https('www.google.com', '/maps/dir/', params);
+    if (uri.toString().length > maxGoogleMapsUrlLength) {
+      return null;
+    }
+    return uri;
   }
 
   /// 建構 Google Calendar 建立活動 Web Template URL。
   ///
-  /// 採本地浮動時間 `yyyyMMddTHHmmss`（自動對齊使用者日曆時區），支援 `"24:00"` 與跨午夜，
+  /// 採本地浮動時間 `yyyyMMddTHHmmss`（以 `DateTime.utc` 做純日曆時間計算避免 DST 偏移，
+  /// 序列化不加 `Z` 以自動對齊使用者日曆時區），支援 `"24:00"` 與跨午夜，
   /// 並保證 `end.isAfter(start)` 恆成立。
   static Uri buildGoogleCalendarUri({
     required FoodCrawlItineraryEntity itinerary,
     required Map<String, RestaurantEntity> restaurantsById,
     required DateTime selectedDate,
+    String? fallbackStartTime,
+    String? fallbackTitle,
   }) {
     final firstStop = itinerary.stops.isEmpty ? null : itinerary.stops.first;
     final lastStop = itinerary.stops.isEmpty ? null : itinerary.stops.last;
 
-    final start = _resolveDateTime(
+    final fallbackStart = _resolveDateTime(
       selectedDate,
-      firstStop?.startTime,
-      fallback: DateTime(
+      fallbackStartTime,
+      fallback: DateTime.utc(
         selectedDate.year,
         selectedDate.month,
         selectedDate.day,
@@ -64,11 +74,20 @@ abstract final class FoodCrawlUrlBuilder {
         0,
       ),
     );
+    final start = _resolveDateTime(
+      selectedDate,
+      firstStop?.startTime,
+      fallback: fallbackStart,
+    );
     final end = _resolveEndDateTime(selectedDate, start, lastStop?.endTime);
 
-    final title = itinerary.title.trim().isNotEmpty
-        ? itinerary.title.trim()
-        : 'AI Food Crawl';
+    final trimmedTitle = itinerary.title.trim();
+    final trimmedFallbackTitle = fallbackTitle?.trim() ?? '';
+    final title = trimmedTitle.isNotEmpty
+        ? trimmedTitle
+        : (trimmedFallbackTitle.isNotEmpty
+              ? trimmedFallbackTitle
+              : 'AI Food Crawl');
     final firstRestaurant = firstStop == null
         ? null
         : restaurantsById[firstStop.restaurantId.trim()];
@@ -150,9 +169,9 @@ abstract final class FoodCrawlUrlBuilder {
     final parsed = _parseHhMm(rawTime);
     if (parsed == null) return fallback;
     if (parsed.isMidnight24) {
-      return DateTime(date.year, date.month, date.day + 1, 0, 0);
+      return DateTime.utc(date.year, date.month, date.day + 1, 0, 0);
     }
-    return DateTime(
+    return DateTime.utc(
       date.year,
       date.month,
       date.day,
@@ -172,11 +191,17 @@ abstract final class FoodCrawlUrlBuilder {
     }
 
     var candidate = parsed.isMidnight24
-        ? DateTime(date.year, date.month, date.day + 1, 0, 0)
-        : DateTime(date.year, date.month, date.day, parsed.hour, parsed.minute);
+        ? DateTime.utc(date.year, date.month, date.day + 1, 0, 0)
+        : DateTime.utc(
+            date.year,
+            date.month,
+            date.day,
+            parsed.hour,
+            parsed.minute,
+          );
 
     if (!candidate.isAfter(start) && !parsed.isMidnight24) {
-      candidate = DateTime(
+      candidate = DateTime.utc(
         date.year,
         date.month,
         date.day + 1,

@@ -136,6 +136,52 @@ void main() {
 
       expect(uri, isNull);
     });
+
+    test('任一中間站點缺乏座標、地址與店名時回傳 null，不靜默略過站點', () {
+      const unresolvableMiddle = RestaurantEntity(id: 'biz-empty', name: '   ');
+      const itinerary = FoodCrawlItineraryEntity(
+        stops: [
+          FoodCrawlStopEntity(restaurantId: 'biz-1'),
+          FoodCrawlStopEntity(restaurantId: 'biz-empty'),
+          FoodCrawlStopEntity(restaurantId: 'biz-4'),
+        ],
+      );
+
+      final uri = FoodCrawlUrlBuilder.buildGoogleMapsRouteUri(itinerary, const {
+        'biz-1': _Data.withCoords,
+        'biz-empty': unresolvableMiddle,
+        'biz-4': _Data.withDisplayAddress,
+      });
+
+      expect(uri, isNull);
+    });
+
+    test('編碼後 URL 超過 Google Maps 2,048 字元上限時回傳 null', () {
+      final longCjkAddress = '台北市大安區忠孝東路四段一百二十三巷四十五弄六十七號八樓之九' * 3;
+      final restaurants = <String, RestaurantEntity>{
+        for (var i = 1; i <= 4; i++)
+          'biz-$i': RestaurantEntity(
+            id: 'biz-$i',
+            name: '店$i',
+            location: RestaurantLocationEntity(address1: '$longCjkAddress$i'),
+          ),
+      };
+      const itinerary = FoodCrawlItineraryEntity(
+        stops: [
+          FoodCrawlStopEntity(restaurantId: 'biz-1'),
+          FoodCrawlStopEntity(restaurantId: 'biz-2'),
+          FoodCrawlStopEntity(restaurantId: 'biz-3'),
+          FoodCrawlStopEntity(restaurantId: 'biz-4'),
+        ],
+      );
+
+      final uri = FoodCrawlUrlBuilder.buildGoogleMapsRouteUri(
+        itinerary,
+        restaurants,
+      );
+
+      expect(uri, isNull);
+    });
   });
 
   group('FoodCrawlUrlBuilder.buildGoogleCalendarUri', () {
@@ -307,6 +353,92 @@ void main() {
         double24Uri.queryParameters['dates'],
         '20261129T000000/20261129T030000',
       );
+    });
+
+    test('支援在地化 fallbackTitle 與 fallbackStartTime，並保留模型有效標題與時間', () {
+      const missingMeta = FoodCrawlItineraryEntity(
+        title: '   ',
+        stops: [
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-1',
+            startTime: '',
+            endTime: '',
+          ),
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-2',
+            startTime: '20:00',
+            endTime: '21:30',
+          ),
+        ],
+      );
+
+      final fallbackUri = FoodCrawlUrlBuilder.buildGoogleCalendarUri(
+        itinerary: missingMeta,
+        restaurantsById: const {
+          'biz-1': _Data.withCoords,
+          'biz-2': _Data.withNameOnly,
+        },
+        selectedDate: _Data.date,
+        fallbackStartTime: '18:30',
+        fallbackTitle: 'AI 美食巡禮行程',
+      );
+      expect(fallbackUri.queryParameters['text'], 'AI 美食巡禮行程');
+      expect(
+        fallbackUri.queryParameters['dates'],
+        '20261128T183000/20261128T213000',
+      );
+
+      const withValidMeta = FoodCrawlItineraryEntity(
+        title: '模型自訂標題',
+        stops: [
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-1',
+            startTime: '19:00',
+            endTime: '20:00',
+          ),
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-2',
+            startTime: '20:15',
+            endTime: '21:30',
+          ),
+        ],
+      );
+      final modelUri = FoodCrawlUrlBuilder.buildGoogleCalendarUri(
+        itinerary: withValidMeta,
+        restaurantsById: const {
+          'biz-1': _Data.withCoords,
+          'biz-2': _Data.withNameOnly,
+        },
+        selectedDate: _Data.date,
+        fallbackStartTime: '18:30',
+        fallbackTitle: 'AI 美食巡禮行程',
+      );
+      expect(modelUri.queryParameters['text'], '模型自訂標題');
+      expect(
+        modelUri.queryParameters['dates'],
+        '20261128T190000/20261128T213000',
+      );
+    });
+
+    test('DST 轉換日（2026-11-01）採純日曆浮動時間推算，不受裝置時區夏令時間偏移影響', () {
+      const missingEnd = FoodCrawlItineraryEntity(
+        title: '深夜場',
+        stops: [
+          FoodCrawlStopEntity(
+            restaurantId: 'biz-1',
+            startTime: '00:30',
+            endTime: '',
+          ),
+        ],
+      );
+      final uri = FoodCrawlUrlBuilder.buildGoogleCalendarUri(
+        itinerary: missingEnd,
+        restaurantsById: const {'biz-1': _Data.withCoords},
+        selectedDate: DateTime(2026, 11, 1),
+      );
+      final dates = uri.queryParameters['dates'] ?? '';
+      expect(dates, '20261101T003000/20261101T033000');
+      expect(dates.contains('Z'), isFalse);
     });
   });
 }
