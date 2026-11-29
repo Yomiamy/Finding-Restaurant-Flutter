@@ -237,7 +237,7 @@ flowchart TD
        - `jsonDecode` 驗證為 `Map<String, dynamic>`，呼叫 `FoodCrawlItineraryEntity.fromJson`。
        - 以 `stop.restaurantId.trim()` 對照 `allowedIds` 白名單過濾 + `seenIds` 去重。
        - 若有效站點 `< 2` 拋出 `FormatException('Insufficient valid grounded stops')`。
-       - 逐站呼叫 `stop.normalized(stripTransit: index == validStops.length - 1)`，同步 trim `restaurantId`、強制清空末站 `transitToNext` 與空白 `hoursWarning`。
+       - 逐站呼叫 `stop.normalized(stripTransit: isLast || successorChanged)`，同步 trim `restaurantId`、校驗 24 小時制 `HH:mm` 時段、強制清空末站與後繼站因過濾改變時的過期 `transitToNext` 與空白 `hoursWarning`。
   3. **DI 註冊 (`lib/app/di/injection.dart`)**：
      ```dart
      getIt.registerLazySingleton<FoodCrawlRepository>(

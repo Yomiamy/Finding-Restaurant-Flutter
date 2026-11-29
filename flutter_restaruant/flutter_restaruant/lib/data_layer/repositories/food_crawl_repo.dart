@@ -20,10 +20,14 @@ class FoodCrawlRepo implements FoodCrawlRepository {
     RestaurantDetailRepository? detailRepository,
     FoodCrawlPromptFunction? promptExecutor,
     AiModelConfig? modelConfig,
+    Duration responseTimeout = defaultResponseTimeout,
   }) : _firebaseAI = firebaseAI,
        _detailRepository = detailRepository,
        _promptExecutor = promptExecutor,
-       _modelConfig = modelConfig ?? AiModelConfig();
+       _modelConfig = modelConfig ?? AiModelConfig(),
+       _responseTimeout = responseTimeout;
+
+  static const Duration defaultResponseTimeout = Duration(seconds: 60);
 
   static const String _closedNotice = '店家標示可能已歇業，請於 hours_warning 強烈提醒出發前確認';
   static const String _unknownHoursNotice = '未取得營業時間（請於 hours_warning 提醒出發前確認）';
@@ -37,6 +41,7 @@ class FoodCrawlRepo implements FoodCrawlRepository {
   final RestaurantDetailRepository? _detailRepository;
   final FoodCrawlPromptFunction? _promptExecutor;
   final AiModelConfig _modelConfig;
+  final Duration _responseTimeout;
 
   @override
   Future<FoodCrawlItineraryEntity> generateItinerary({
@@ -69,7 +74,7 @@ class FoodCrawlRepo implements FoodCrawlRepository {
 
     try {
       final rawJson = _promptExecutor != null
-          ? await _promptExecutor(prompt)
+          ? await _promptExecutor(prompt).timeout(_responseTimeout)
           : await _requestGenerativeModel(prompt);
       return parseAndValidateResponse(rawJson, trimmedIds.toSet());
     } on Exception catch (e, st) {
@@ -124,7 +129,9 @@ class FoodCrawlRepo implements FoodCrawlRepository {
       ),
     );
 
-    final response = await model.generateContent([Content.text(prompt)]);
+    final response = await model
+        .generateContent([Content.text(prompt)])
+        .timeout(_responseTimeout);
     final text = response.text;
     if (text != null && text.isNotEmpty) {
       return text;
@@ -160,7 +167,8 @@ class FoodCrawlRepo implements FoodCrawlRepository {
       return _unknownHoursNotice;
     }
 
-    final validSlots = <({int day, String range})>[];
+    final validSlots =
+        <({int day, String start, String end, bool isOvernight})>[];
     for (final slot in rawOpen) {
       final day = slot.day;
       final start = _formatYelpTime(slot.start);
@@ -168,8 +176,12 @@ class FoodCrawlRepo implements FoodCrawlRepository {
       if (day == null || day < 0 || day > 6 || start == null || end == null) {
         continue;
       }
-      final overnightSuffix = slot.isOvernight == true ? '(跨日)' : '';
-      validSlots.add((day: day, range: '$start–$end$overnightSuffix'));
+      validSlots.add((
+        day: day,
+        start: start,
+        end: end,
+        isOvernight: slot.isOvernight == true,
+      ));
     }
 
     if (validSlots.isEmpty) {
@@ -177,16 +189,36 @@ class FoodCrawlRepo implements FoodCrawlRepository {
     }
 
     final targetYelpDay = date.weekday - 1;
-    final todayRanges = validSlots
-        .where((slot) => slot.day == targetYelpDay)
-        .map((slot) => slot.range)
-        .toList(growable: false);
+    final prevYelpDay = (targetYelpDay + 6) % 7;
+    final todayRanges = <String>[
+      for (final slot in validSlots)
+        if (slot.day == prevYelpDay &&
+            slot.isOvernight &&
+            slot.end != '00:00' &&
+            slot.end != '24:00')
+          '00:00–${slot.end}',
+      for (final slot in validSlots)
+        if (slot.day == targetYelpDay)
+          '${slot.start}–${slot.end}${slot.isOvernight ? '(跨日)' : ''}',
+    ];
 
     if (todayRanges.isEmpty) {
       return _noSlotsTodayNotice;
     }
 
     return todayRanges.join('、');
+  }
+
+  static bool _isValidStopTime(String raw, {bool allowMidnightEnd = false}) {
+    final match = _colonTimePattern.firstMatch(raw.trim());
+    if (match == null) return false;
+
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null) return false;
+
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) return true;
+    return allowMidnightEnd && hour == 24 && minute == 0;
   }
 
   static String? _formatYelpTime(String? raw) {
@@ -322,33 +354,41 @@ class FoodCrawlRepo implements FoodCrawlRepository {
         .where((id) => id.isNotEmpty)
         .toSet();
     final seenIds = <String>{};
-    final matchedStops = <FoodCrawlStopEntity>[];
+    final matchedStops = <({int index, FoodCrawlStopEntity stop})>[];
 
-    for (final stop in parsed.stops) {
+    for (var i = 0; i < parsed.stops.length; i++) {
+      final stop = parsed.stops[i];
       final trimmedId = stop.restaurantId.trim();
       if (!normalizedAllowed.contains(trimmedId) || !seenIds.add(trimmedId)) {
         continue;
       }
-      matchedStops.add(stop);
+      if (!_isValidStopTime(stop.startTime) ||
+          !_isValidStopTime(stop.endTime, allowMidnightEnd: true)) {
+        throw const FormatException('Invalid stop time format');
+      }
+      matchedStops.add((index: i, stop: stop));
     }
 
     if (matchedStops.length < FoodCrawlConstraints.minRestaurants) {
       throw const FormatException('Insufficient valid grounded stops');
     }
 
-    final finalStops = <FoodCrawlStopEntity>[
+    final finalStops = List<FoodCrawlStopEntity>.unmodifiable([
       for (var i = 0; i < matchedStops.length; i++)
-        matchedStops[i].normalized(stripTransit: i == matchedStops.length - 1),
-    ];
+        matchedStops[i].stop.normalized(
+          stripTransit:
+              i == matchedStops.length - 1 ||
+              matchedStops[i + 1].index != matchedStops[i].index + 1,
+        ),
+    ]);
 
     return FoodCrawlItineraryEntity(
       title: parsed.title.trim(),
       summary: parsed.summary.trim(),
       stops: finalStops,
-      tips: parsed.tips
-          .map((t) => t.trim())
-          .where((t) => t.isNotEmpty)
-          .toList(growable: false),
+      tips: List<String>.unmodifiable(
+        parsed.tips.map((t) => t.trim()).where((t) => t.isNotEmpty),
+      ),
     );
   }
 }
