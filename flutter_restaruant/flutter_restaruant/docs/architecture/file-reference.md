@@ -41,6 +41,11 @@
 | [`lib/domain/repositories/yelp_category_repository.dart`](../../lib/domain/repositories/yelp_category_repository.dart) | `YelpCategoryRepository` | Yelp 分類契約：全部分類清單與單一分類詳情。直接回傳 DTO。 |
 | [`lib/domain/repositories/yelp_autocomplete_repository.dart`](../../lib/domain/repositories/yelp_autocomplete_repository.dart) | `YelpAutocompleteRepository` | Yelp 搜尋補全契約（關鍵字、商家、分類建議）。直接回傳 DTO。 |
 | [`lib/domain/repositories/ugc_note_repository.dart`](../../lib/domain/repositories/ugc_note_repository.dart) | `UgcNoteRepository` | UGC 探店筆記瀑布流的讀取契約（`abstract interface class`）。 |
+| [`lib/domain/repositories/food_map_repository.dart`](../../lib/domain/repositories/food_map_repository.dart) | `FoodMapRepository` | 共編美食地圖資料存取契約（`abstract interface class`：地圖建立／邀請碼加入／刪除／離開、餐廳增刪／批次匯入、私房筆記更新與投票切換）。 |
+| [`lib/domain/entities/food_map_entity.dart`](../../lib/domain/entities/food_map_entity.dart) | `FoodMapEntity` | 共編美食地圖領域實體，封裝 `fromDto`（含 `ownerUid`/`memberUids`/`memberNames` 正規化與長度常數）。 |
+| [`lib/domain/entities/food_map_item_entity.dart`](../../lib/domain/entities/food_map_item_entity.dart) | `FoodMapItemEntity` | 共編美食地圖內單筆餐廳項目實體（含 `RestaurantEntity` 快照、推薦人資訊、私房筆記與 `votes` 對應表）。 |
+| [`lib/domain/entities/food_map_vote.dart`](../../lib/domain/entities/food_map_vote.dart) | `FoodMapVote` | 共編美食地圖餐廳投票列舉（`up(1)`、`down(-1)`、`none(0)`）。 |
+| [`lib/domain/entities/food_map_exception.dart`](../../lib/domain/entities/food_map_exception.dart) | `FoodMapException`<br>`FoodMapErrorCode` | 共編美食地圖領域例外與錯誤碼列舉。 |
 | [`lib/domain/entities/ugc_note_entity.dart`](../../lib/domain/entities/ugc_note_entity.dart) | `UgcNoteEntity` | UGC 探店筆記領域實體，封裝 `fromDto`（含比例/長度夾限與選填 `restaurantId` 正規化）與 `formattedVideoDuration`。 |
 | [`lib/domain/entities/dish_item_entity.dart`](../../lib/domain/entities/dish_item_entity.dart) | `DishItemEntity` | 菜品項目業務模型（含中英菜名、價錢、過敏原與辣度標籤）。 |
 | [`lib/domain/entities/allergen_info.dart`](../../lib/domain/entities/allergen_info.dart) | `AllergenInfo` | 過敏原與飲食偏好實體（含標籤文字與嚴重度）。 |
@@ -78,12 +83,16 @@
 | [`lib/data_layer/repositories/yelp_category_repo.dart`](../../lib/data_layer/repositories/yelp_category_repo.dart) | `YelpCategoryRepo` | `YelpCategoryRepository` 實作，轉發至 `APIClz`（同上慣例）。 |
 | [`lib/data_layer/repositories/yelp_autocomplete_repo.dart`](../../lib/data_layer/repositories/yelp_autocomplete_repo.dart) | `YelpAutocompleteRepo` | `YelpAutocompleteRepository` 實作，轉發至 `APIClz`（同上慣例）。 |
 | [`lib/data_layer/repositories/ugc_note_repo.dart`](../../lib/data_layer/repositories/ugc_note_repo.dart) | `UgcNoteRepo` | `UgcNoteRepository` 實作，委派 `UgcNoteDataSource` 讀取 Firestore 探店筆記清單。 |
+| [`lib/data_layer/repositories/food_map_repo.dart`](../../lib/data_layer/repositories/food_map_repo.dart) | `FoodMapRepo` | `FoodMapRepository` 實作，委派 `FoodMapDataSource` 存取 Firestore 共編美食地圖。 |
 | [`lib/data_layer/models/menu_analysis_schema.dart`](../../lib/data_layer/models/menu_analysis_schema.dart) | `menuAnalysisSchema` | Gemini API 結構化輸出 JSON Schema 規範（定義菜品清單、價格、過敏原與辣度）。 |
 | [`lib/data_layer/models/ai_foodie_schema.dart`](../../lib/data_layer/models/ai_foodie_schema.dart) | `aiFoodieResponseSchema` | Gemini 結構化輸出 JSON Schema 規範（約束 text 及 components 格式）。 |
 | [`lib/data_layer/models/review_summary_schema.dart`](../../lib/data_layer/models/review_summary_schema.dart) | `reviewSummarySchema` | Gemini 結構化輸出 JSON Schema 規範（約束 pros, cons, highlights, summary 格式）。 |
 | [`lib/data_layer/datasources/favor_data_source.dart`](../../lib/data_layer/datasources/favor_data_source.dart) | `FavorDataSource` | **最愛清單在 Firestore 的單一存取點**，每個最愛項目以 subcollection `favors/{uid}/items/{restaurant_id}` 結構儲存。內含空字串 uid 的 guard，避免 Firestore 拋 `ArgumentError`。 |
 | [`lib/data_layer/datasources/ugc_note_data_source.dart`](../../lib/data_layer/datasources/ugc_note_data_source.dart) | `UgcNoteDataSource` | **UGC 探店筆記在 Firestore（`ugc_notes` 集合）的單一存取點**，依 `created_at` 降序查詢，將 `Timestamp` 轉為 ISO-8601 字串並自動略過損毀或無效媒體之文件。 |
+| [`lib/data_layer/datasources/food_map_data_source.dart`](../../lib/data_layer/datasources/food_map_data_source.dart) | `FoodMapDataSource` | **共編美食地圖在 Firestore 的單一存取點**（`food_maps/{mapId}`、`items` 子集合與 `food_map_invites/{inviteCode}` 防枚舉索引），處理邀請碼建立／加入、分批匯入與投票更新。 |
 | [`lib/api/dto/ugc_note_dto.dart`](../../lib/api/dto/ugc_note_dto.dart) | `UgcNoteDto` | Firestore `ugc_notes` 文件的傳輸格式鏡射（`@JsonSerializable`），含 `restaurant_id` 容錯反序列化（`_stringOrNullFromJson`）。 |
+| [`lib/api/dto/food_map_dto.dart`](../../lib/api/dto/food_map_dto.dart) | `FoodMapDto` | Firestore `food_maps` 文件的傳輸格式鏡射（`@JsonSerializable`）。 |
+| [`lib/api/dto/food_map_item_dto.dart`](../../lib/api/dto/food_map_item_dto.dart) | `FoodMapItemDto` | Firestore `food_maps/{mapId}/items` 餐廳項目的傳輸格式鏡射（`@JsonSerializable`）。 |
 | [`lib/api/dto/ai_model_config.dart`](../../lib/api/dto/ai_model_config.dart) | `AiModelConfig` | **Firebase Remote Config 的單一存取點**：AI 模型名、temperature、system instruction（非法或未設定時回退程式預設值），以及 Yelp token、Static Map key（必填、無程式預設）。每次讀值即時查詢、建構時不碰 Firebase；`fetchAndActivate()` 由 `main.dart` 於啟動時非阻塞觸發。 |
 | [`lib/api/dto/yelp_search_dto.dart`](../../lib/api/dto/yelp_search_dto.dart) | `YelpSearchDto` | Yelp 搜尋結果的線上格式鏡射（`@JsonSerializable`）。 |
 | [`lib/api/dto/yelp_restaurant_summary_dto.dart`](../../lib/api/dto/yelp_restaurant_summary_dto.dart) | `YelpRestaurantSummaryDto` | 餐廳摘要 Dto，對應 `RestaurantEntity`。 |
@@ -121,7 +130,7 @@
 | [`lib/flow/main/bloc/main_event.dart`](../../lib/flow/main/bloc/main_event.dart) | `MainEvent`<br>`FetchSearchInfo`<br>`FilterListByKeyword`<br>`ToggleFavor`<br>`Reset`<br>`NotificationSetup` | 主畫面事件定義（`Equatable`）。 |
 | [`lib/flow/main/bloc/main_state.dart`](../../lib/flow/main/bloc/main_state.dart) | `MainState`<br>`MainInitial` / `InProgress` / `Success` / `Failure` / `LoadMoreSuccess` / `ResetSuccess` / `ToggleFavorSuccess` | 主畫面狀態。以**具名子類別**表達互斥狀態，而非布林旗標組合。 |
 | [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部常駐 `BannerAD`。 |
-| [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget` | 側邊導航抽屜（重設位置、我的最愛、探店筆記、設定）。 |
+| [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）。 |
 | [`lib/flow/main/view/map_widget.dart`](../../lib/flow/main/view/map_widget.dart) | `MapWidget` | Google Maps 地圖與 Marker 呈現，右上角自訂定位按鈕與底部橫向餐廳卡片預覽。 |
 | [`lib/flow/main/view/restaurant_info_list_widget.dart`](../../lib/flow/main/view/restaurant_info_list_widget.dart) | `RestaurantInfoListWidget` | 餐廳列表（已移除內嵌廣告，含載入更多指示器）。 |
@@ -133,6 +142,16 @@
 | [`lib/flow/notes/view/note_detail_page.dart`](../../lib/flow/notes/view/note_detail_page.dart) | `NoteDetailPage` | 探店筆記詳情頁（支援多圖 `PageView` 輪播、15 秒短影片 `VideoPlayerController` 循環播放、逾時／播中錯誤降級面板及點擊 `NoteRestaurantTag` 開啟摘要彈窗）。 |
 | [`lib/flow/notes/bloc/note_restaurant_sheet_bloc.dart`](../../lib/flow/notes/bloc/note_restaurant_sheet_bloc.dart) | `NoteRestaurantSheetBloc` | 筆記餐廳標籤摘要彈窗業務邏輯（餐廳 ID 校驗、詳情查詢、收藏狀態 2 秒逾時降級與逾期請求捨棄）。 |
 | [`lib/flow/notes/view/note_restaurant_summary_sheet.dart`](../../lib/flow/notes/view/note_restaurant_summary_sheet.dart) | `NoteRestaurantSummarySheet` | 筆記打卡地點標籤點擊彈出的餐廳摘要 BottomSheet（支援跳轉 `RestaurantDetailPage` 與 Google Maps 導航）。 |
+| [`lib/flow/food_maps/bloc/food_maps_bloc.dart`](../../lib/flow/food_maps/bloc/food_maps_bloc.dart) | `FoodMapsBloc` | 共編美食地圖清單業務邏輯（載入清單、建立地圖、8 碼邀請碼加入、刪除與離開地圖）。 |
+| [`lib/flow/food_maps/bloc/food_map_detail_bloc.dart`](../../lib/flow/food_maps/bloc/food_map_detail_bloc.dart) | `FoodMapDetailBloc` | 共編美食地圖詳情業務邏輯（載入地圖與餐廳項目、移除餐廳、編輯私房推薦語與讚／倒讚投票切換）。 |
+| [`lib/flow/food_maps/bloc/add_to_food_map_bloc.dart`](../../lib/flow/food_maps/bloc/add_to_food_map_bloc.dart) | `AddToFoodMapBloc` | 「加入共編美食地圖」彈窗業務邏輯（讀取可選地圖、就地建立地圖並加入餐廳與推薦語）。 |
+| [`lib/flow/food_maps/bloc/import_favorites_bloc.dart`](../../lib/flow/food_maps/bloc/import_favorites_bloc.dart) | `ImportFavoritesBloc` | 自個人最愛清單批次匯入餐廳至共編美食地圖之業務邏輯。 |
+| [`lib/flow/food_maps/model/food_map_member_style.dart`](../../lib/flow/food_maps/model/food_map_member_style.dart) | `FoodMapMemberStyle` | 依成員 UID 決定性產生 8 色頭像色票、GoogleMap Marker 色相與首字母標記之純函式工具。 |
+| [`lib/flow/food_maps/view/food_maps_page.dart`](../../lib/flow/food_maps/view/food_maps_page.dart) | `FoodMapsPage` | 共編美食地圖總覽頁（建立地圖、輸入邀請碼加入、複製邀請碼、刪除／離開與點擊進入詳情）。 |
+| [`lib/flow/food_maps/view/food_map_detail_page.dart`](../../lib/flow/food_maps/view/food_map_detail_page.dart) | `FoodMapDetailPage`<br>`FoodMapMemberAvatar` | 共編美食地圖詳情頁（列表／地圖雙視圖切換、複製邀請碼、投票、編輯筆記、刪除項目與匯入最愛）。 |
+| [`lib/flow/food_maps/view/food_map_map_view.dart`](../../lib/flow/food_maps/view/food_map_map_view.dart) | `FoodMapMapView` | 共編美食地圖 Google Maps 視圖（依成員色相繪製 Marker 並與底部橫向卡片雙向聯動）。 |
+| [`lib/flow/food_maps/view/add_to_food_map_sheet.dart`](../../lib/flow/food_maps/view/add_to_food_map_sheet.dart) | `AddToFoodMapSheet` | 從 `RestaurantDetailPage` AppBar 開啟之「加入共編美食地圖」BottomSheet。 |
+| [`lib/flow/food_maps/view/import_favorites_sheet.dart`](../../lib/flow/food_maps/view/import_favorites_sheet.dart) | `ImportFavoritesSheet` | 自個人最愛清單勾選並批次匯入餐廳至共編美食地圖之 BottomSheet。 |
 | [`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart`](../../lib/flow/restaurant/bloc/restaurant_detail_bloc.dart) | `RestaurantDetailBloc` | 餐廳詳情頁業務邏輯。 |
 | [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。 |
 | [`lib/flow/favor/bloc/favor_bloc.dart`](../../lib/flow/favor/bloc/favor_bloc.dart) | `FavorBloc` | 最愛清單業務邏輯。 |
