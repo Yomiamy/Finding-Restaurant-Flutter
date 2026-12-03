@@ -2204,6 +2204,206 @@ class S {
       args: [],
     );
   }
+
+  /// `AI Food Crawl Planner`
+  String get food_crawl_tooltip {
+    return Intl.message(
+      'AI Food Crawl Planner',
+      name: 'food_crawl_tooltip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save at least 2 favorite restaurants to plan a food crawl`
+  String get food_crawl_min_favors_hint {
+    return Intl.message(
+      'Save at least 2 favorite restaurants to plan a food crawl',
+      name: 'food_crawl_min_favors_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Selected {count} / 4`
+  String food_crawl_selection_title(Object count) {
+    return Intl.message(
+      'Selected $count / 4',
+      name: 'food_crawl_selection_title',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `You can select up to 4 restaurants`
+  String get food_crawl_max_selection_hint {
+    return Intl.message(
+      'You can select up to 4 restaurants',
+      name: 'food_crawl_max_selection_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select at least 2 restaurants`
+  String get food_crawl_select_at_least_two {
+    return Intl.message(
+      'Select at least 2 restaurants',
+      name: 'food_crawl_select_at_least_two',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Generate Itinerary`
+  String get food_crawl_generate_btn {
+    return Intl.message(
+      'Generate Itinerary',
+      name: 'food_crawl_generate_btn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `AI Food Crawl Itinerary`
+  String get food_crawl_sheet_title {
+    return Intl.message(
+      'AI Food Crawl Itinerary',
+      name: 'food_crawl_sheet_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checking opening hours and planning your route...`
+  String get food_crawl_loading_hint {
+    return Intl.message(
+      'Checking opening hours and planning your route...',
+      name: 'food_crawl_loading_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to generate itinerary. Please try again.`
+  String get food_crawl_failed_hint {
+    return Intl.message(
+      'Failed to generate itinerary. Please try again.',
+      name: 'food_crawl_failed_hint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Retry`
+  String get food_crawl_retry_btn {
+    return Intl.message(
+      'Retry',
+      name: 'food_crawl_retry_btn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open Route in Google Maps`
+  String get food_crawl_open_maps_btn {
+    return Intl.message(
+      'Open Route in Google Maps',
+      name: 'food_crawl_open_maps_btn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to Calendar`
+  String get food_crawl_add_calendar_btn {
+    return Intl.message(
+      'Add to Calendar',
+      name: 'food_crawl_add_calendar_btn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to open external link`
+  String get food_crawl_launch_failed {
+    return Intl.message(
+      'Unable to open external link',
+      name: 'food_crawl_launch_failed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tips`
+  String get food_crawl_tips_title {
+    return Intl.message(
+      'Tips',
+      name: 'food_crawl_tips_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try: `
+  String get food_crawl_recommended_prefix {
+    return Intl.message(
+      'Try: ',
+      name: 'food_crawl_recommended_prefix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Date`
+  String get food_crawl_date_label {
+    return Intl.message(
+      'Date',
+      name: 'food_crawl_date_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start Time`
+  String get food_crawl_start_time_label {
+    return Intl.message(
+      'Start Time',
+      name: 'food_crawl_start_time_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Walk`
+  String get food_crawl_mode_walk {
+    return Intl.message(
+      'Walk',
+      name: 'food_crawl_mode_walk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Transit`
+  String get food_crawl_mode_transit {
+    return Intl.message(
+      'Transit',
+      name: 'food_crawl_mode_transit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drive`
+  String get food_crawl_mode_drive {
+    return Intl.message(
+      'Drive',
+      name: 'food_crawl_mode_drive',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

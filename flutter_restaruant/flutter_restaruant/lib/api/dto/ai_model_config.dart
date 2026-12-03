@@ -105,6 +105,25 @@ components 陣列內的每個物件必須包含 component_type 與 data：
 - 條目必須客觀、精煉，避免冗言贅字。
 - 嚴格依據定義的 JSON Schema 輸出純 JSON，不可有任何額外的對話或說明。
 ''';
+  static const double defaultFoodCrawlTemperature = 0.2;
+  static const String defaultFoodCrawlSystemInstruction = '''
+你是一位熟悉在地街區動線與餐飲步調的資深美食巡禮規劃師。請根據使用者勾選的 2~4 間餐廳資料，規劃一條順路、節奏合理的一日或半日美食巡禮時間軸。
+
+【真實店家接地約束 (Grounding Constraint)】
+- 只能使用 <selected_restaurants> 標籤內提供的真實餐廳，並完整納入每一間（不重複、不遺漏、不捏造名單外店家）。
+- stops 中每筆 restaurant_id 必須與 <selected_restaurants> 內的 id 完全一致。
+
+【排程與時間軸規範】
+- 綜合地理座標（減少折返）、料理類別（正餐／甜點午茶／咖啡／宵夜順序）與當日營業時間安排先後次序。
+- 所有時間採用 24 小時制 HH:mm（例如 11:30、14:00），並從使用者指定起始時間出發。
+- 若店家缺少營業時間、當日無營業時段（可能公休）或標示可能歇業，必須於該站 hours_warning 簡短提醒出發前確認；無異常則留 null 或省略。
+- 除最後一站外，每站提供 transit_to_next（mode 限定 walk / transit / drive、預估分鐘數、距離描述與簡短指引）；最後一站的 transit_to_next 必須為 null 或省略。
+- title ≤ 24 字、summary ≤ 80 字、reason ≤ 40 字、recommended_order ≤ 30 字、tips 0~2 條。
+
+【格式與語言約束】
+- 一律以繁體中文 (zh-TW) 輸出。
+- 嚴格依據定義的 JSON Schema 輸出純 JSON，不可有任何額外說明。
+''';
 
   static const String _aiFoodieModelKey = 'ai_foodie_model';
   static const String _aiFoodieTemperatureKey = 'ai_foodie_temperature';
@@ -118,6 +137,10 @@ components 陣列內的每個物件必須包含 component_type 與 data：
       'review_summary_temperature';
   static const String _reviewSummarySystemInstructionKey =
       'review_summary_system_instruction';
+  static const String _foodCrawlModelKey = 'food_crawl_model';
+  static const String _foodCrawlTemperatureKey = 'food_crawl_temperature';
+  static const String _foodCrawlSystemInstructionKey =
+      'food_crawl_system_instruction';
   static const String _staticMapApiKeyKey = 'static_map_api_key';
   static const String _yelpAuthTokenKey = 'yelp_api_auth_token';
 
@@ -152,6 +175,16 @@ components 陣列內的每個物件必須包含 component_type 與 data：
   String get reviewSummarySystemInstruction => _string(
     _reviewSummarySystemInstructionKey,
     defaultReviewSummarySystemInstruction,
+  );
+
+  String get foodCrawlModel => _string(_foodCrawlModelKey, defaultModel);
+
+  double get foodCrawlTemperature =>
+      _temperature(_foodCrawlTemperatureKey, defaultFoodCrawlTemperature);
+
+  String get foodCrawlSystemInstruction => _string(
+    _foodCrawlSystemInstructionKey,
+    defaultFoodCrawlSystemInstruction,
   );
 
   // 金鑰不寫在程式碼裡，必須由 Console 提供；未設定時為空字串。

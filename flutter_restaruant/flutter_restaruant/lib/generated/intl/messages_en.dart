@@ -31,38 +31,40 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m4(meters) => "${meters} m";
 
-  static String m5(title) => "Added to \"${title}\"";
+  static String m5(count) => "Selected ${count} / 4";
 
-  static String m6(title) => "Already in \"${title}\"";
+  static String m6(title) => "Added to \"${title}\"";
 
-  static String m7(title) => "You are already in \"${title}\"";
+  static String m7(title) => "Already in \"${title}\"";
 
-  static String m8(code) => "Invite code copied: ${code}";
+  static String m8(title) => "You are already in \"${title}\"";
 
-  static String m9(title) => "Created map \"${title}\"";
+  static String m9(code) => "Invite code copied: ${code}";
 
-  static String m10(title) =>
+  static String m10(title) => "Created map \"${title}\"";
+
+  static String m11(title) =>
       "Delete \"${title}\"? All recommendations and votes will be permanently removed.";
 
-  static String m11(count) => "Import Selected (${count})";
+  static String m12(count) => "Import Selected (${count})";
 
-  static String m12(added) => "Imported ${added} restaurants";
+  static String m13(added) => "Imported ${added} restaurants";
 
-  static String m13(count) => "${count} restaurants";
+  static String m14(count) => "${count} restaurants";
 
-  static String m14(title) => "Joined map \"${title}\"";
+  static String m15(title) => "Joined map \"${title}\"";
 
-  static String m15(title) => "Leave \"${title}\"?";
+  static String m16(title) => "Leave \"${title}\"?";
 
-  static String m16(count) => "${count} members";
+  static String m17(count) => "${count} members";
 
-  static String m17(name) => "Recommended by ${name}";
+  static String m18(name) => "Recommended by ${name}";
 
-  static String m18(name) => "Remove \"${name}\" from this map?";
+  static String m19(name) => "Remove \"${name}\" from this map?";
 
-  static String m19(error) => "Menu recognition failed: ${error}";
+  static String m20(error) => "Menu recognition failed: ${error}";
 
-  static String m20(error) => "Retry analysis failed: ${error}";
+  static String m21(error) => "Retry analysis failed: ${error}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -276,6 +278,52 @@ class MessageLookup extends MessageLookupByLibrary {
     "filter_sorting_rule_distance": MessageLookupByLibrary.simpleMessage(
       "Distance",
     ),
+    "food_crawl_add_calendar_btn": MessageLookupByLibrary.simpleMessage(
+      "Add to Calendar",
+    ),
+    "food_crawl_date_label": MessageLookupByLibrary.simpleMessage("Date"),
+    "food_crawl_failed_hint": MessageLookupByLibrary.simpleMessage(
+      "Failed to generate itinerary. Please try again.",
+    ),
+    "food_crawl_generate_btn": MessageLookupByLibrary.simpleMessage(
+      "Generate Itinerary",
+    ),
+    "food_crawl_launch_failed": MessageLookupByLibrary.simpleMessage(
+      "Unable to open external link",
+    ),
+    "food_crawl_loading_hint": MessageLookupByLibrary.simpleMessage(
+      "Checking opening hours and planning your route...",
+    ),
+    "food_crawl_max_selection_hint": MessageLookupByLibrary.simpleMessage(
+      "You can select up to 4 restaurants",
+    ),
+    "food_crawl_min_favors_hint": MessageLookupByLibrary.simpleMessage(
+      "Save at least 2 favorite restaurants to plan a food crawl",
+    ),
+    "food_crawl_mode_drive": MessageLookupByLibrary.simpleMessage("Drive"),
+    "food_crawl_mode_transit": MessageLookupByLibrary.simpleMessage("Transit"),
+    "food_crawl_mode_walk": MessageLookupByLibrary.simpleMessage("Walk"),
+    "food_crawl_open_maps_btn": MessageLookupByLibrary.simpleMessage(
+      "Open Route in Google Maps",
+    ),
+    "food_crawl_recommended_prefix": MessageLookupByLibrary.simpleMessage(
+      "Try: ",
+    ),
+    "food_crawl_retry_btn": MessageLookupByLibrary.simpleMessage("Retry"),
+    "food_crawl_select_at_least_two": MessageLookupByLibrary.simpleMessage(
+      "Select at least 2 restaurants",
+    ),
+    "food_crawl_selection_title": m5,
+    "food_crawl_sheet_title": MessageLookupByLibrary.simpleMessage(
+      "AI Food Crawl Itinerary",
+    ),
+    "food_crawl_start_time_label": MessageLookupByLibrary.simpleMessage(
+      "Start Time",
+    ),
+    "food_crawl_tips_title": MessageLookupByLibrary.simpleMessage("Tips"),
+    "food_crawl_tooltip": MessageLookupByLibrary.simpleMessage(
+      "AI Food Crawl Planner",
+    ),
     "food_maps_add_sheet_create_new": MessageLookupByLibrary.simpleMessage(
       "Create New Map & Add",
     ),
@@ -288,10 +336,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_add_to_map_tooltip": MessageLookupByLibrary.simpleMessage(
       "Add to Food Map",
     ),
-    "food_maps_added_success": m5,
-    "food_maps_already_in_map": m6,
-    "food_maps_already_member": m7,
-    "food_maps_code_copied": m8,
+    "food_maps_added_success": m6,
+    "food_maps_already_in_map": m7,
+    "food_maps_already_member": m8,
+    "food_maps_code_copied": m9,
     "food_maps_copy_code_tooltip": MessageLookupByLibrary.simpleMessage(
       "Copy Invite Code",
     ),
@@ -301,8 +349,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_create_dialog_title": MessageLookupByLibrary.simpleMessage(
       "Create Collaborative Map",
     ),
-    "food_maps_created_success": m9,
-    "food_maps_delete_confirm": m10,
+    "food_maps_created_success": m10,
+    "food_maps_delete_confirm": m11,
     "food_maps_delete_map": MessageLookupByLibrary.simpleMessage("Delete Map"),
     "food_maps_deleted_success": MessageLookupByLibrary.simpleMessage(
       "Food map deleted",
@@ -355,28 +403,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "food_maps_import_favorites_title": MessageLookupByLibrary.simpleMessage(
       "Import from Favorites",
     ),
-    "food_maps_import_submit": m11,
-    "food_maps_import_success": m12,
+    "food_maps_import_submit": m12,
+    "food_maps_import_success": m13,
     "food_maps_invite_code_hint": MessageLookupByLibrary.simpleMessage(
       "Enter invite code from a friend",
     ),
     "food_maps_invite_code_label": MessageLookupByLibrary.simpleMessage(
       "8-Character Invite Code",
     ),
-    "food_maps_item_count": m13,
+    "food_maps_item_count": m14,
     "food_maps_join_action": MessageLookupByLibrary.simpleMessage(
       "Join with Code",
     ),
     "food_maps_join_dialog_title": MessageLookupByLibrary.simpleMessage(
       "Join Food Map",
     ),
-    "food_maps_joined_success": m14,
-    "food_maps_leave_confirm": m15,
+    "food_maps_joined_success": m15,
+    "food_maps_leave_confirm": m16,
     "food_maps_leave_map": MessageLookupByLibrary.simpleMessage("Leave Map"),
     "food_maps_left_success": MessageLookupByLibrary.simpleMessage(
       "Left food map",
     ),
-    "food_maps_member_count": m16,
+    "food_maps_member_count": m17,
     "food_maps_name_hint": MessageLookupByLibrary.simpleMessage(
       "e.g. Late Night Ramen Spots",
     ),
@@ -394,11 +442,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Recommendation note updated",
     ),
     "food_maps_owner_badge": MessageLookupByLibrary.simpleMessage("Owner"),
-    "food_maps_recommended_by": m17,
+    "food_maps_recommended_by": m18,
     "food_maps_remove_restaurant": MessageLookupByLibrary.simpleMessage(
       "Remove Restaurant",
     ),
-    "food_maps_remove_restaurant_confirm": m18,
+    "food_maps_remove_restaurant_confirm": m19,
     "food_maps_restaurant_removed": MessageLookupByLibrary.simpleMessage(
       "Restaurant removed",
     ),
@@ -450,8 +498,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "menu_vision_empty_dishes": MessageLookupByLibrary.simpleMessage(
       "No dish items recognized. Please ensure photo is clear and try again",
     ),
-    "menu_vision_error_analyze_failed": m19,
-    "menu_vision_error_retry_failed": m20,
+    "menu_vision_error_analyze_failed": m20,
+    "menu_vision_error_retry_failed": m21,
     "menu_vision_error_unexpected_format": MessageLookupByLibrary.simpleMessage(
       "Unexpected component format",
     ),
