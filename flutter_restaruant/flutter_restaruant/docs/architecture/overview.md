@@ -86,8 +86,8 @@ YelpRestaurantSummaryDto get toDto => ...
 
 ### 2. 資料層 (Data Layer) — 實作契約，向內依賴
 
-- **`*Repo` implements `*Repository`**：`MainRepo`、`RestaurantDetailRepo`、`FavorRepo`、`SignInRepo`、`SettingsRepo`、`MenuVisionRepo`、`AiFoodieRepo`、`ReviewSummaryRepo`、`UgcNoteRepo`、`FoodMapRepo`，以及 PR #160 新增的 `YelpBusinessRepo`、`YelpEventRepo`、`YelpCategoryRepo`、`YelpAutocompleteRepo`。依賴方向朝內——`data_layer` import `domain`，反之絕無。
-- **Dto 與 Entity 分離**：`lib/api/dto/` 下的 `Yelp*Dto` 以 `@JsonSerializable` 標註，由 `json_serializable` 產生 `*.g.dart`。Dto 是 API 線上格式的鏡射（欄位名對齊 Yelp JSON），Entity 才是 App 內部使用的模型；AI 菜單辨識與評論摘要則透過 `lib/data_layer/models/` 的 `menu_analysis_schema.dart`、`review_summary_schema.dart`、`ai_foodie_schema.dart` 定義 Gemini Structured Output Schema，輸出由對應的 Repository 映射為領域 Entity。
+- **`*Repo` implements `*Repository`**：`MainRepo`、`RestaurantDetailRepo`、`FavorRepo`、`SignInRepo`、`SettingsRepo`、`MenuVisionRepo`、`AiFoodieRepo`、`ReviewSummaryRepo`、`UgcNoteRepo`、`FoodMapRepo`、`FoodCrawlRepo`，以及 PR #160 新增的 `YelpBusinessRepo`、`YelpEventRepo`、`YelpCategoryRepo`、`YelpAutocompleteRepo`。依賴方向朝內——`data_layer` import `domain`，反之絕無。
+- **Dto 與 Entity 分離**：`lib/api/dto/` 下的 `Yelp*Dto` 以 `@JsonSerializable` 標註，由 `json_serializable` 產生 `*.g.dart`。Dto 是 API 線上格式的鏡射（欄位名對齊 Yelp JSON），Entity 才是 App 內部使用的模型；AI 菜單辨識、評論摘要與美食巡禮行程則透過 `lib/data_layer/models/` 的 `menu_analysis_schema.dart`、`review_summary_schema.dart`、`ai_foodie_schema.dart`、`food_crawl_schema.dart` 定義 Gemini Structured Output Schema，輸出由對應的 Repository 映射為領域 Entity。
 - **轉換點明確**：`RestaurantEntity.fromDto(dto)` 一律在 `data_layer` 內呼叫（`main_repo.dart:63`、`restaurant_detail_repo.dart:22,29`、`sign_in_repo.dart:43`、`favor_data_source.dart:52`）。**Dto 永不外洩到 Presentation 層。**
 - **`FavorDataSource`**：最愛清單在 Firestore 的**單一存取點**，每個最愛項目以 subcollection `favors/{uid}/items/{restaurant_id}` 結構儲存。內含空字串 uid 的 guard——少了它 Firestore 會拋 `ArgumentError`。
 - **`UgcNoteDataSource`**：UGC 探店筆記在 Firestore（`ugc_notes` 集合）的**單一存取點**，依 `created_at` 降序讀取並轉換 `Timestamp`，對損毀或無效媒體之文件採逐筆容錯略過。
@@ -95,12 +95,12 @@ YelpRestaurantSummaryDto get toDto => ...
 
 ### 3. 表現層 (Presentation Layer)
 
-- **Feature-First 目錄**：`lib/flow/<feature>/` 下再分 `bloc/` 與 `view/`，每個 feature 自成一個垂直切片（main、restaurant、favor、signinup、settings、splash、filter、photo_viewer、menu_vision、ai_foodie、autocomplete、notes、food_maps）。
+- **Feature-First 目錄**：`lib/flow/<feature>/` 下再分 `bloc/` 與 `view/`，每個 feature 自成一個垂直切片（main、restaurant、favor、signinup、settings、splash、filter、photo_viewer、menu_vision、ai_foodie、autocomplete、notes、food_maps、food_crawl）。
 - **BLoC 單向資料流與 `setState` 邊界**：
-  - **必須使用 BLoC**：凡頁面、BottomSheet（`MenuVisionSheet`、`AiFoodieSheet`、`NoteRestaurantSummarySheet`、`AddToFoodMapSheet`、`ImportFavoritesSheet`）或獨立卡片（`ReviewSummaryCard`）需要存取 `Repository` / `GetIt`、執行非同步外部 I/O 或管理載入／失敗／重試狀態機時，一律建置對應 BLoC；View 層不直接依賴 Repository。
+  - **必須使用 BLoC**：凡頁面、BottomSheet（`MenuVisionSheet`、`AiFoodieSheet`、`NoteRestaurantSummarySheet`、`AddToFoodMapSheet`、`ImportFavoritesSheet`、`FoodCrawlSheet`）或獨立卡片（`ReviewSummaryCard`）需要存取 `Repository` / `GetIt`、執行非同步外部 I/O 或管理載入／失敗／重試狀態機時，一律建置對應 BLoC；View 層不直接依賴 Repository。
   - **僅限 `StatefulWidget` (`setState`)**：只允許用於純本地、無外部資料存取的短生命週期 UI 狀態或控制器（如 `PhotoViewer` 縮放分頁、表單暫存選取、展開收合）。同一頁面可兩者並存：`FilterPage` 的菜系清單由 `FilterCuisineBloc` 載入，表單暫存值（價格、營業中開關、營業時間、搜尋半徑、排序、選取菜系）留在 `State`。
   - **彈窗 BLoC 生命週期**：獨立開啟的 Sheet 若在 `initState` 本地建立 BLoC，須保留可選 `bloc` 注入參數，並僅於自行建立時在 `dispose` 呼叫 `close()`。
-- **State 建模規範**：`Bloc<Event, State>` + `Equatable`。新模組優先採 `sealed class <Feature>State` 搭配 Pattern Matching（如 `MenuVisionState`、`NotesFeedState`、`NoteRestaurantSheetState`、`FoodMapsState`、`FoodMapDetailState`、`AddToFoodMapState`、`ImportFavoritesState`），其餘則以具名子類別表達，而非單一 class 塞 `isLoading` 布林旗標——狀態互斥性由型別系統保證。Menu Vision 與 AI 覓食由 BLoC 將 nullable entity 轉為欄位 non-null 的 UI model（`lib/flow/<feature>/model/`），呈現用預設值集中於轉換處，View 只讀 UI model。
+- **State 建模規範**：`Bloc<Event, State>` + `Equatable`。新模組優先採 `sealed class <Feature>State` 搭配 Pattern Matching（如 `MenuVisionState`、`NotesFeedState`、`NoteRestaurantSheetState`、`FoodMapsState`、`FoodMapDetailState`、`AddToFoodMapState`、`ImportFavoritesState`、`FoodCrawlState`），其餘則以具名子類別表達，而非單一 class 塞 `isLoading` 布林旗標——狀態互斥性由型別系統保證。Menu Vision 與 AI 覓食由 BLoC 將 nullable entity 轉為欄位 non-null 的 UI model（`lib/flow/<feature>/model/`），呈現用預設值集中於轉換處，View 只讀 UI model。
 - **Design Tokens**：`lib/features/foundation/style/` 下的 `AppThemeData`、`ThemeColor`、`ThemeSize`、`ThemeFontSize`、`ThemeTextStyle`。
 
 ### 4. 跨層設施 (Cross-cutting)

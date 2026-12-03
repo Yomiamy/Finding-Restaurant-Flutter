@@ -46,6 +46,8 @@
 | [`lib/domain/entities/food_map_item_entity.dart`](../../lib/domain/entities/food_map_item_entity.dart) | `FoodMapItemEntity` | 共編美食地圖內單筆餐廳項目實體（含 `RestaurantEntity` 快照、推薦人資訊、私房筆記與 `votes` 對應表）。 |
 | [`lib/domain/entities/food_map_vote.dart`](../../lib/domain/entities/food_map_vote.dart) | `FoodMapVote` | 共編美食地圖餐廳投票列舉（`up(1)`、`down(-1)`、`none(0)`）。 |
 | [`lib/domain/entities/food_map_exception.dart`](../../lib/domain/entities/food_map_exception.dart) | `FoodMapException`<br>`FoodMapErrorCode` | 共編美食地圖領域例外與錯誤碼列舉。 |
+| [`lib/domain/repositories/food_crawl_repository.dart`](../../lib/domain/repositories/food_crawl_repository.dart) | `FoodCrawlRepository`<br>`FoodCrawlConstraints` | AI 一日美食巡禮行程生成契約（`abstract interface class`）與 2～4 間餐廳正規化規則。 |
+| [`lib/domain/entities/food_crawl_itinerary_entity.dart`](../../lib/domain/entities/food_crawl_itinerary_entity.dart) | `FoodCrawlItineraryEntity`<br>`FoodCrawlStopEntity`<br>`FoodCrawlTransitEntity`<br>`FoodCrawlTransitMode` | AI 美食巡禮行程、單站停靠點與站間移動方式之領域實體（`@JsonSerializable`）。 |
 | [`lib/domain/entities/ugc_note_entity.dart`](../../lib/domain/entities/ugc_note_entity.dart) | `UgcNoteEntity` | UGC 探店筆記領域實體，封裝 `fromDto`（含比例/長度夾限與選填 `restaurantId` 正規化）與 `formattedVideoDuration`。 |
 | [`lib/domain/entities/dish_item_entity.dart`](../../lib/domain/entities/dish_item_entity.dart) | `DishItemEntity` | 菜品項目業務模型（含中英菜名、價錢、過敏原與辣度標籤）。 |
 | [`lib/domain/entities/allergen_info.dart`](../../lib/domain/entities/allergen_info.dart) | `AllergenInfo` | 過敏原與飲食偏好實體（含標籤文字與嚴重度）。 |
@@ -84,9 +86,11 @@
 | [`lib/data_layer/repositories/yelp_autocomplete_repo.dart`](../../lib/data_layer/repositories/yelp_autocomplete_repo.dart) | `YelpAutocompleteRepo` | `YelpAutocompleteRepository` 實作，轉發至 `APIClz`（同上慣例）。 |
 | [`lib/data_layer/repositories/ugc_note_repo.dart`](../../lib/data_layer/repositories/ugc_note_repo.dart) | `UgcNoteRepo` | `UgcNoteRepository` 實作，委派 `UgcNoteDataSource` 讀取 Firestore 探店筆記清單。 |
 | [`lib/data_layer/repositories/food_map_repo.dart`](../../lib/data_layer/repositories/food_map_repo.dart) | `FoodMapRepo` | `FoodMapRepository` 實作，委派 `FoodMapDataSource` 存取 Firestore 共編美食地圖。 |
+| [`lib/data_layer/repositories/food_crawl_repo.dart`](../../lib/data_layer/repositories/food_crawl_repo.dart) | `FoodCrawlRepo` | `FoodCrawlRepository` 實作。並行補拉 Yelp 營業時間、跳脫 XML 並串接 `FirebaseAI` 生成結構化美食巡禮行程（含 60 秒逾時與站點完整性校驗）。 |
 | [`lib/data_layer/models/menu_analysis_schema.dart`](../../lib/data_layer/models/menu_analysis_schema.dart) | `menuAnalysisSchema` | Gemini API 結構化輸出 JSON Schema 規範（定義菜品清單、價格、過敏原與辣度）。 |
 | [`lib/data_layer/models/ai_foodie_schema.dart`](../../lib/data_layer/models/ai_foodie_schema.dart) | `aiFoodieResponseSchema` | Gemini 結構化輸出 JSON Schema 規範（約束 text 及 components 格式）。 |
 | [`lib/data_layer/models/review_summary_schema.dart`](../../lib/data_layer/models/review_summary_schema.dart) | `reviewSummarySchema` | Gemini 結構化輸出 JSON Schema 規範（約束 pros, cons, highlights, summary 格式）。 |
+| [`lib/data_layer/models/food_crawl_schema.dart`](../../lib/data_layer/models/food_crawl_schema.dart) | `foodCrawlSchema` | Gemini 結構化輸出 JSON Schema 規範（約束美食巡禮行程標題、摘要、停靠點時間軸、站間交通與提醒）。 |
 | [`lib/data_layer/datasources/favor_data_source.dart`](../../lib/data_layer/datasources/favor_data_source.dart) | `FavorDataSource` | **最愛清單在 Firestore 的單一存取點**，每個最愛項目以 subcollection `favors/{uid}/items/{restaurant_id}` 結構儲存。內含空字串 uid 的 guard，避免 Firestore 拋 `ArgumentError`。 |
 | [`lib/data_layer/datasources/ugc_note_data_source.dart`](../../lib/data_layer/datasources/ugc_note_data_source.dart) | `UgcNoteDataSource` | **UGC 探店筆記在 Firestore（`ugc_notes` 集合）的單一存取點**，依 `created_at` 降序查詢，將 `Timestamp` 轉為 ISO-8601 字串並自動略過損毀或無效媒體之文件。 |
 | [`lib/data_layer/datasources/food_map_data_source.dart`](../../lib/data_layer/datasources/food_map_data_source.dart) | `FoodMapDataSource` | **共編美食地圖在 Firestore 的單一存取點**（`food_maps/{mapId}`、`items` 子集合與 `food_map_invites/{inviteCode}` 防枚舉索引），處理邀請碼建立／加入、分批匯入與投票更新。 |
@@ -155,7 +159,13 @@
 | [`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart`](../../lib/flow/restaurant/bloc/restaurant_detail_bloc.dart) | `RestaurantDetailBloc` | 餐廳詳情頁業務邏輯。 |
 | [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。 |
 | [`lib/flow/favor/bloc/favor_bloc.dart`](../../lib/flow/favor/bloc/favor_bloc.dart) | `FavorBloc` | 最愛清單業務邏輯。 |
-| [`lib/flow/favor/view/favor_page.dart`](../../lib/flow/favor/view/favor_page.dart) | `FavorPage` | 最愛清單頁。 |
+| [`lib/flow/favor/view/favor_page.dart`](../../lib/flow/favor/view/favor_page.dart) | `FavorPage` | 最愛清單頁（支援單筆刪除與 2～4 間多選進入 AI 美食巡禮規劃模式）。 |
+| [`lib/flow/favor/view/favor_crawl_bottom_bar.dart`](../../lib/flow/favor/view/favor_crawl_bottom_bar.dart) | `FavorCrawlBottomBar` | 最愛清單多選美食巡禮模式之底部摘要與「生成巡禮行程」操作列。 |
+| [`lib/flow/food_crawl/bloc/food_crawl_bloc.dart`](../../lib/flow/food_crawl/bloc/food_crawl_bloc.dart) | `FoodCrawlBloc` | AI 一日美食巡禮業務邏輯（管理行程生成、日期／起始時間重算、請求版本防護與單站最愛狀態同步）。 |
+| [`lib/flow/food_crawl/utils/food_crawl_url_builder.dart`](../../lib/flow/food_crawl/utils/food_crawl_url_builder.dart) | `FoodCrawlUrlBuilder` | Google Maps 多停靠點路線（含 2,048 字元上限與完整站點校驗）及 DST-safe Google Calendar 匯入 URL 建構純函式工具。 |
+| [`lib/flow/food_crawl/view/food_crawl_sheet.dart`](../../lib/flow/food_crawl/view/food_crawl_sheet.dart) | `FoodCrawlSheet` | AI 美食巡禮行程底部彈窗（出發日期／時間選擇、時間軸清單、匯出 Google Maps 與行事曆、錯誤重試）。 |
+| [`lib/flow/food_crawl/view/itinerary_stop_card.dart`](../../lib/flow/food_crawl/view/itinerary_stop_card.dart) | `ItineraryStopCard` | 單站巡禮行程卡片與站間交通指引顯示元件（支援營業異常警示與點擊跳轉餐廳詳情）。 |
+| [`lib/flow/food_crawl/view/food_crawl_skeleton.dart`](../../lib/flow/food_crawl/view/food_crawl_skeleton.dart) | `FoodCrawlSkeleton` | AI 美食巡禮行程生成期間之骨架屏元件。 |
 | [`lib/flow/signinup/bloc/sign_in_bloc.dart`](../../lib/flow/signinup/bloc/sign_in_bloc.dart) | `SignInBloc` | 登入流程業務邏輯（多種登入方式分派）。 |
 | [`lib/flow/signinup/view/sign_in_page.dart`](../../lib/flow/signinup/view/sign_in_page.dart) | `SignInPage` | 登入頁；組合下列四個區塊 widget。 |
 | [`lib/flow/signinup/view/sign_in_header_widget.dart`](../../lib/flow/signinup/view/sign_in_header_widget.dart) | `SignInHeaderWidget` | 登入頁頁首視覺（依 MediaQuery 寬度定高）。 |
