@@ -122,6 +122,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "allergen_risk_contains": MessageLookupByLibrary.simpleMessage("含"),
     "allergen_risk_may_contain": MessageLookupByLibrary.simpleMessage("可能含有"),
     "allergen_risk_none": MessageLookupByLibrary.simpleMessage("無"),
+    "app_error_network": MessageLookupByLibrary.simpleMessage(
+      "網路連線中斷，請檢查網路後再試",
+    ),
+    "app_error_not_found": MessageLookupByLibrary.simpleMessage("找不到這家店"),
+    "app_error_server": MessageLookupByLibrary.simpleMessage("伺服器暫時無法使用，請稍後再試"),
+    "app_error_timeout": MessageLookupByLibrary.simpleMessage("伺服器回應逾時，請稍後再試"),
+    "app_error_unauthorized": MessageLookupByLibrary.simpleMessage(
+      "無法存取服務（授權失敗）",
+    ),
     "apply": MessageLookupByLibrary.simpleMessage("套用"),
     "auth_error_account_exists_different_credential":
         MessageLookupByLibrary.simpleMessage("此帳號已使用其他登入方式，請使用原始登入方式"),
@@ -206,6 +215,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "error_and_retry": MessageLookupByLibrary.simpleMessage("發生錯誤請再試一次"),
     "favorite_store_add": MessageLookupByLibrary.simpleMessage("新增最愛店家"),
     "favorite_store_remove": MessageLookupByLibrary.simpleMessage("解除最愛店家"),
+    "favorite_store_toggle_failed": MessageLookupByLibrary.simpleMessage(
+      "收藏更新失敗，請稍後再試",
+    ),
     "favorite_stores": MessageLookupByLibrary.simpleMessage("最愛店家"),
     "filter_business_hour": MessageLookupByLibrary.simpleMessage("營業時間"),
     "filter_cuisine_all": MessageLookupByLibrary.simpleMessage("全部"),

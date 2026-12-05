@@ -2404,6 +2404,66 @@ class S {
       args: [],
     );
   }
+
+  /// `The server took too long to respond. Please try again later.`
+  String get app_error_timeout {
+    return Intl.message(
+      'The server took too long to respond. Please try again later.',
+      name: 'app_error_timeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No network connection. Please check your connection and try again.`
+  String get app_error_network {
+    return Intl.message(
+      'No network connection. Please check your connection and try again.',
+      name: 'app_error_network',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to access the service (authorization failed).`
+  String get app_error_unauthorized {
+    return Intl.message(
+      'Unable to access the service (authorization failed).',
+      name: 'app_error_unauthorized',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This restaurant could not be found.`
+  String get app_error_not_found {
+    return Intl.message(
+      'This restaurant could not be found.',
+      name: 'app_error_not_found',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The server is temporarily unavailable. Please try again later.`
+  String get app_error_server {
+    return Intl.message(
+      'The server is temporarily unavailable. Please try again later.',
+      name: 'app_error_server',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to update favorites. Please try again later.`
+  String get favorite_store_toggle_failed {
+    return Intl.message(
+      'Failed to update favorites. Please try again later.',
+      name: 'favorite_store_toggle_failed',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

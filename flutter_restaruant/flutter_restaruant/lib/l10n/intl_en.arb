@@ -246,5 +246,11 @@
   "food_crawl_start_time_label": "Start Time",
   "food_crawl_mode_walk": "Walk",
   "food_crawl_mode_transit": "Transit",
-  "food_crawl_mode_drive": "Drive"
+  "food_crawl_mode_drive": "Drive",
+  "app_error_timeout": "The server took too long to respond. Please try again later.",
+  "app_error_network": "No network connection. Please check your connection and try again.",
+  "app_error_unauthorized": "Unable to access the service (authorization failed).",
+  "app_error_not_found": "This restaurant could not be found.",
+  "app_error_server": "The server is temporarily unavailable. Please try again later.",
+  "favorite_store_toggle_failed": "Failed to update favorites. Please try again later."
 }
