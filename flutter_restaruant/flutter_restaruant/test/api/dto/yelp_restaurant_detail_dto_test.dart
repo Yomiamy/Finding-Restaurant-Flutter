@@ -1,5 +1,6 @@
 import 'package:flutter_restaruant/api/dto/dto_barrel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 class _Data {
   static const Map<String, dynamic> business = {
@@ -100,6 +101,24 @@ void main() {
       expect(dto.hours?.single.hoursType, 'REGULAR');
       expect(dto.hours?.single.open?.single.start, '1730');
       expect(dto.hours?.single.open?.single.day, 0);
+    });
+  });
+
+  group('YelpRestaurantDetailDto 型別不符', () {
+    test('頂層欄位型別不符時拋出 CheckedFromJsonException', () {
+      expect(
+        () => YelpRestaurantDetailDto.fromJson(const {'rating': '4.5'}),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
+    });
+
+    test('巢狀欄位型別不符時拋出 CheckedFromJsonException', () {
+      expect(
+        () => YelpRestaurantDetailDto.fromJson(const {
+          'coordinates': {'latitude': 'x'},
+        }),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
     });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_restaruant/api/dto/dto_barrel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 class _Data {
   static const Map<String, dynamic> reviews = {
@@ -32,6 +33,26 @@ void main() {
       expect(review?.text, 'Great food.');
       expect(review?.timeCreated, '2026-11-30 12:00:00');
       expect(review?.url, 'https://www.yelp.com/biz/x?hrid=r1');
+    });
+  });
+
+  group('YelpReviewDto 型別不符', () {
+    test('頂層欄位型別不符時拋出 CheckedFromJsonException', () {
+      expect(
+        () => YelpReviewDto.fromJson(const {'total': '3'}),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
+    });
+
+    test('巢狀欄位型別不符時拋出 CheckedFromJsonException', () {
+      expect(
+        () => YelpReviewDto.fromJson(const {
+          'reviews': [
+            {'rating': 'x'},
+          ],
+        }),
+        throwsA(isA<CheckedFromJsonException>()),
+      );
     });
   });
 }
