@@ -4,6 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 class _Data {
+  /// Produces the exception exactly as generated `fromJson` code does.
+  static CheckedFromJsonException checkedWrapping(Exception inner) {
+    try {
+      $checkedCreate(
+        'YelpRestaurantDetailDto',
+        const {'rating': '4.5'},
+        ($checkedConvert) =>
+            $checkedConvert<double>('rating', (_) => throw inner),
+      );
+    } on CheckedFromJsonException catch (e) {
+      return e;
+    }
+    throw StateError('\$checkedCreate did not throw');
+  }
+
   static final RequestOptions options = RequestOptions(path: '/v3/businesses');
 
   static DioException dioOfType(DioExceptionType type) =>
@@ -101,17 +116,11 @@ void main() {
     });
 
     test('CheckedFromJsonException 落入 unexpected，不拆 innerError', () {
-      expect(
-        AppErrorCode.from(
-          CheckedFromJsonException(
-            const {'rating': '4.5'},
-            'rating',
-            'YelpRestaurantDetailDto',
-            'type mismatch',
-          ),
-        ),
-        AppErrorCode.unexpected,
-      );
+      final e = _Data.checkedWrapping(const FormatException('bad rating'));
+
+      // innerError alone would map to notFound; the wrapper must not be unwrapped.
+      expect(e.innerError, isA<FormatException>());
+      expect(AppErrorCode.from(e), AppErrorCode.unexpected);
     });
 
     test('一般 Exception 與非 Exception 的 StateError 落入 unexpected', () {
