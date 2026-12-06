@@ -23,7 +23,7 @@
 
 ### 2. 領域層 — 契約與業務模型 (`lib/domain/`)
 
-> ⚠️ **本層不依賴 I/O 技術**：全目錄無 `dio`、`cloud_firestore`、`retrofit` 等 import。
+> ⚠️ **本層不依賴 I/O 技術**：全目錄無 `dio`、`cloud_firestore`、`retrofit` 等 import，唯一例外是 `entities/app_error_code.dart`：只拿 `DioException` 等型別分類例外，不發起任何 I/O（A-8.1）。
 >
 > 🔴 **但有已知反向依賴**：11 個 entity 檔案全數 import `api/dto/dto_barrel.dart`（因 `fromDto`/`toDto` 寫在 Entity 上）。原本 `UserEntity` ⇄ `AccountDto` 之雙向循環 import 已透過拆分 `AccountType` / `AccountTypeModel` 解開，`AccountDto` 不再反向依賴 Domain，但 Entity 對 DTO 的依賴仍待未來抽取 Mapper 解除。Repository 介面原本完全乾淨；PR #160 新增的 4 個 Yelp 介面（`YelpBusinessRepository` 等）依設計直接回傳 DTO，因此 import `api/dto/dto_barrel.dart`。詳見 [`overview.md`](./overview.md#-已知架構缺陷entity-反向依賴-dto)。
 
@@ -46,6 +46,7 @@
 | [`lib/domain/entities/food_map_item_entity.dart`](../../lib/domain/entities/food_map_item_entity.dart) | `FoodMapItemEntity` | 共編美食地圖內單筆餐廳項目實體（含 `RestaurantEntity` 快照、推薦人資訊、私房筆記與 `votes` 對應表）。 |
 | [`lib/domain/entities/food_map_vote.dart`](../../lib/domain/entities/food_map_vote.dart) | `FoodMapVote` | 共編美食地圖餐廳投票列舉（`up(1)`、`down(-1)`、`none(0)`）。 |
 | [`lib/domain/entities/food_map_exception.dart`](../../lib/domain/entities/food_map_exception.dart) | `FoodMapException`<br>`FoodMapErrorCode` | 共編美食地圖領域例外與錯誤碼列舉。 |
+| [`lib/domain/entities/app_error_code.dart`](../../lib/domain/entities/app_error_code.dart) | `AppErrorCode` | 跨流程共用錯誤分類列舉（`timeout`／`network`／`unauthorized`／`notFound`／`server`／`unexpected`）；`AppErrorCode.from(Object)` 為純函式，依 `DioException` 類型與狀態碼、`FormatException` 分類，其餘一律 `unexpected`。 |
 | [`lib/domain/repositories/food_crawl_repository.dart`](../../lib/domain/repositories/food_crawl_repository.dart) | `FoodCrawlRepository`<br>`FoodCrawlConstraints` | AI 一日美食巡禮行程生成契約（`abstract interface class`）與 2～4 間餐廳正規化規則。 |
 | [`lib/domain/entities/food_crawl_itinerary_entity.dart`](../../lib/domain/entities/food_crawl_itinerary_entity.dart) | `FoodCrawlItineraryEntity`<br>`FoodCrawlStopEntity`<br>`FoodCrawlTransitEntity`<br>`FoodCrawlTransitMode` | AI 美食巡禮行程、單站停靠點與站間移動方式之領域實體（`@JsonSerializable`）。 |
 | [`lib/domain/entities/ugc_note_entity.dart`](../../lib/domain/entities/ugc_note_entity.dart) | `UgcNoteEntity` | UGC 探店筆記領域實體，封裝 `fromDto`（含比例/長度夾限與選填 `restaurantId` 正規化）與 `formattedVideoDuration`。 |
@@ -156,8 +157,8 @@
 | [`lib/flow/food_maps/view/food_map_map_view.dart`](../../lib/flow/food_maps/view/food_map_map_view.dart) | `FoodMapMapView` | 共編美食地圖 Google Maps 視圖（依成員色相繪製 Marker 並與底部橫向卡片雙向聯動）。 |
 | [`lib/flow/food_maps/view/add_to_food_map_sheet.dart`](../../lib/flow/food_maps/view/add_to_food_map_sheet.dart) | `AddToFoodMapSheet` | 從 `RestaurantDetailPage` AppBar 開啟之「加入共編美食地圖」BottomSheet。 |
 | [`lib/flow/food_maps/view/import_favorites_sheet.dart`](../../lib/flow/food_maps/view/import_favorites_sheet.dart) | `ImportFavoritesSheet` | 自個人最愛清單勾選並批次匯入餐廳至共編美食地圖之 BottomSheet。 |
-| [`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart`](../../lib/flow/restaurant/bloc/restaurant_detail_bloc.dart) | `RestaurantDetailBloc` | 餐廳詳情頁業務邏輯。 |
-| [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。 |
+| [`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart`](../../lib/flow/restaurant/bloc/restaurant_detail_bloc.dart) | `RestaurantDetailBloc` | 餐廳詳情頁業務邏輯。載入失敗以 `AppErrorCode.from` 分類後發出 `Failure(code)`；收藏失敗發出 `ToggleFavorFailure` 後還原為切換前的 `Success`。 |
+| [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。載入失敗以 `EmptyDataWidget` 顯示錯誤原因與重試；收藏失敗以 snackbar 提示並保留詳情。 |
 | [`lib/flow/favor/bloc/favor_bloc.dart`](../../lib/flow/favor/bloc/favor_bloc.dart) | `FavorBloc` | 最愛清單業務邏輯。 |
 | [`lib/flow/favor/view/favor_page.dart`](../../lib/flow/favor/view/favor_page.dart) | `FavorPage` | 最愛清單頁（支援單筆刪除與 2～4 間多選進入 AI 美食巡禮規劃模式）。 |
 | [`lib/flow/favor/view/favor_crawl_bottom_bar.dart`](../../lib/flow/favor/view/favor_crawl_bottom_bar.dart) | `FavorCrawlBottomBar` | 最愛清單多選美食巡禮模式之底部摘要與「生成巡禮行程」操作列。 |
@@ -245,6 +246,7 @@
 | [`lib/app/constants/ui_constants.dart`](../../lib/app/constants/ui_constants.dart) | `UIConstants` | UI 專用常數。 |
 | [`lib/features/foundation/extension/future_extension.dart`](../../lib/features/foundation/extension/future_extension.dart) | `FutureExtension` | `Future` 的擴充方法。 |
 | [`lib/features/foundation/extension/snackbar_extension.dart`](../../lib/features/foundation/extension/snackbar_extension.dart) | `SnackBarExtension` | `BuildContext.showAppSnackBar`：先清除顯示中的 SnackBar 再顯示新訊息；查無 `ScaffoldMessenger` 時安全略過；鍵盤開啟時改 floating 並上移到鍵盤上方。 |
+| [`lib/features/foundation/extension/app_error_code_l10n_extension.dart`](../../lib/features/foundation/extension/app_error_code_l10n_extension.dart) | `AppErrorCodeL10n` | 以窮盡式 `switch` 將 `AppErrorCode` 映射為多語系訊息（`unexpected` 沿用 `error_and_retry`）。 |
 | [`lib/features/utils/tuple.dart`](../../lib/features/utils/tuple.dart) | `Tuple2` … `Tuple7` | 泛型多值容器。<br>⚠️ **Dart 3 已內建 Records**，新程式碼應優先使用 `(a, b)` 語法，本檔屬既有程式碼的相容保留。 |
 | [`lib/features/utils/view_utils.dart`](../../lib/features/utils/view_utils.dart) | `ViewUtils` | 通用 UI 輔助（對話框、提示等）。 |
 | [`lib/features/utils/utils.dart`](../../lib/features/utils/utils.dart) | `Utils` | 泛用工具函式集。 |
