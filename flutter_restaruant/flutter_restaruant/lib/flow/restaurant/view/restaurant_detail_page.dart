@@ -152,6 +152,9 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
         child: BlocConsumer<RestaurantDetailBloc, RestaurantDetailState>(
           bloc: _bloc,
           listener: (context, state) {
+            if (state is ToggleFavorFailure) {
+              context.showAppSnackBar(S.current.favorite_store_toggle_failed);
+            }
             if (state is ToggleFavorSuccess) {
               // Adopt the persisted entity so the heart icon and the
               // toast both read the same source of truth.
@@ -167,7 +170,9 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
             }
           },
           builder: (context, state) {
-            if (state is InProgress || state is ToggleFavorSuccess) {
+            if (state is InProgress ||
+                state is ToggleFavorSuccess ||
+                state is ToggleFavorFailure) {
               return const RestaurantDetailSkeleton();
             } else if (state is Success) {
               final hours = state.detailInfo.hours;
@@ -197,6 +202,11 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     reviewInfos: state.reviewInfo.reviews ?? [],
                   ),
                 ],
+              );
+            } else if (state is Failure) {
+              return EmptyDataWidget(
+                title: state.code.localizedMessage,
+                onRetry: () => _bloc.add(FetchDetailInfo(id: _summaryInfo.id!)),
               );
             } else {
               return EmptyDataWidget.withDefaults();

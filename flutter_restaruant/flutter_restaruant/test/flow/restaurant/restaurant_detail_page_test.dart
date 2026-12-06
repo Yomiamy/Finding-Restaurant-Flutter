@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,6 +64,14 @@ class _Data {
   static const ReviewEntity emptyReviews = ReviewEntity(
     total: 0,
     reviews: <ReviewDetailEntity>[],
+  );
+
+  static final RequestOptions options = RequestOptions(path: '/v3/businesses');
+
+  static DioException get unauthorized => DioException(
+    requestOptions: options,
+    type: DioExceptionType.badResponse,
+    response: Response<dynamic>(requestOptions: options, statusCode: 401),
   );
 }
 
@@ -307,5 +316,121 @@ void main() {
         }
       },
     );
+
+    testWidgets('載入失敗時顯示錯誤原因與重試按鈕，不顯示空資料預設文案', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantDetailInfo(
+            'biz-empty-hours',
+          ),
+        ).thenThrow(_Data.unauthorized);
+
+        final bloc = RestaurantDetailBloc(repository: mockDetailRepository);
+        addTearDown(bloc.close);
+
+        await tester.pumpWidget(
+          buildHostApp(bloc: bloc, summaryInfo: _Data.summaryNotFavor),
+        );
+        await tester.tap(find.byKey(const Key('open_detail_btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('無法存取服務（授權失敗）'), findsOneWidget);
+        expect(find.text('重新嘗試'), findsOneWidget);
+        expect(find.text('目前無任何資料'), findsNothing);
+        expect(find.text('試著調整關鍵字或過濾條件'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('按重試以同一 id 重新載入並顯示詳情', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantDetailInfo(
+            'biz-empty-hours',
+          ),
+        ).thenThrow(_Data.unauthorized);
+
+        final bloc = RestaurantDetailBloc(repository: mockDetailRepository);
+        addTearDown(bloc.close);
+
+        await tester.pumpWidget(
+          buildHostApp(bloc: bloc, summaryInfo: _Data.summaryNotFavor),
+        );
+        await tester.tap(find.byKey(const Key('open_detail_btn')));
+        await tester.pumpAndSettle();
+
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantDetailInfo(
+            'biz-empty-hours',
+          ),
+        ).thenAnswer((_) async => _Data.detailEmptyHours);
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantReviewInfo(
+            'biz-empty-hours',
+          ),
+        ).thenAnswer((_) async => _Data.emptyReviews);
+
+        await tester.tap(find.text('重新嘗試'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => mockDetailRepository.fetchYelpRestaurantDetailInfo(
+            'biz-empty-hours',
+          ),
+        ).called(2);
+        expect(find.text('無營業時間餐廳'), findsOneWidget);
+        expect(find.byType(RestaurantHeadCell), findsOneWidget);
+        expect(find.text('重新嘗試'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('收藏切換失敗時顯示 snackbar，保留詳情與原本的愛心狀態', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        SignInManager().accountDto = AccountModel(
+          type: AccountType.google,
+          uid: 'u1',
+          account: 'alice@example.com',
+        );
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantDetailInfo(
+            'biz-empty-hours',
+          ),
+        ).thenAnswer((_) async => _Data.detailEmptyHours);
+        when(
+          () => mockDetailRepository.fetchYelpRestaurantReviewInfo(
+            'biz-empty-hours',
+          ),
+        ).thenAnswer((_) async => _Data.emptyReviews);
+        when(
+          () => mockDetailRepository.toggleFavor(_Data.summaryNotFavor),
+        ).thenThrow(Exception('firestore unavailable'));
+
+        final bloc = RestaurantDetailBloc(repository: mockDetailRepository);
+        addTearDown(bloc.close);
+
+        await tester.pumpWidget(
+          buildHostApp(bloc: bloc, summaryInfo: _Data.summaryNotFavor),
+        );
+        await tester.tap(find.byKey(const Key('open_detail_btn')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.favorite_border));
+        await tester.pumpAndSettle();
+
+        expect(find.text('收藏更新失敗，請稍後再試'), findsOneWidget);
+        expect(find.byType(RestaurantHeadCell), findsOneWidget);
+        expect(find.text('無營業時間餐廳'), findsOneWidget);
+        expect(find.byType(EmptyDataWidget), findsNothing);
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }
