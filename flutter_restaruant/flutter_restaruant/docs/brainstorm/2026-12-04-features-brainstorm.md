@@ -1489,7 +1489,7 @@ class ComparisonMatrixComponent extends A2UIComponent {
 | 🔴 **垃圾** | `domain`<br>`pubspec.yaml:26-45` (8 個 API 依賴) | **依賴反轉欺詐**：Monorepo 切了 15 個 package，核心 `domain` 卻反向依賴 8 個底層 API 與 DB 套件，既得 Monorepo 之害，又無分層之利。 | **絕對禁止！拒絕 Melos**<br>維持本專案單一 Package 目錄級嚴格分層，全域一鍵建置與測試。 |
 | 🔴 **垃圾** | `domain`<br>`entities/get_member_profile_entity.dart:48-51` | **四層無效資料映射馬戲團**：built_value DTO -> 轉 Map -> 轉 json_serializable Entity -> 轉 UI Model。純屬對 CPU 與 GC 的犯罪。 | **絕對禁止！單一實體原則**<br>維持單一不可變資料模型，UI 直接消費 Entity，消滅重複拷貝。 |
 | 🔴 **垃圾** | 對照組主 App<br>`features/foundation/style/sizes.dart:1-248` | **廚房水槽上帝常數**：248 行塞滿 16 級 padding、7 層 X 的圖示尺度、以及特定頁面的刮刮卡高度與按鈕寬度。 | **絕對禁止！收斂 Token**<br>全域 Token 庫只保留 8-pt 基準尺度，版面私有數值留在元件內部。 |
-| 🟡 **平庸** | `Finding-Restaurant-Flutter`<br>`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart` | **錯誤吞沒黑洞**：`on Exception catch (_)` 吞掉所有錯誤，僅發送無參數的 `const Failure()`，UI 盲目白屏無法引導重試。 | **重構升級 (P0 - A-8.1)**<br>引入 Dart 3 `sealed class Result<T>` 與 `AppException` 階層。 |
+| 🟡 **平庸** | `Finding-Restaurant-Flutter`<br>`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart` | **錯誤吞沒黑洞**：`on Exception catch (_)` 吞掉所有錯誤，僅發送無參數的 `const Failure()`，UI 盲目白屏無法引導重試。 | **✅ 已完成 (P0 - A-8.1，2026-12-05)**<br>改以 `AppErrorCode` enum ＋ `AppErrorCode.from` 純函式分類例外，詳情頁顯示原因與重試；未引入 `Result<T>`／`AppException`。 |
 | 🟡 **平庸** | `Finding-Restaurant-Flutter`<br>`lib/features/foundation/style/theme_color.dart` | **十六進位無效抽象**：`colord84a20`, `size14` 屬於「數值即名稱」，失去語意價值，換色即需改名。 | **重構優化 (P2 - UI-8.4)**<br>重構為語意化命名並校正 Material 3 `primary` 色差。 |
 
 ### 8.2.1 🟢 好品味精華 (Good Taste to Adopt)
@@ -1577,7 +1577,8 @@ class ComparisonMatrixComponent extends A2UIComponent {
 
 ### 8.3.1 P0 阻擋級 (Blocking / Immediate Corrective Action)
 
-#### [A-8.1] 引入 Dart 3 `sealed class Result<T>` 與 `AppException` 階層
+#### [A-8.1] 引入 Dart 3 `sealed class Result<T>` 與 `AppException` 階層 — ✅ 已完成 (2026-12-05，改採 `AppErrorCode`)
+- **狀態**：✅ 已於 2026-12-05 完成。落地差異：未採用下方原提案的 `Result<T>`／`AppException` 階層與 Repository 簽名變更，改以 `AppErrorCode` enum ＋ 純函式 `AppErrorCode.from(Object)`（`lib/domain/entities/app_error_code.dart`）在 bloc 的 catch 內分類，Repository 維持「失敗丟例外」。只改詳情流程：載入失敗顯示原因與重試，收藏失敗以 snackbar 提示並保留詳情；`YelpRestaurantDetailDto`、`YelpReviewDto` 開啟 `checked: true`，格式錯誤歸為 `unexpected`。其餘約 30 處 catch 日後各自套用。規格見 `docs/features/2026-12-05-a-8-1-app-error-code.md`。
 - **優先級**：`P0`
 - **預估 Effort**：`1.0d`
 - **價值與收益**：徹底根除 `restaurant_detail_bloc.dart:43,57` 等處的 `emit(const Failure())` 錯誤黑洞，超越對照組 `(null, null)` 缺陷，實現強型別錯誤傳播與編譯期窮盡檢查。
@@ -1764,7 +1765,8 @@ class ComparisonMatrixComponent extends A2UIComponent {
   - 刪除：`lib/component/platform_widget.dart`
 - **落地**：除刪檔外，一併移除 `component_barrel.dart` 的匯出，以及 `docs/architecture/overview.md`、`file-reference.md`、`README-tw.md` 中對 `PlatformWidget` 的描述；`flutter_platform_widgets` 套件（`PlatformApp`）仍在使用，不受影響。
 
-#### [A-8.3] 健全 Dio 錯誤對應攔截器 (逾時、錯誤對應)
+#### [A-8.3] 健全 Dio 錯誤對應攔截器 (逾時、錯誤對應) — ✅ 併入 A-8.1 結案 (2026-12-05)
+- **狀態**：✅ 已於 2026-12-05 併入 A-8.1 結案：逾時、斷線、鑑權失敗、404、5xx 的對應改由 `AppErrorCode.from` 承擔，不新增 `ErrorHandlingInterceptor`，`dio_client.dart` 不動。下方原提案保留供追溯。
 - **優先級**：`P1`
 - **預估 Effort**：`0.3d`（原 0.5d，移除 token 刷新後下修）
 - **🔴 範圍縮減（2026-10-22 實查）**：原提案含「401 自動刷新 Token」，但 Yelp 使用固定 API Key，**沒有刷新端點**；專案內唯一與換 token 相關的 `APIClz.fetchToken`（`POST /oauth2/token`）是官方已廢除的介面，且已排定於 A-8.8 刪除。`TokenRefreshInterceptor` 沒有 token 來源，故自本項移除，只保留錯誤對應。
@@ -2002,10 +2004,10 @@ class ComparisonMatrixComponent extends A2UIComponent {
 ========================================================================================
  Phase 1 收尾 (地基修復) ──► 納入 E-8.1 (PR CI) & E-8.3 (Makefile)
                                      │
- Phase 1.5 (體驗升級)   ──► 納入 A-8.1 (Sealed Result) & UI-8.1 (Dialog佇列) & UI-8.2 (砍死碼 ✅) & UI-8.7 (地圖佔位圖 ✅)
+ Phase 1.5 (體驗升級)   ──► 納入 A-8.1 (AppErrorCode ✅) & UI-8.1 (Dialog佇列) & UI-8.2 (砍死碼 ✅) & UI-8.7 (地圖佔位圖 ✅)
                                      & A-8.6 (Yelp 假搜尋根治 ✅) & A-8.7 (GPS 解綁 ✅) & A-8.8 (實體欄位補齊 ✅) & A-8.11 (鑑權容錯)
                                      │
- Phase 2 (社群/轉化)    ──► 納入 A-8.3 (Dio錯誤對應) & UI-8.4 (色差校正) & UI-8.3 (語法糖)
+ Phase 2 (社群/轉化)    ──► 納入 A-8.3 (併入 A-8.1 ✅) & UI-8.4 (色差校正) & UI-8.3 (語法糖)
                                      & A-8.9 (Autocomplete 補全 ✅) & A-8.10 (進階篩選 ✅)
                                      │
  Phase 3 (AI M4/M5 支撐) ──► 納入 E-8.2 (mocktail測試 ✅) & E-8.7 (mock命名 ✅) & A-8.14 (Repo注入 ✅) & E-8.6 (blocTest ✅) & E-8.4 (80%覆蓋率) & UI-8.6 (A11y)
@@ -2018,14 +2020,14 @@ class ComparisonMatrixComponent extends A2UIComponent {
    - 原規劃之 **A-8.2 (DTO 反向依賴)** 經架構審查確認為「Infra $\leftarrow$ Domain」資料驅動分層之合法構造模式，維持現狀不調整，不再作為收尾項。
 
 2. **融入 Phase 1.5 空間與視覺體驗升級**：
-   - 伴隨目前正在進行的離線快取與標籤過濾開發，同步落地 **A-8.1 (Dart 3 Sealed Result 體系)**，徹底終結網路層錯誤黑洞。
+   - **A-8.1** 已於 2026-12-05 完成：改以 `AppErrorCode` enum ＋ `AppErrorCode.from` 純函式終結詳情頁錯誤黑洞（未採 Sealed Result）。
    - **A-8.6 (根除 50 筆假過濾直通遠端搜尋)** 已於 2026-11-02 完成 (Issue #171 / PR #172)；**A-8.7 (支援 location 地名與價格區間)** 已於 2026-11-01 完成 (Issue #169 / PR #170)；**A-8.8 (補齊 DTO/Entity 核心欄位並清理死碼)** 已於 2026-10-27 完成 (Issue #161 / PR #162)。
    - **UI-8.1 (DialogQueueManager)** 融入通知與網路異常彈窗機制，杜絕快速連點重疊。
    - **UI-8.2 (刪除 PlatformWidget 死代碼)** 已於 2026-09-26 完成 (Issue #128 / PR #129)，保持 codebase 斯巴達式簡潔。
    - **UI-8.7 (靜態地圖專屬佔位圖)** 已於 2026-10-22 完成 (Issue #156 / PR #157)，替換詳情頁地圖載入/錯誤時的通用空圖，強化位置預覽語意與視覺一致性。
 
 3. **融入 Phase 2 社群生態與轉化閉環**：
-   - 微訂位與候位排隊需要可分辨的網路錯誤，此時引入 **A-8.3 (Dio 錯誤對應攔截器)** 讓 BLoC 能區分逾時、伺服器錯誤與鑑權失敗。（原規劃的 401 自動換約已於 2026-10-22 移除：Yelp 為固定 API Key，無刷新端點；**A-8.11** 已升 P0 移至 Phase 1.5。）
+   - **A-8.3 (Dio 錯誤對應攔截器)** 已於 2026-12-05 併入 A-8.1 結案：BLoC 以 `AppErrorCode.from` 區分逾時、伺服器錯誤與鑑權失敗，不新增攔截器。（原規劃的 401 自動換約已於 2026-10-22 移除：Yelp 為固定 API Key，無刷新端點；**A-8.11** 已升 P0 移至 Phase 1.5。）
    - 引入 **A-8.9 (Autocomplete 即時聯想)** 已於 2026-11-10 完成 (Issue #180 / PR #181，落地於 `AutocompleteBloc` 300ms 防抖、`RestaurantSearchDelegate` 與 `MainPage` AppBar 搜尋整合)；**A-8.10 (菜系、半徑、營業中進階篩選與 1,000 筆分頁邊界防護)** ✅ 已於 2026-11-21 完成（PR #174 已完成 `APIClz.businessesSearch`、`MainRepo` 邊界防禦與 `FilterConfigs` 管線串接，PR #178 已補齊菜系篩選，Issue #186 / PR #187 已補齊 `FilterPage` 之 `SwitchListTile` `open_now` 開關與 `RadiusChipsWidget` 搜尋半徑選擇及 `FilterConfigs.fromUI` 正規化）。
    - **UI-8.4 (色差校正)** 與 **UI-8.3 (BuildContext 擴充語法糖)** 將作為視覺打磨的主力。
 
