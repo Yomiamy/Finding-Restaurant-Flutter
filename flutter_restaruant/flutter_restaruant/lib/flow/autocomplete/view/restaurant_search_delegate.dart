@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../api/dto/dto_barrel.dart';
 import '../../../domain/entities/entities_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../features/utils/tuple.dart';
 import '../../../generated/l10n.dart';
@@ -30,7 +31,7 @@ class RestaurantSearchDelegate extends SearchDelegate<String?> {
 
   @override
   ThemeData appBarTheme(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     return theme.copyWith(
       appBarTheme: theme.appBarTheme.copyWith(
         backgroundColor: ThemeColor.colord84a20,

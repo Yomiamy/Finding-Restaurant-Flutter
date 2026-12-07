@@ -111,7 +111,7 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
 
     return BlocProvider.value(
@@ -351,7 +351,7 @@ class _MessageItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
     final isUser = message.isUser;
 
@@ -464,7 +464,7 @@ class _LoadingMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: ThemeSize.space8),
@@ -503,7 +503,7 @@ class _LoadingMessageBubble extends StatelessWidget {
                 const SizedBox(width: ThemeSize.space12),
                 Text(
                   S.of(context).ai_foodie_loading_hint,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  style: context.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),

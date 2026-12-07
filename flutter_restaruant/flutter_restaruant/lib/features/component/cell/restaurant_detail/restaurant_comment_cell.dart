@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../domain/entities/entities_barrel.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../../generated/l10n.dart';
 import '../../rating_stars.dart';
@@ -23,7 +24,7 @@ class RestaurantCommentCell extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final theme = Theme.of(context);
+    final theme = context.theme;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -59,7 +60,7 @@ class RestaurantCommentCell extends StatelessWidget {
   }
 
   Widget _buildCommentItem(BuildContext context, ReviewDetailEntity review) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final headImgUrl = review.user?.imageUrl ?? '';
     final name = review.user?.name ?? '';
     final comment = review.text ?? '';

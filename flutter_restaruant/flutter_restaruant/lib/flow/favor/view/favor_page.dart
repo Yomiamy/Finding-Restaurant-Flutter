@@ -376,7 +376,7 @@ class _FavorSelectableItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Semantics(
       selected: isSelected,

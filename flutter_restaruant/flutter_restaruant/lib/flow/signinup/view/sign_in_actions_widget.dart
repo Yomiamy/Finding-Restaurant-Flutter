@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 
@@ -20,7 +21,7 @@ class SignInActionsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Padding(
       padding: const EdgeInsets.only(top: ThemeSize.space20),

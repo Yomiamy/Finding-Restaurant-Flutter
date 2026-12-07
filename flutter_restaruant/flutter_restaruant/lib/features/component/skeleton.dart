@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
+import '../foundation/extension/extension_barrel.dart';
 import '../foundation/style/style_barrel.dart';
 
 class Skeleton extends StatelessWidget {
@@ -19,7 +20,7 @@ class Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // using Theme colors instead of hardcoded ThemeColor.color9e9e9e
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Shimmer.fromColors(
       baseColor: colorScheme.surfaceContainerHighest,

@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 
 /// 過濾條件頁的分段選擇控制項，自行維護選中項並回報變更。
@@ -42,7 +42,7 @@ class _SegmentControlWidgetState extends State<SegmentControlWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
 
     return SizedBox(
       width: MediaQuery.of(context).size.width,
