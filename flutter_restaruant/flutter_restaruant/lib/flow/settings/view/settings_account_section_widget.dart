@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 
@@ -26,7 +27,7 @@ class SettingsAccountSectionWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ThemeData theme = context.theme;
     final bool isGuest = onSignIn != null;
 
     return Column(
