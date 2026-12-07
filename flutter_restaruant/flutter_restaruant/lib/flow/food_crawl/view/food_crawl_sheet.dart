@@ -166,7 +166,7 @@ class _FoodCrawlSheetState extends State<FoodCrawlSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return FractionallySizedBox(
       heightFactor: 0.88,
@@ -239,8 +239,8 @@ class _FoodCrawlSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -304,8 +304,8 @@ class _FoodCrawlSuccessContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
     final itinerary = state.itinerary;
     final date = state.selectedDate;
     final dateText =
@@ -423,8 +423,8 @@ class _FoodCrawlFailureView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Center(
       child: Padding(
