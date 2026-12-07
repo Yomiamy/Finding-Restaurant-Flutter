@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../bloc/bloc_barrel.dart';
@@ -25,7 +26,7 @@ class AddToFoodMapSheet extends StatefulWidget {
     return showAdaptiveSheet<void>(
       context,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(ThemeSize.space16),
@@ -234,9 +235,9 @@ class _SheetHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: context.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         IconButton(
@@ -277,7 +278,7 @@ class _AddToFoodMapBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -289,9 +290,9 @@ class _AddToFoodMapBody extends StatelessWidget {
             child: Text(
               foodMapErrorMessage(code),
               key: const Key('add_to_food_map_error_text'),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colorScheme.error),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: colorScheme.error,
+              ),
             ),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../features/component/skeleton.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 
@@ -10,8 +11,8 @@ class FoodCrawlSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return ListView(
       padding: const EdgeInsets.all(ThemeSize.space16),
