@@ -26,24 +26,29 @@ class RestaurantHeadCell extends StatelessWidget {
 
     return Stack(
       children: <Widget>[
-        FadeInImage.assetNetwork(
-          placeholder: Assets.images.empty.path,
-          // FadeInImage 的 width/height 不會傳給 errorBuilder 回傳的 widget，
-          // 未約束時會以原圖尺寸撐開外層 Stack，把收藏按鈕推出畫面。
-          imageErrorBuilder: (context, error, trace) =>
-              Assets.images.empty.image(
-                width: MediaQuery.of(context).size.width,
-                height: RestaurantHeadCell.headImageH.toDouble(),
-                fit: BoxFit.cover,
-              ),
-          image: _imageUrl,
-          imageCacheHeight: RestaurantHeadCell.headImageH,
-          imageCacheWidth: MediaQuery.of(context).size.width.toInt(),
-          placeholderCacheHeight: RestaurantHeadCell.headImageH,
-          placeholderCacheWidth: MediaQuery.of(context).size.width.toInt(),
-          fit: BoxFit.cover,
-          width: MediaQuery.of(context).size.width,
-          height: RestaurantHeadCell.headImageH.toDouble(),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final double width = constraints.maxWidth;
+            return FadeInImage.assetNetwork(
+              placeholder: Assets.images.empty.path,
+              // FadeInImage 的 width/height 不會傳給 errorBuilder 回傳的 widget，
+              // 未約束時會以原圖尺寸撐開外層 Stack，把收藏按鈕推出畫面。
+              imageErrorBuilder: (context, error, trace) =>
+                  Assets.images.empty.image(
+                    width: width,
+                    height: RestaurantHeadCell.headImageH.toDouble(),
+                    fit: BoxFit.cover,
+                  ),
+              image: _imageUrl,
+              imageCacheHeight: RestaurantHeadCell.headImageH,
+              imageCacheWidth: width.toInt(),
+              placeholderCacheHeight: RestaurantHeadCell.headImageH,
+              placeholderCacheWidth: width.toInt(),
+              fit: BoxFit.cover,
+              width: width,
+              height: RestaurantHeadCell.headImageH.toDouble(),
+            );
+          },
         ),
         Align(
           alignment: Alignment.topRight,
