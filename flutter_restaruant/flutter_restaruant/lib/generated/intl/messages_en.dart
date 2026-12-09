@@ -488,6 +488,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "main_page_title": MessageLookupByLibrary.simpleMessage("FindRestaurant"),
     "map_mode": MessageLookupByLibrary.simpleMessage("Map Mode"),
     "map_my_loc_title": MessageLookupByLibrary.simpleMessage("I am here"),
+    "master_detail_placeholder": MessageLookupByLibrary.simpleMessage(
+      "Select an item from the list to view details",
+    ),
     "menu_vision_btn_camera": MessageLookupByLibrary.simpleMessage(
       "Take Photo to Recognize",
     ),

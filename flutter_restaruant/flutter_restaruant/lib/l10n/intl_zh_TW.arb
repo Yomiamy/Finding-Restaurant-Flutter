@@ -252,5 +252,6 @@
   "app_error_unauthorized": "無法存取服務（授權失敗）",
   "app_error_not_found": "找不到這家店",
   "app_error_server": "伺服器暫時無法使用，請稍後再試",
-  "favorite_store_toggle_failed": "收藏更新失敗，請稍後再試"
+  "favorite_store_toggle_failed": "收藏更新失敗，請稍後再試",
+  "master_detail_placeholder": "從左側清單選擇一個項目以查看詳情"
 }
