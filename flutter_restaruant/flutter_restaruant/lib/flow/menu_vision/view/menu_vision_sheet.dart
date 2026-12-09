@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../domain/repositories/menu_vision_repository.dart';
+import '../../../features/component/component_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../bloc/menu_vision_bloc.dart';
@@ -32,9 +33,8 @@ class MenuVisionSheet extends StatefulWidget {
     MenuVisionBloc? bloc,
     bool autoStartCapture = false,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<void>(
+      context,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(

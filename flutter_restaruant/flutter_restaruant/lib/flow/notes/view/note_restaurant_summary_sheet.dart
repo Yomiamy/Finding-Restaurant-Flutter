@@ -34,9 +34,8 @@ class NoteRestaurantSummarySheet extends StatefulWidget {
     NoteRestaurantSheetBloc? bloc,
     void Function(String query)? onOpenMaps,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<void>(
+      context,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -262,15 +261,16 @@ class NoteRestaurantSheetHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          margin: const EdgeInsets.only(top: ThemeSize.space8),
-          width: ThemeSize.size48,
-          height: ThemeSize.space4,
-          decoration: BoxDecoration(
-            color: colorScheme.outlineVariant,
-            borderRadius: BorderRadius.circular(ThemeSize.space4),
+        if (!context.isInDialog)
+          Container(
+            margin: const EdgeInsets.only(top: ThemeSize.space8),
+            width: ThemeSize.size48,
+            height: ThemeSize.space4,
+            decoration: BoxDecoration(
+              color: colorScheme.outlineVariant,
+              borderRadius: BorderRadius.circular(ThemeSize.space4),
+            ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             ThemeSize.space16,
