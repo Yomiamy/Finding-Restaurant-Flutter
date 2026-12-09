@@ -238,5 +238,29 @@ void main() {
       verify(() => mockRepo.fetchFoodMapDetail('map-b')).called(1);
       expect(find.text(_Data.mapB.title), findsOneWidget);
     });
+
+    testWidgets('初始載入回傳與傳入不同的 map（例如協作者新增餐廳）時呼叫 onChanged', (tester) async {
+      int changedCount = 0;
+      final updatedMapA = _Data.mapA.copyWith(itemCount: 4);
+      when(
+        () => mockRepo.fetchFoodMapDetail('map-a'),
+      ).thenAnswer((_) async => (map: updatedMapA, items: const [_Data.item1]));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'TW'),
+          localizationsDelegates: delegates,
+          supportedLocales: S.delegate.supportedLocales,
+          theme: AppThemeData.materialLight,
+          home: FoodMapDetailPage.embedded(
+            map: _Data.mapA,
+            onChanged: () => changedCount++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(changedCount, 1);
+    });
   });
 }
