@@ -1016,7 +1016,7 @@ fvm flutter analyze                     # 0 issue
 fvm flutter test                        # 既有約 712 個 + 新增，全數通過
 fvm flutter build macos                 # D-9.8：每個 PR 在本機建置
 git diff --diff-filter=M --name-only main -- test/   # 必須為空：既有測試檔零修改（AC-2）
-git diff --name-only main -- lib | xargs grep -l "dart:io"   # 新增或修改的檔案不得引入 dart:io（R-12）
+git diff --relative --diff-filter=d --name-only main -- lib | xargs grep -l "dart:io"   # 新增或修改的檔案不得引入 dart:io（R-12）
 ```
 
 - AC-12 手動走查清單：
