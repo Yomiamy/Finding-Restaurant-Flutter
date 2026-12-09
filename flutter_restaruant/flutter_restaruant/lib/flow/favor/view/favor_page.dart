@@ -91,6 +91,8 @@ class _FavorPageState extends State<FavorPage> {
       return;
     }
 
+    _reconcileSelectedWithFavorites(state.favorInfos);
+
     final validRestaurants = FoodCrawlConstraints.normalizeValidRestaurants(
       state.favorInfos,
     );
@@ -186,6 +188,23 @@ class _FavorPageState extends State<FavorPage> {
   void _refreshFavorites() {
     if (!mounted || _favorBloc.isClosed) return;
     _favorBloc.add(const FetchFavorInfoEvent());
+  }
+
+  void _reconcileSelectedWithFavorites(List<RestaurantEntity> favorInfos) {
+    final selected = _selected;
+    if (selected == null) return;
+    final selectedId = selected.id?.trim() ?? '';
+    RestaurantEntity? match;
+    for (final info in favorInfos) {
+      if ((info.id?.trim() ?? '') == selectedId) {
+        match = info;
+        break;
+      }
+    }
+    final next = match ?? selected.copyWith(favor: false);
+    if (next.favor != selected.favor) {
+      setState(() => _selected = next);
+    }
   }
 
   void _onEmbeddedFavorChanged(RestaurantEntity updated) {
