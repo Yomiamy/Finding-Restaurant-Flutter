@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../skeleton.dart';
 
@@ -9,7 +10,7 @@ class ReviewSummarySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
 
     return Container(
       margin: const EdgeInsets.symmetric(

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../bloc/bloc_barrel.dart';
@@ -33,7 +34,7 @@ class ImportFavoritesSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(ThemeSize.space16),
@@ -145,8 +146,9 @@ class _ImportFavoritesSheetState extends State<ImportFavoritesSheet> {
                       Expanded(
                         child: Text(
                           S.current.food_maps_import_favorites_title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                          style: context.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -221,7 +223,7 @@ class _ImportFavoritesListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,9 +234,9 @@ class _ImportFavoritesListBody extends StatelessWidget {
             child: Text(
               foodMapErrorMessage(code),
               key: const Key('import_favorites_error_text'),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colorScheme.error),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: colorScheme.error,
+              ),
             ),
           ),
         ],

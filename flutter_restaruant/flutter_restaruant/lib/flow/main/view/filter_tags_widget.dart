@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../models/model_barrel.dart';
 import '../bloc/bloc_barrel.dart';
@@ -59,7 +60,7 @@ class FilterTagsWidget extends StatelessWidget {
                     style: const TextStyle(fontSize: ThemeFontSize.fontSize18),
                   ),
                   selected: true,
-                  selectedColor: Theme.of(context).colorScheme.primary,
+                  selectedColor: context.colorScheme.primary,
                   checkmarkColor: ThemeColor.colorffffff,
                   labelStyle: const TextStyle(color: ThemeColor.colorffffff),
                   onSelected: (_) {

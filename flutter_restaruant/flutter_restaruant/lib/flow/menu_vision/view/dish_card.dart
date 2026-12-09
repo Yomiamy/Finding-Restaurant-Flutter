@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../models/menu_vision_model.dart';
 import 'allergen_badge.dart';
@@ -31,7 +32,7 @@ class DishCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final significantAllergens = dish.allergens
         .where((a) => a.riskLevel != AllergenRiskLevel.none)
         .toList(growable: false);

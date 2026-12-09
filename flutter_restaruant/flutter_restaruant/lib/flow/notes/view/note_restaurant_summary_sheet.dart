@@ -8,6 +8,7 @@ import '../../../app/constants/constants_barrel.dart';
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
 import '../../../features/component/rating_stars.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
 import '../../../generated/l10n.dart';
@@ -38,7 +39,7 @@ class NoteRestaurantSummarySheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(ThemeSize.space16),
@@ -256,8 +257,8 @@ class NoteRestaurantSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -319,8 +320,8 @@ class NoteRestaurantDetailPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
     final categoryText = [
       detail.price?.trim() ?? '',
       ...?detail.categories?.map((c) => c.title?.trim() ?? ''),
@@ -395,8 +396,8 @@ class _RestaurantRatingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -429,8 +430,8 @@ class _OpenStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -465,8 +466,8 @@ class _AddressRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,8 +500,8 @@ class _UnlinkedSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -590,8 +591,8 @@ class _FailureSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,

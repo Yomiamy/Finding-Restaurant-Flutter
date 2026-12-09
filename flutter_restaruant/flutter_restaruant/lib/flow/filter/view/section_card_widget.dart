@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 
 /// 過濾條件頁的區塊卡片，以圖示與標題包裹單一設定控制項。
@@ -17,7 +18,7 @@ class SectionCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
 
     return Card(
       elevation: 0,

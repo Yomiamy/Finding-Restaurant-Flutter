@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../foundation/extension/extension_barrel.dart';
 import '../foundation/style/style_barrel.dart';
 import '../../generated/l10n.dart';
 
@@ -56,8 +57,8 @@ class EmptyDataWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
     final displayTitle = title ?? message ?? S.of(context).empty_data_title;
     final displayRetryText = retryText ?? S.of(context).empty_data_retry;
 

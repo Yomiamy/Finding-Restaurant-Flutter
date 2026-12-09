@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/entities_barrel.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../../generated/l10n.dart';
 
@@ -18,7 +19,7 @@ class RestaurantBusinessHourCell extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final nowWeekDay = DateTime.now().weekday;
 
     final businessTimeWidgetMap = <int, List<Widget>>{};

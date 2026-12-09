@@ -351,7 +351,7 @@ class FoodMapMembersStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textTheme;
     return SizedBox(
       height: ThemeSize.size52,
       child: ListView.separated(
@@ -409,8 +409,8 @@ class FoodMapRestaurantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
     final restaurant = item.restaurant;
     final imageUrl = (restaurant.imageUrl ?? '').trim();
     final metaParts = [
@@ -594,7 +594,7 @@ class _VoteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isSelected
         ? selectedColor
-        : Theme.of(context).colorScheme.onSurfaceVariant;
+        : context.colorScheme.onSurfaceVariant;
     return InkWell(
       borderRadius: BorderRadius.circular(ThemeSize.radiusTag),
       onTap: onPressed,
@@ -610,7 +610,7 @@ class _VoteButton extends StatelessWidget {
             const SizedBox(width: ThemeSize.space4),
             Text(
               '$count',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              style: context.textTheme.labelMedium?.copyWith(
                 color: color,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),

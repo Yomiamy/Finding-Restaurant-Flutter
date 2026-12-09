@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../domain/entities/entities_barrel.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../../flow/restaurant/bloc/bloc_barrel.dart';
 import '../../../../flow/signinup/view/view_barrel.dart';
@@ -73,7 +74,7 @@ class RestaurantHeadCell extends StatelessWidget {
                     _summaryInfo.favor ? Icons.favorite : Icons.favorite_border,
                     color: _summaryInfo.favor
                         ? ThemeColor.colorf44336
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                        : context.colorScheme.onSurfaceVariant,
                     size: ThemeSize.size24,
                   ),
                 ),

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../domain/entities/entities_barrel.dart';
 import '../../../../app/constants/constants_barrel.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../utils/utils_barrel.dart';
 import '../../../../generated/l10n.dart';
@@ -26,7 +27,7 @@ class RestaurantInfoCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
     final String phone = _detailInfo.phone ?? '';
     final String displayPhone = _detailInfo.displayPhone ?? '';
@@ -280,7 +281,7 @@ class _InfoLinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(ThemeSize.radius8),

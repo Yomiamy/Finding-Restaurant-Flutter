@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../foundation/extension/extension_barrel.dart';
 import '../foundation/style/style_barrel.dart';
 
 class RatingStars extends StatelessWidget {
@@ -9,7 +10,7 @@ class RatingStars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Rating star usually uses Amber or primary color; using primary to fit the theme
-    final color = Theme.of(context).colorScheme.primary;
+    final color = context.colorScheme.primary;
 
     return Row(
       mainAxisSize: MainAxisSize.min,

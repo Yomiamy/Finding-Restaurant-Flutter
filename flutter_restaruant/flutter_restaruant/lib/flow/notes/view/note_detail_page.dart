@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 import 'note_restaurant_summary_sheet.dart';
@@ -40,8 +41,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   @override
   Widget build(BuildContext context) {
     final note = _note;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -149,7 +150,7 @@ class NoteRestaurantTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textTheme;
 
     return Material(
       key: const Key('note_detail_restaurant_tag'),
@@ -219,7 +220,7 @@ class _NoteImageCarouselState extends State<NoteImageCarousel> {
   @override
   Widget build(BuildContext context) {
     final urls = widget.imageUrls.isEmpty ? const [''] : widget.imageUrls;
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textTheme;
 
     return AspectRatio(
       aspectRatio: widget.aspectRatio,
@@ -431,7 +432,7 @@ class NoteVideoFallbackPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textTheme;
 
     return AspectRatio(
       key: const Key('note_video_fallback'),
