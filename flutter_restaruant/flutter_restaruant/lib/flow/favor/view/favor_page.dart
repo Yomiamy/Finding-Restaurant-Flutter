@@ -42,6 +42,7 @@ class _FavorPageState extends State<FavorPage> {
   static const int _maxDateOffsetDays = 90;
 
   late FavorBloc _favorBloc;
+  RestaurantEntity? _selected;
   bool _isSelectionMode = false;
   final Set<String> _selectedIds = <String>{};
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
@@ -164,6 +165,10 @@ class _FavorPageState extends State<FavorPage> {
   }
 
   Future<void> _openDetail(RestaurantEntity favorInfo) async {
+    if (context.isExpandedWidth) {
+      setState(() => _selected = favorInfo);
+      return;
+    }
     final arguments = Tuple2<RestaurantEntity, dynamic>(favorInfo, null);
     final needRefresh =
         await Navigator.of(
@@ -176,6 +181,16 @@ class _FavorPageState extends State<FavorPage> {
     if (needRefresh ?? true) {
       _favorBloc.add(const FetchFavorInfoEvent());
     }
+  }
+
+  void _refreshFavorites() {
+    if (!mounted || _favorBloc.isClosed) return;
+    _favorBloc.add(const FetchFavorInfoEvent());
+  }
+
+  void _onEmbeddedFavorChanged(RestaurantEntity updated) {
+    setState(() => _selected = updated);
+    _refreshFavorites();
   }
 
   void _generateItinerary(List<RestaurantEntity> favorInfos) {
@@ -191,10 +206,6 @@ class _FavorPageState extends State<FavorPage> {
       _startTime.hour,
       _startTime.minute,
     );
-    void onFavorChanged() {
-      if (!mounted || _favorBloc.isClosed) return;
-      _favorBloc.add(const FetchFavorInfoEvent());
-    }
 
     final customOpen = widget.onOpenFoodCrawl;
     if (customOpen != null) {
@@ -203,7 +214,7 @@ class _FavorPageState extends State<FavorPage> {
         restaurants: selectedRestaurants,
         date: _selectedDate,
         startTime: startTimeText,
-        onFavorChanged: onFavorChanged,
+        onFavorChanged: _refreshFavorites,
       );
       return;
     }
@@ -214,7 +225,7 @@ class _FavorPageState extends State<FavorPage> {
         restaurants: selectedRestaurants,
         selectedDate: _selectedDate,
         startTime: startTimeText,
-        onFavorChanged: onFavorChanged,
+        onFavorChanged: _refreshFavorites,
       ),
     );
   }
@@ -228,6 +239,7 @@ class _FavorPageState extends State<FavorPage> {
         final favorInfos = state is Success
             ? state.favorInfos
             : const <RestaurantEntity>[];
+        final selected = _selected;
 
         return PopScope(
           canPop: !_isSelectionMode,
@@ -236,65 +248,75 @@ class _FavorPageState extends State<FavorPage> {
               _exitSelectionMode();
             }
           },
-          child: Scaffold(
-            appBar: AppBar(
-              leading: _isSelectionMode
-                  ? IconButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: _exitSelectionMode,
-                      tooltip: S.current.cancel,
-                      icon: const Icon(
-                        Icons.close,
-                        color: ThemeColor.colorffffff,
+          child: MasterDetailLayout(
+            master: Scaffold(
+              appBar: AppBar(
+                leading: _isSelectionMode
+                    ? IconButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: _exitSelectionMode,
+                        tooltip: S.current.cancel,
+                        icon: const Icon(
+                          Icons.close,
+                          color: ThemeColor.colorffffff,
+                        ),
+                      )
+                    : IconButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: ThemeColor.colorffffff,
+                        ),
                       ),
-                    )
-                  : IconButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: ThemeColor.colorffffff,
-                      ),
-                    ),
-              title: Text(
-                _isSelectionMode
-                    ? S.current.food_crawl_selection_title(_selectedIds.length)
-                    : S.current.favorite_stores,
-                style: const TextStyle(
-                  color: ThemeColor.colorffffff,
-                  fontSize: ThemeFontSize.fontSize22,
-                ),
-              ),
-              actions: [
-                if (!_isSelectionMode && favorInfos.isNotEmpty)
-                  IconButton(
-                    onPressed: () => _enterSelectionMode(favorInfos),
-                    tooltip: S.current.food_crawl_tooltip,
-                    icon: const Icon(
-                      Icons.auto_awesome,
-                      color: ThemeColor.colorffffff,
-                    ),
+                title: Text(
+                  _isSelectionMode
+                      ? S.current.food_crawl_selection_title(
+                          _selectedIds.length,
+                        )
+                      : S.current.favorite_stores,
+                  style: const TextStyle(
+                    color: ThemeColor.colorffffff,
+                    fontSize: ThemeFontSize.fontSize22,
                   ),
-              ],
-              backgroundColor: ThemeColor.colord84a20,
+                ),
+                actions: [
+                  if (!_isSelectionMode && favorInfos.isNotEmpty)
+                    IconButton(
+                      onPressed: () => _enterSelectionMode(favorInfos),
+                      tooltip: S.current.food_crawl_tooltip,
+                      icon: const Icon(
+                        Icons.auto_awesome,
+                        color: ThemeColor.colorffffff,
+                      ),
+                    ),
+                ],
+                backgroundColor: ThemeColor.colord84a20,
+              ),
+              body: _FavorBody(
+                state: state,
+                isSelectionMode: _isSelectionMode,
+                selectedIds: _selectedIds,
+                onTapNormal: _openDetail,
+                onToggleSelection: _toggleSelection,
+              ),
+              bottomNavigationBar: _isSelectionMode && state is Success
+                  ? FavorCrawlBottomBar(
+                      selectedCount: _selectedIds.length,
+                      selectedDate: _selectedDate,
+                      startTime: _startTime,
+                      onPickDate: _pickDate,
+                      onPickTime: _pickStartTime,
+                      onGenerate: () => _generateItinerary(favorInfos),
+                    )
+                  : null,
             ),
-            body: _FavorBody(
-              state: state,
-              isSelectionMode: _isSelectionMode,
-              selectedIds: _selectedIds,
-              onTapNormal: _openDetail,
-              onToggleSelection: _toggleSelection,
-            ),
-            bottomNavigationBar: _isSelectionMode && state is Success
-                ? FavorCrawlBottomBar(
-                    selectedCount: _selectedIds.length,
-                    selectedDate: _selectedDate,
-                    startTime: _startTime,
-                    onPickDate: _pickDate,
-                    onPickTime: _pickStartTime,
-                    onGenerate: () => _generateItinerary(favorInfos),
-                  )
-                : null,
+            detail: selected == null
+                ? null
+                : RestaurantDetailPage.embedded(
+                    summaryInfo: selected,
+                    onFavorChanged: _onEmbeddedFavorChanged,
+                  ),
           ),
         );
       },
