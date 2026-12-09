@@ -29,36 +29,36 @@ class RestaurantDetailSkeleton extends StatelessWidget {
               borderRadius: BorderRadius.zero,
             ),
             // 資訊區：左側靜態地圖 + 右側文字
-            Padding(
-              padding: const EdgeInsets.symmetric(
+            const Padding(
+              padding: EdgeInsets.symmetric(
                 horizontal: ThemeSize.space12,
                 vertical: ThemeSize.space10,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Skeleton(
-                    width: ThemeSize.size140,
-                    height: ThemeSize.size140,
-                  ),
-                  const SizedBox(width: ThemeSize.space12),
+                  Skeleton(width: ThemeSize.size140, height: ThemeSize.size140),
+                  SizedBox(width: ThemeSize.space12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Skeleton(width: width, height: ThemeSize.size16),
-                        const SizedBox(height: ThemeSize.space8),
-                        const Skeleton(
+                        Skeleton(
+                          width: double.infinity,
+                          height: ThemeSize.size16,
+                        ),
+                        SizedBox(height: ThemeSize.space8),
+                        Skeleton(
                           width: ThemeSize.size120,
                           height: ThemeSize.size14,
                         ),
-                        const SizedBox(height: ThemeSize.space8),
-                        const Skeleton(
+                        SizedBox(height: ThemeSize.space8),
+                        Skeleton(
                           width: ThemeSize.size80,
                           height: ThemeSize.size14,
                         ),
-                        const SizedBox(height: ThemeSize.space8),
-                        const Skeleton(
+                        SizedBox(height: ThemeSize.space8),
+                        Skeleton(
                           width: ThemeSize.size100,
                           height: ThemeSize.size14,
                         ),
