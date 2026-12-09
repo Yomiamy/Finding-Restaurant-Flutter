@@ -56,6 +56,30 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
   bool get _isEmbedded => widget._embeddedSummary != null;
 
   @override
+  void didUpdateWidget(covariant RestaurantDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final prev = oldWidget._embeddedSummary;
+    final next = widget._embeddedSummary;
+    if (next == null || !_isInit) return;
+    if (prev != null && !_hasSummaryChanged(prev, next)) return;
+    if (_hasSummaryChanged(_summaryInfo, next)) {
+      _summaryInfo = next;
+    }
+  }
+
+  static bool _hasSummaryChanged(
+    RestaurantEntity current,
+    RestaurantEntity next,
+  ) =>
+      current.favor != next.favor ||
+      current.name != next.name ||
+      current.imageUrl != next.imageUrl ||
+      current.rating != next.rating ||
+      current.reviewCount != next.reviewCount ||
+      current.price != next.price ||
+      current.phone != next.phone;
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
