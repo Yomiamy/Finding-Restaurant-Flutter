@@ -6,6 +6,7 @@ import 'package:flutter_restaruant/features/foundation/style/style_barrel.dart';
 import 'package:flutter_restaruant/flow/menu_vision/menu_vision_barrel.dart';
 import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/window_size.dart';
@@ -109,5 +110,61 @@ void main() {
 
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('矮視窗（915×412 Android 橫向）：Initial 與 Failure 狀態於 Dialog 內皆不溢出', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      setWindowSize(tester, const Size(915, 412));
+      final repo = _MockMenuVisionRepository();
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      when(() => repo.pickImageFromGallery()).thenAnswer((_) async => bytes);
+      when(
+        () => repo.analyzeMenuImageBytes(bytes),
+      ).thenThrow(Exception('timeout'));
+
+      final bloc = MenuVisionBloc(repository: repo);
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'TW'),
+          localizationsDelegates: delegates,
+          supportedLocales: S.delegate.supportedLocales,
+          theme: AppThemeData.materialLight,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                key: const Key('open_menu_vision_btn'),
+                onPressed: () => MenuVisionSheet.show(
+                  context,
+                  restaurantTitle: '一風堂',
+                  bloc: bloc,
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open_menu_vision_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byKey(const Key('take_photo_button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 切換到含 retry_photo_button 的 Failure 狀態，也不得溢出
+      bloc.add(const CaptureAndAnalyzeMenu(source: ImageSource.gallery));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('retry_photo_button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
