@@ -1,14 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
-import '../../../features/utils/utils_barrel.dart';
 
 import '../../../domain/entities/entities_barrel.dart'
     show RestaurantEntity, RestaurantLocationEntity;
 import '../../../domain/repositories/ai_foodie_repository.dart';
+import '../../../features/component/component_barrel.dart';
 import '../../../features/foundation/foundation_barrel.dart';
+import '../../../features/utils/utils_barrel.dart';
 import '../../restaurant/view/restaurant_detail_page.dart';
 import '../bloc/bloc_barrel.dart';
 import '../models/ai_foodie_model.dart';
@@ -29,9 +32,8 @@ class AiFoodieSheet extends StatefulWidget {
     AiFoodieBloc? bloc,
     List<RestaurantEntity>? candidateRestaurants,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<void>(
+      context,
       backgroundColor: Colors.transparent,
       builder: (context) =>
           AiFoodieSheet(bloc: bloc, candidateRestaurants: candidateRestaurants),
@@ -45,6 +47,7 @@ class AiFoodieSheet extends StatefulWidget {
 class _AiFoodieSheetState extends State<AiFoodieSheet> {
   late final AiFoodieBloc _bloc;
   final TextEditingController _textController = TextEditingController();
+  final ScrollController _dialogScrollController = ScrollController();
   ScrollController? _sheetScrollController;
 
   @override
@@ -62,6 +65,7 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
   @override
   void dispose() {
     _textController.dispose();
+    _dialogScrollController.dispose();
     if (widget.bloc == null) {
       _bloc.close();
     }
@@ -134,10 +138,8 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
         },
         builder: (context, state) {
           final messageModels = state.messageModels;
-          return DraggableScrollableSheet(
-            initialChildSize: 0.88,
-            minChildSize: 0.5,
-            maxChildSize: 0.95,
+          return _AdaptiveScrollFrame(
+            dialogController: _dialogScrollController,
             builder: (context, scrollController) {
               _sheetScrollController = scrollController;
               return Container(
@@ -157,15 +159,16 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
                 child: Column(
                   children: [
                     // Handle bar
-                    Container(
-                      margin: const EdgeInsets.only(top: ThemeSize.space8),
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
+                    if (!context.isInDialog)
+                      Container(
+                        margin: const EdgeInsets.only(top: ThemeSize.space8),
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
                     // Header
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -333,6 +336,51 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+/// 頁首與分隔線 65 + 四行輸入列 141 + 訊息列至少約 74。
+/// Dialog 可用高度低於此值時，面板以此高度排版並可捲動。
+const double _kDialogMinHeight = 280;
+
+/// sheet 模式沿用 [DraggableScrollableSheet]；Dialog 內改固定高度並使用自有 controller，
+/// 讓「捲到底」與 sheet 拖曳脫鉤。
+class _AdaptiveScrollFrame extends StatelessWidget {
+  const _AdaptiveScrollFrame({
+    required this.dialogController,
+    required this.builder,
+  });
+
+  final ScrollController dialogController;
+  final ScrollableWidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.isInDialog) {
+      return DraggableScrollableSheet(
+        initialChildSize: 0.88,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        builder: builder,
+      );
+    }
+    final height = MediaQuery.sizeOf(context).height * 0.88;
+    // 根型別固定為 SingleChildScrollView，不依高度切換：鍵盤彈出跨過 280 時若換根，
+    // 整個 frame（含沒有 focusNode 的 TextField）會重建、失焦、鍵盤收回，來回振盪。
+    // 高度足夠時 SizedBox 等於可用高度，maxScrollExtent 為 0，行為與不捲動相同；
+    // 矮視窗加鍵盤（R-14）時以 280 排版，輸入時 EditableText 會把游標捲進可視範圍。
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        primary: false,
+        child: SizedBox(
+          height: math.max(
+            _kDialogMinHeight,
+            math.min(height, constraints.maxHeight),
+          ),
+          child: builder(context, dialogController),
+        ),
       ),
     );
   }
