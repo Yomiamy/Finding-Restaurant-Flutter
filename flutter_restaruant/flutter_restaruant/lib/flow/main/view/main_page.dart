@@ -22,6 +22,7 @@ import '../../signinup/view/view_barrel.dart';
 import '../bloc/bloc_barrel.dart';
 import '../../ai_foodie/ai_foodie_barrel.dart';
 import 'drawer_widget.dart';
+import 'main_nav_rail.dart';
 import 'main_page_content_widget.dart';
 
 class MainPage extends StatefulWidget {
@@ -73,18 +74,21 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final isExpanded = context.isExpandedWidth;
+    final scaffold = Scaffold(
       key: _scaffoldKey,
-      drawer: DrawerWidget(
-        isListMode: _isListMode,
-        onFilterRules: _openFilterPage,
-        onToggleViewMode: _toggleViewMode,
-        onMapMyLoc: () => _mainBloc.add(const Reset()),
-        onFavorites: _navigateToFavorites,
-        onFoodMaps: _navigateToFoodMaps,
-        onNotesFeed: _navigateToNotesFeed,
-        onSettings: _navigateToSettings,
-      ),
+      drawer: isExpanded
+          ? null
+          : DrawerWidget(
+              isListMode: _isListMode,
+              onFilterRules: _openFilterPage,
+              onToggleViewMode: _toggleViewMode,
+              onMapMyLoc: () => _mainBloc.add(const Reset()),
+              onFavorites: _navigateToFavorites,
+              onFoodMaps: _navigateToFoodMaps,
+              onNotesFeed: _navigateToNotesFeed,
+              onSettings: _navigateToSettings,
+            ),
       appBar: _buildAppBar(context),
       body: MainPageContentWidget(
         filterConfigs: _configs,
@@ -96,6 +100,26 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
               child: BannerAD(adState: getIt<BannerADState>()),
             )
           : null,
+    );
+    if (!isExpanded) return scaffold;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MainNavRail(
+          items: mainNavItems(
+            isListMode: _isListMode,
+            onFilterRules: _openFilterPage,
+            onToggleViewMode: _toggleViewMode,
+            onMapMyLoc: () => _mainBloc.add(const Reset()),
+            onFavorites: _navigateToFavorites,
+            onFoodMaps: _navigateToFoodMaps,
+            onNotesFeed: _navigateToNotesFeed,
+            onSettings: _navigateToSettings,
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(child: scaffold),
+      ],
     );
   }
 
@@ -110,11 +134,13 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
         ),
       ),
       backgroundColor: ThemeColor.colord84a20,
-      leading: IconButton(
-        padding: EdgeInsets.zero,
-        onPressed: _openDrawer,
-        icon: const Icon(Icons.menu, color: ThemeColor.colorffffff),
-      ),
+      leading: context.isExpandedWidth
+          ? null
+          : IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: _openDrawer,
+              icon: const Icon(Icons.menu, color: ThemeColor.colorffffff),
+            ),
       actions: [
         IconButton(
           key: const Key('main_page_search_button'),
