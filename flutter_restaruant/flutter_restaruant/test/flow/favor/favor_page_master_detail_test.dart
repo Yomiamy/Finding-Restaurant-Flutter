@@ -410,5 +410,46 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+
+    testWidgets('外部刷新移除已選餐廳時同步 _selected.favor 為 false 且保留右欄與更新已掛載詳情', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        setWindowSize(tester, kExpandedWindow);
+        final stream = StreamController<FavorState>.broadcast();
+        addTearDown(stream.close);
+        whenListen(
+          mockFavorBloc,
+          stream.stream,
+          initialState: const Success(favorInfos: [_Data.shopA, _Data.shopB]),
+        );
+
+        await tester.pumpWidget(buildApp(mockFavorBloc));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(_Data.shopA.name!));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+        // 模擬行程面板或 compact 返回後刷新清單，A 已不在收藏中
+        stream.add(const Success(favorInfos: [_Data.shopB]));
+        await tester.pumpAndSettle();
+
+        // 右欄保留顯示 A，但愛心已同步成未收藏
+        expect(find.text('詳情 A'), findsOneWidget);
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+
+        // 縮到 390 再拉回 1280，依然維持未收藏狀態
+        setWindowSize(tester, kCompactWindow);
+        await tester.pumpAndSettle();
+        setWindowSize(tester, kExpandedWindow);
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }
