@@ -22,7 +22,33 @@ class RestaurantDetailPage extends StatefulWidget {
   const RestaurantDetailPage({
     super.key,
     this.interstitialAdFactory = createInterstitialAd,
-  });
+  }) : _embeddedSummary = null;
+  const RestaurantDetailPage._embedded(this._embeddedSummary)
+    : interstitialAdFactory = createInterstitialAd;
+
+  /// 雙欄右欄用的內嵌詳情。
+  ///
+  /// 自帶 [RestaurantDetailBloc.fromGetIt] 建立的 BLoC，以餐廳 id 為 key，換選取即整棵重建。
+  /// 內嵌時不讀 ModalRoute（宿主 route 可能帶著 FCM 參數）、不顯示返回鍵、
+  /// 不載入也不扣插頁計數；收藏切換成功後把新的 entity 交給 [onFavorChanged]，
+  /// 宿主據此更新選取（詳情的收藏狀態只來自傳入的 entity）。
+  static Widget embedded({
+    required RestaurantEntity summaryInfo,
+    ValueChanged<RestaurantEntity>? onFavorChanged,
+  }) => BlocProvider<RestaurantDetailBloc>(
+    key: ValueKey('restaurant_detail_${summaryInfo.id}'),
+    create: (_) => RestaurantDetailBloc.fromGetIt(),
+    child: BlocListener<RestaurantDetailBloc, RestaurantDetailState>(
+      listener: (_, state) {
+        if (state is ToggleFavorSuccess) {
+          onFavorChanged?.call(state.summaryInfo);
+        }
+      },
+      child: RestaurantDetailPage._embedded(summaryInfo),
+    ),
+  );
+
+  final RestaurantEntity? _embeddedSummary;
 
   /// [interstitialAdFactory] 的預設值。
   static IntersitialAD createInterstitialAd() =>
@@ -41,14 +67,17 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
   /// 預載中的插頁廣告；只在離開已顯示詳情的頁面時顯示，見 [_onPopInvoked]。
   IntersitialAD? _interstitialAd;
 
+  bool get _isEmbedded => widget._embeddedSummary != null;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
-      final args =
-          ModalRoute.of(context)!.settings.arguments
-              as Tuple2<RestaurantEntity, dynamic>;
-      _summaryInfo = args.item1;
+      _summaryInfo =
+          widget._embeddedSummary ??
+          (ModalRoute.of(context)!.settings.arguments
+                  as Tuple2<RestaurantEntity, dynamic>)
+              .item1;
       _initialFavorState = _summaryInfo.favor;
       _bloc.add(FetchDetailInfo(id: _summaryInfo.id!));
       _isInit = true;
@@ -62,8 +91,9 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
     _bloc = BlocProvider.of<RestaurantDetailBloc>(context);
 
     // 插頁廣告（Android／iOS 皆有）：每進詳情頁 3 次預載一次，離開時才顯示。
-    // 無廣告能力的平台不載入、也不消耗計數（&& 短路）。
-    if (platformCapabilities().ads &&
+    // 雙欄內嵌與無廣告能力的平台皆不載入、也不消耗計數（&& 短路）。
+    if (!_isEmbedded &&
+        platformCapabilities().ads &&
         AdCounterManager().decrementAndCheckShouldShowAd()) {
       _interstitialAd = widget.interstitialAdFactory()..preload();
     }
@@ -126,14 +156,21 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
       onPopInvokedWithResult: _onPopInvoked,
       child: Scaffold(
         appBar: AppBar(
-          leading: IconButton(
-            padding: const EdgeInsets.all(ThemeSize.zero),
-            onPressed: () {
-              final needRefresh = _summaryInfo.favor != _initialFavorState;
-              Navigator.of(context).pop(needRefresh);
-            },
-            icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
-          ),
+          automaticallyImplyLeading: !_isEmbedded,
+          leading: _isEmbedded
+              ? null
+              : IconButton(
+                  padding: const EdgeInsets.all(ThemeSize.zero),
+                  onPressed: () {
+                    final needRefresh =
+                        _summaryInfo.favor != _initialFavorState;
+                    Navigator.of(context).pop(needRefresh);
+                  },
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: ThemeColor.colorffffff,
+                  ),
+                ),
           title: BlocBuilder<RestaurantDetailBloc, RestaurantDetailState>(
             bloc: _bloc,
             builder: (context, state) {
