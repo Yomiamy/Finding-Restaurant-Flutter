@@ -509,5 +509,49 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+
+    testWidgets('同 id 傳入更新後 summaryInfo 時同步收藏狀態且不重建 BLoC', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        late StateSetter setHostState;
+        RestaurantEntity current = _Data.shopA.copyWith(favor: true);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('zh', 'TW'),
+            localizationsDelegates: delegates,
+            supportedLocales: S.delegate.supportedLocales,
+            theme: AppThemeData.materialLight,
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return RestaurantDetailPage.embedded(summaryInfo: current);
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final blocBefore = BlocProvider.of<RestaurantDetailBloc>(
+          tester.element(find.byType(RestaurantDetailPage)),
+        );
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+        // 外部更新同 id entity 的 favor（operator == 仍相等）
+        setHostState(() => current = _Data.shopA.copyWith(favor: false));
+        await tester.pumpAndSettle();
+
+        final blocAfter = BlocProvider.of<RestaurantDetailBloc>(
+          tester.element(find.byType(RestaurantDetailPage)),
+        );
+        expect(identical(blocBefore, blocAfter), isTrue);
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+        verify(
+          () => mockDetailRepo.fetchYelpRestaurantDetailInfo(_Data.shopA.id!),
+        ).called(1);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }
