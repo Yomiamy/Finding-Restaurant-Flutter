@@ -41,6 +41,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   bool _isListMode = true;
   bool _isSearchOpen = false;
   RestaurantEntity? _selectedRestaurant;
+  RestaurantEntity? _selectedListSource;
   final Logger _logger = Logger();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late MainBloc _mainBloc;
@@ -141,7 +142,15 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   }
 
   void _selectRestaurant(RestaurantEntity restaurant) {
-    setState(() => _selectedRestaurant = restaurant);
+    if (_selectedRestaurant?.id != null &&
+        _selectedRestaurant?.id == restaurant.id &&
+        identical(_selectedListSource, restaurant)) {
+      return;
+    }
+    setState(() {
+      _selectedListSource = restaurant;
+      _selectedRestaurant = restaurant;
+    });
   }
 
   void _onEmbeddedFavorChanged(RestaurantEntity updated) {
