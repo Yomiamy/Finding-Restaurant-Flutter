@@ -45,6 +45,15 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   }
 
   @override
+  void didUpdateWidget(covariant NoteDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialNote;
+    if (next != null && next != oldWidget.initialNote) {
+      _note = next;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final note = _note;
     final colorScheme = Theme.of(context).colorScheme;
@@ -80,6 +89,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                 children: [
                   if (note.isVideo)
                     NoteVideoPlayer(
+                      key: ValueKey('${note.videoUrl}|${note.coverUrl}'),
                       videoUrl: note.videoUrl,
                       coverUrl: note.coverUrl,
                       aspectRatio: note.coverAspectRatio,
@@ -87,6 +97,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                     )
                   else
                     NoteImageCarousel(
+                      key: ValueKey(note.imageUrls.join('\u0000')),
                       imageUrls: note.imageUrls,
                       aspectRatio: note.coverAspectRatio,
                     ),

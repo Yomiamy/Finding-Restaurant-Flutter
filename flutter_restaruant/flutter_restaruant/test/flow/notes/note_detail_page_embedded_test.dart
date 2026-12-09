@@ -116,5 +116,105 @@ void main() {
       expect(find.byType(NoteImageCarousel), findsOneWidget);
       expect(find.text(_Data.photoNote.title), findsOneWidget);
     });
+
+    testWidgets('同 id 更新內容時同步標題與內文；僅文字變更保留輪播狀態，媒體變更則重置', (tester) async {
+      late StateSetter setHostState;
+      const multiPhotoNote = UgcNoteEntity(
+        id: 'n-photo',
+        title: '舊標題',
+        content: '舊內文',
+        authorName: 'Bob',
+        authorAvatarUrl: '',
+        isVideo: false,
+        coverUrl: 'https://example.com/1.jpg',
+        coverAspectRatio: 1.0,
+        imageUrls: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+        videoUrl: '',
+        videoDurationSec: 0,
+        restaurantName: '隱家拉麵',
+        restaurantId: 'r1',
+        createdAtMs: 100,
+      );
+      UgcNoteEntity current = multiPhotoNote;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'TW'),
+          localizationsDelegates: delegates,
+          supportedLocales: S.delegate.supportedLocales,
+          theme: AppThemeData.materialLight,
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return NoteDetailPage.embedded(note: current);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('舊標題'), findsOneWidget);
+      final carouselStateBefore = tester.state(find.byType(NoteImageCarousel));
+
+      // 同 id 只改標題與內文：畫面更新但輪播 State 保留
+      setHostState(
+        () => current = const UgcNoteEntity(
+          id: 'n-photo',
+          title: '新標題',
+          content: '新內文',
+          authorName: 'Bob',
+          authorAvatarUrl: '',
+          isVideo: false,
+          coverUrl: 'https://example.com/1.jpg',
+          coverAspectRatio: 1.0,
+          imageUrls: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+          videoUrl: '',
+          videoDurationSec: 0,
+          restaurantName: '隱家拉麵',
+          restaurantId: 'r1',
+          createdAtMs: 100,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('新標題'), findsOneWidget);
+      expect(find.text('新內文'), findsOneWidget);
+      expect(
+        identical(
+          carouselStateBefore,
+          tester.state(find.byType(NoteImageCarousel)),
+        ),
+        isTrue,
+      );
+
+      // 媒體圖片變更時重置輪播 State
+      setHostState(
+        () => current = const UgcNoteEntity(
+          id: 'n-photo',
+          title: '新標題',
+          content: '新內文',
+          authorName: 'Bob',
+          authorAvatarUrl: '',
+          isVideo: false,
+          coverUrl: 'https://example.com/3.jpg',
+          coverAspectRatio: 1.0,
+          imageUrls: ['https://example.com/3.jpg'],
+          videoUrl: '',
+          videoDurationSec: 0,
+          restaurantName: '隱家拉麵',
+          restaurantId: 'r1',
+          createdAtMs: 100,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        identical(
+          carouselStateBefore,
+          tester.state(find.byType(NoteImageCarousel)),
+        ),
+        isFalse,
+      );
+    });
   });
 }
