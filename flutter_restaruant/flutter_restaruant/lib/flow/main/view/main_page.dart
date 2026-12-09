@@ -38,6 +38,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   FilterConfigs _configs = FilterConfigs();
   bool _isListMode = true;
   bool _isSearchOpen = false;
+  RestaurantEntity? _selectedRestaurant;
   final Logger _logger = Logger();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late MainBloc _mainBloc;
@@ -75,6 +76,8 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   @override
   Widget build(BuildContext context) {
     final isExpanded = context.isExpandedWidth;
+    final isMasterDetail = isExpanded && _isListMode;
+    final selected = _selectedRestaurant;
     final scaffold = Scaffold(
       key: _scaffoldKey,
       drawer: isExpanded
@@ -93,6 +96,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
       body: MainPageContentWidget(
         filterConfigs: _configs,
         isListMode: _isListMode,
+        onSelectRestaurant: isMasterDetail ? _selectRestaurant : null,
       ),
       bottomNavigationBar: platformCapabilities().ads
           ? SafeArea(
@@ -118,9 +122,29 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
           ),
         ),
         const VerticalDivider(width: 1),
-        Expanded(child: scaffold),
+        Expanded(
+          child: isMasterDetail
+              ? MasterDetailLayout(
+                  master: scaffold,
+                  detail: selected == null
+                      ? null
+                      : RestaurantDetailPage.embedded(
+                          summaryInfo: selected,
+                          onFavorChanged: _onEmbeddedFavorChanged,
+                        ),
+                )
+              : scaffold,
+        ),
       ],
     );
+  }
+
+  void _selectRestaurant(RestaurantEntity restaurant) {
+    setState(() => _selectedRestaurant = restaurant);
+  }
+
+  void _onEmbeddedFavorChanged(RestaurantEntity updated) {
+    setState(() => _selectedRestaurant = updated);
   }
 
   AppBar _buildAppBar(BuildContext context) {
