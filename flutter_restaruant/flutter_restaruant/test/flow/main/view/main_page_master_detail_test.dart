@@ -421,5 +421,59 @@ void main() {
         debugDefaultTargetPlatformOverride = null;
       }
     });
+
+    testWidgets('右欄切換收藏後再次點擊左欄同一列不覆寫新狀態，縮放後仍保留最新收藏', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      SignInManager().accountDto = AccountModel(
+        type: AccountType.google,
+        uid: 'u1',
+        account: 'alice@example.com',
+      );
+      try {
+        setWindowSize(tester, kExpandedWindow);
+        await S.load(const Locale('zh', 'TW'));
+        final bloc = _RecordingMainBloc(
+          initialState: const Success(summaryInfos: [_Data.shopA]),
+        );
+        addTearDown(bloc.close);
+
+        await tester.pumpWidget(buildApp(bloc));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(_Data.shopA.name!));
+        await tester.pumpAndSettle();
+
+        // 切換收藏 false → true
+        await tester.tap(
+          find.descendant(
+            of: find.byType(RestaurantHeadCell),
+            matching: find.byType(InkWell),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 再點一次左欄同一列（清單內仍為 favor: false）
+        await tester.tap(find.text(_Data.shopA.name!));
+        await tester.pumpAndSettle();
+
+        // 縮到 390 再拉回 1280，仍應保留 favor: true
+        setWindowSize(tester, kCompactWindow);
+        await tester.pumpAndSettle();
+        setWindowSize(tester, kExpandedWindow);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: find.byType(RestaurantHeadCell),
+            matching: find.byIcon(Icons.favorite),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pumpWidget(const SizedBox());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }
