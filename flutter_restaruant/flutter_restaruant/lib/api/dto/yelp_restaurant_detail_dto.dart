@@ -6,7 +6,7 @@ import 'yelp_restaurant_location_dto.dart';
 
 part 'yelp_restaurant_detail_dto.g.dart';
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(checked: true, fieldRename: FieldRename.snake)
 class YelpRestaurantDetailDto {
   String? name;
   String? imageUrl;

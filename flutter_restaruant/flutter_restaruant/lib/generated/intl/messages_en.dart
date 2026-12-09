@@ -133,6 +133,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "May Contain",
     ),
     "allergen_risk_none": MessageLookupByLibrary.simpleMessage("Free"),
+    "app_error_network": MessageLookupByLibrary.simpleMessage(
+      "No network connection. Please check your connection and try again.",
+    ),
+    "app_error_not_found": MessageLookupByLibrary.simpleMessage(
+      "This restaurant could not be found.",
+    ),
+    "app_error_server": MessageLookupByLibrary.simpleMessage(
+      "The server is temporarily unavailable. Please try again later.",
+    ),
+    "app_error_timeout": MessageLookupByLibrary.simpleMessage(
+      "The server took too long to respond. Please try again later.",
+    ),
+    "app_error_unauthorized": MessageLookupByLibrary.simpleMessage(
+      "Unable to access the service (authorization failed).",
+    ),
     "apply": MessageLookupByLibrary.simpleMessage("Apply"),
     "auth_error_account_exists_different_credential":
         MessageLookupByLibrary.simpleMessage(
@@ -240,6 +255,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favorite_store_remove": MessageLookupByLibrary.simpleMessage(
       "Remove from favorite list",
+    ),
+    "favorite_store_toggle_failed": MessageLookupByLibrary.simpleMessage(
+      "Failed to update favorites. Please try again later.",
     ),
     "favorite_stores": MessageLookupByLibrary.simpleMessage("favorite stores"),
     "filter_business_hour": MessageLookupByLibrary.simpleMessage(

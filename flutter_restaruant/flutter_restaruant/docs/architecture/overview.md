@@ -59,7 +59,7 @@
 
 ### 1. 領域層 (Domain Layer) — 架構的錨點（但錨沒有完全打穩）
 
-- **不依賴 I/O 技術**：`lib/domain/` 全目錄**沒有** import `dio`、`cloud_firestore`、`shared_preferences`、`retrofit`。業務契約確實獨立於任何網路／資料庫技術。
+- **不依賴 I/O 技術**：`lib/domain/` 除 `entities/app_error_code.dart` 外**沒有** import `dio`、`cloud_firestore`、`shared_preferences`、`retrofit`。這個唯一例外（A-8.1）只拿 `DioException`／`DioExceptionType`／`Response` 做型別比對來分類例外，不建立 client、不發起任何 I/O；業務契約仍獨立於任何網路／資料庫技術。
 - **`abstract interface class` 契約**：八個 Repository 介面（`MainRepository`、`RestaurantDetailRepository`、`FavorRepository`、`SignInRepository`、`SettingsRepository`、`MenuVisionRepository`、`AiFoodieRepository`、`ReviewSummaryRepository`）以 Dart 3 的 `abstract interface class` 宣告，明確表達「只能被 implement，不能被 extend」。**這 8 個介面檔案全數乾淨**，不 import 任何 data_layer 內容。PR #160 另新增 4 個 Yelp 介面（`YelpBusinessRepository`、`YelpEventRepository`、`YelpCategoryRepository`、`YelpAutocompleteRepository`），同樣不 import data_layer，但依設計直接回傳 DTO（import `api/dto`）。
 - **Entity 為業務模型**：除既有 Yelp 相關的 11 個模型（`RestaurantEntity`、`RestaurantDetailEntity`、`UserEntity`、`ReviewEntity` 等）外，包含 AI 視覺菜單領域的 `DishItemEntity`、`AllergenInfo` 與 `A2UIComponent` sealed 階層，以及評論智慧摘要領域的 `ReviewSummaryEntity`、`ReviewDetailEntity`。新加入的 AI 領域模型實現了無 DTO 污染的高品味架構。AI 領域 entity（`A2UIComponent` 階層、`AiFoodieMessage`、`DishItemEntity`、`AllergenInfo`、`ReviewSummaryEntity`、`ReviewDetailEntity`）以 `@JsonSerializable(checked: true)` 產生 `fromJson`／`toJson`，欄位全 nullable、如實反映 LLM 回傳；A2UI 協定外殼 `{component_type, data}` 由 sealed 基底類別的分派器 `A2UIComponent.fromJson` 與 `toEnvelopeJson()` 成對處理。
 

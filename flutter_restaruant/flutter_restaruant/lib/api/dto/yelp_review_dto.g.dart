@@ -7,15 +7,24 @@ part of 'yelp_review_dto.dart';
 // **************************************************************************
 
 YelpReviewDto _$YelpReviewDtoFromJson(Map<String, dynamic> json) =>
-    YelpReviewDto(
-      total: (json['total'] as num?)?.toInt(),
-      possibleLanguages: (json['possible_languages'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList(),
-      reviews: (json['reviews'] as List<dynamic>?)
-          ?.map((e) => YelpReviewDetailDto.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+    $checkedCreate('YelpReviewDto', json, ($checkedConvert) {
+      final val = YelpReviewDto(
+        total: $checkedConvert('total', (v) => (v as num?)?.toInt()),
+        possibleLanguages: $checkedConvert(
+          'possible_languages',
+          (v) => (v as List<dynamic>?)?.map((e) => e as String).toList(),
+        ),
+        reviews: $checkedConvert(
+          'reviews',
+          (v) => (v as List<dynamic>?)
+              ?.map(
+                (e) => YelpReviewDetailDto.fromJson(e as Map<String, dynamic>),
+              )
+              .toList(),
+        ),
+      );
+      return val;
+    }, fieldKeyMap: const {'possibleLanguages': 'possible_languages'});
 
 Map<String, dynamic> _$YelpReviewDtoToJson(YelpReviewDto instance) =>
     <String, dynamic>{

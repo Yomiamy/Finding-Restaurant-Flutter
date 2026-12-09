@@ -3,7 +3,7 @@ import 'yelp_review_detail_dto.dart';
 
 part 'yelp_review_dto.g.dart';
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(checked: true, fieldRename: FieldRename.snake)
 class YelpReviewDto {
   int? total;
   List<String>? possibleLanguages;

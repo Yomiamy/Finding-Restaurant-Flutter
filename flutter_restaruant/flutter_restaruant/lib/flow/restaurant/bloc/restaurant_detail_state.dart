@@ -48,10 +48,15 @@ class Success extends RestaurantDetailState {
 }
 
 class Failure extends RestaurantDetailState {
-  const Failure();
+  final AppErrorCode code;
+
+  const Failure({required this.code});
 
   @override
-  String toString() => 'Fail get detail info';
+  List<Object> get props => [code];
+
+  @override
+  String toString() => 'Fail get detail info: ${code.name}';
 }
 
 class ToggleFavorSuccess extends RestaurantDetailState {
@@ -64,4 +69,11 @@ class ToggleFavorSuccess extends RestaurantDetailState {
 
   @override
   String toString() => 'Toggle favor success, favor=${summaryInfo.favor}';
+}
+
+class ToggleFavorFailure extends RestaurantDetailState {
+  const ToggleFavorFailure();
+
+  @override
+  String toString() => 'Toggle favor failure';
 }

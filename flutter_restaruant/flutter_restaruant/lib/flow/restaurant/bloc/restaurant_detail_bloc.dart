@@ -39,12 +39,15 @@ class RestaurantDetailBloc
             staticMapUrl: staticMapUrl,
           ),
         );
-      } on Exception catch (_) {
-        emit(const Failure());
+      } on Exception catch (e, st) {
+        logger.e('Failed to fetch restaurant detail', error: e, stackTrace: st);
+        emit(Failure(code: AppErrorCode.from(e)));
       }
     });
 
     on<ToggleFavor>((event, emit) async {
+      // Restored on failure so a failed write never wipes the loaded page.
+      final previous = state;
       try {
         emit(const InProgress());
 
@@ -53,8 +56,10 @@ class RestaurantDetailBloc
         );
 
         emit(ToggleFavorSuccess(summaryInfo: updated));
-      } on Exception catch (_) {
-        emit(const Failure());
+      } on Exception catch (e, st) {
+        logger.e('Failed to toggle favorite', error: e, stackTrace: st);
+        emit(const ToggleFavorFailure());
+        emit(previous);
       }
     });
   }
