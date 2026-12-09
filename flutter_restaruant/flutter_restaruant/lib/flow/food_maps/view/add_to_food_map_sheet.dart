@@ -22,9 +22,8 @@ class AddToFoodMapSheet extends StatefulWidget {
     required RestaurantEntity restaurant,
     AddToFoodMapBloc? bloc,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<void>(
+      context,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
