@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
@@ -27,6 +28,10 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
     on<UpdateFoodMapItemNoteRequested>(_onUpdateNote);
     on<RemoveFoodMapItemRequested>(_onRemoveItem);
   }
+
+  /// `routesTable` 與雙欄內嵌共用的唯一建立點。
+  factory FoodMapDetailBloc.fromGetIt() =>
+      FoodMapDetailBloc(repository: GetIt.I<FoodMapRepository>());
 
   @override
   Future<void> close() {

@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:get_it/get_it.dart';
 import 'package:meta/meta.dart';
 
 import '../../../api/api_barrel.dart';
@@ -63,4 +64,8 @@ class RestaurantDetailBloc
       }
     });
   }
+
+  /// `routesTable` 與雙欄內嵌共用的唯一建立點。
+  factory RestaurantDetailBloc.fromGetIt() =>
+      RestaurantDetailBloc(repository: GetIt.I<RestaurantDetailRepository>());
 }

@@ -30,9 +30,7 @@ final Map<String, WidgetBuilder> routesTable = <String, WidgetBuilder>{
   ),
   RestaurantDetailPage.routeName: (context) =>
       BlocProvider<RestaurantDetailBloc>(
-        create: (_) => RestaurantDetailBloc(
-          repository: GetIt.I<RestaurantDetailRepository>(),
-        ),
+        create: (_) => RestaurantDetailBloc.fromGetIt(),
         child: const RestaurantDetailPage(),
       ),
   FavorPage.routeName: (context) => BlocProvider<FavorBloc>(
@@ -59,7 +57,7 @@ final Map<String, WidgetBuilder> routesTable = <String, WidgetBuilder>{
     child: const FoodMapsPage(),
   ),
   FoodMapDetailPage.routeName: (context) => BlocProvider<FoodMapDetailBloc>(
-    create: (_) => FoodMapDetailBloc(repository: GetIt.I<FoodMapRepository>()),
+    create: (_) => FoodMapDetailBloc.fromGetIt(),
     child: const FoodMapDetailPage(),
   ),
 };
