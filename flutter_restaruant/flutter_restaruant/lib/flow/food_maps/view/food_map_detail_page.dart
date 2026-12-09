@@ -66,10 +66,15 @@ class FoodMapDetailPage extends StatefulWidget {
     key: ValueKey('food_map_detail_${map.id}'),
     create: (_) => FoodMapDetailBloc.fromGetIt(),
     child: BlocListener<FoodMapDetailBloc, FoodMapDetailState>(
-      listenWhen: (previous, current) =>
-          previous is FoodMapDetailLoaded &&
-          current is FoodMapDetailLoaded &&
-          previous.map != current.map,
+      listenWhen: (previous, current) {
+        if (current is! FoodMapDetailLoaded) return false;
+        final previousMap = switch (previous) {
+          FoodMapDetailLoaded(:final map) => map,
+          FoodMapDetailLoading(:final initialMap) => initialMap ?? map,
+          _ => map,
+        };
+        return previousMap != current.map;
+      },
       listener: (_, __) => onChanged?.call(),
       child: FoodMapDetailPage._embedded(map),
     ),
