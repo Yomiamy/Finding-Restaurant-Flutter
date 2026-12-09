@@ -6,6 +6,7 @@ import 'package:logger/logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
+import '../../../features/component/component_barrel.dart';
 import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
@@ -44,9 +45,8 @@ class FoodCrawlSheet extends StatefulWidget {
     Future<bool> Function(Uri uri)? onLaunchUri,
     VoidCallback? onFavorChanged,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<void>(
+      context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => FoodCrawlSheet(
@@ -251,15 +251,17 @@ class _FoodCrawlSheetHeader extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
+          if (!context.isInDialog) ...[
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          const SizedBox(height: ThemeSize.space8),
+            const SizedBox(height: ThemeSize.space8),
+          ],
           Row(
             children: [
               Icon(
