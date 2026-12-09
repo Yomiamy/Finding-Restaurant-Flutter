@@ -6,9 +6,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../domain/entities/entities_barrel.dart';
 import '../../../../app/constants/constants_barrel.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../utils/utils_barrel.dart';
 import '../../../../generated/l10n.dart';
+import '../../adaptive_sheet.dart';
 import '../../rating_stars.dart';
 
 class RestaurantInfoCell extends StatelessWidget {
@@ -61,21 +63,16 @@ class RestaurantInfoCell extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(ThemeSize.radius8),
               child: GestureDetector(
-                onTap: () {
-                  showCupertinoModalPopup(
-                    context: context,
-                    builder: buildNavigationActionSheet,
-                  );
-                },
+                onTap: () => _showNavigationMenu(context),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     FadeInImage.assetNetwork(
                       placeholder: Assets.images.iconStaticMapPlachold.path,
-                      imageErrorBuilder: (context, error, trace) =>
-                          Assets.images.iconStaticMapPlachold.image(
-                            fit: BoxFit.cover,
-                          ),
+                      imageErrorBuilder: (context, error, trace) => Assets
+                          .images
+                          .iconStaticMapPlachold
+                          .image(fit: BoxFit.cover),
                       image: staticMapUrl,
                       imageCacheHeight: RestaurantInfoCell._mapImageH,
                       imageCacheWidth: RestaurantInfoCell._mapImageW,
@@ -210,6 +207,25 @@ class RestaurantInfoCell extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showNavigationMenu(BuildContext context) {
+    if (!context.isExpandedWidth) {
+      showCupertinoModalPopup<void>(
+        context: context,
+        builder: buildNavigationActionSheet,
+      );
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kAdaptiveDialogMaxWidth),
+          child: buildNavigationActionSheet(dialogContext),
+        ),
       ),
     );
   }
