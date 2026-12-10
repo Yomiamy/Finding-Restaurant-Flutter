@@ -308,4 +308,107 @@ void main() {
       },
     );
   });
+
+  group('FoodMapDetailBloc refresh invalidated by mutation', () {
+    const itemC = FoodMapItemEntity(
+      restaurantId: 'r-c',
+      restaurant: RestaurantEntity(id: 'r-c', name: '店 C'),
+      addedByUid: 'u2',
+      addedByName: 'Bob',
+      note: '',
+      addedAtMs: 300,
+      votes: {},
+    );
+    const seed = FoodMapDetailLoaded(
+      map: _Data.map,
+      items: [_Data.itemA],
+      currentUid: 'u1',
+    );
+
+    test(
+      'refresh superseded by a vote is retried after the vote completes',
+      () async {
+        final voteGate = Completer<void>();
+        final staleFetch =
+            Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>();
+        var fetchCalls = 0;
+        when(
+          () => mockRepository.setVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            vote: FoodMapVote.up,
+          ),
+        ).thenAnswer((_) => voteGate.future);
+        when(() => mockRepository.fetchFoodMapDetail('m1')).thenAnswer((_) {
+          // 第一次是投票完成前發出的過期 snapshot；第二次是重試，含投票結果與新餐廳。
+          if (++fetchCalls == 1) return staleFetch.future;
+          return Future.value((
+            map: _Data.map,
+            items: [_Data.itemA.withVote('u1', FoodMapVote.up), itemC],
+          ));
+        });
+
+        final bloc = buildBloc()..emit(seed);
+        final refreshDone = Completer<void>();
+        bloc.add(
+          const ToggleFoodMapItemVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            tappedVote: FoodMapVote.up,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(RefreshFoodMapDetail(mapId: 'm1', completer: refreshDone));
+        await Future<void>.delayed(Duration.zero);
+
+        voteGate.complete();
+        await Future<void>.delayed(Duration.zero);
+        staleFetch.complete((map: _Data.map, items: const [_Data.itemA]));
+        await refreshDone.future;
+        await Future<void>.delayed(Duration.zero);
+
+        final state = bloc.state as FoodMapDetailLoaded;
+        expect(state.items.map((e) => e.restaurantId), ['r-a', 'r-c']);
+        expect(state.items.first.voteOf('u1'), FoodMapVote.up);
+        expect(fetchCalls, 2);
+
+        await bloc.close();
+      },
+    );
+
+    test('vote without an in-flight refresh triggers no extra fetch', () async {
+      when(
+        () => mockRepository.setVote(
+          mapId: 'm1',
+          restaurantId: 'r-a',
+          vote: FoodMapVote.up,
+        ),
+      ).thenAnswer((_) async {});
+      when(
+        () => mockRepository.fetchFoodMapDetail('m1'),
+      ).thenAnswer((_) async => (map: _Data.map, items: const [_Data.itemA]));
+
+      final bloc = buildBloc();
+      final refreshDone = Completer<void>();
+      bloc.add(RefreshFoodMapDetail(mapId: 'm1', completer: refreshDone));
+      await refreshDone.future;
+      bloc.add(
+        const ToggleFoodMapItemVote(
+          mapId: 'm1',
+          restaurantId: 'r-a',
+          tappedVote: FoodMapVote.up,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      verify(() => mockRepository.fetchFoodMapDetail('m1')).called(1);
+      expect(
+        (bloc.state as FoodMapDetailLoaded).items.single.voteOf('u1'),
+        FoodMapVote.up,
+      );
+
+      await bloc.close();
+    });
+  });
 }
