@@ -410,5 +410,207 @@ void main() {
 
       await bloc.close();
     });
+
+    for (final kind in ['note update', 'item removal']) {
+      test(
+        'refresh superseded by $kind is retried after it completes',
+        () async {
+          final gate = Completer<void>();
+          final staleFetch =
+              Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>();
+          var fetchCalls = 0;
+          when(() => mockRepository.fetchFoodMapDetail('m1')).thenAnswer((_) {
+            if (++fetchCalls == 1) return staleFetch.future;
+            return Future.value((map: _Data.map, items: [_Data.itemA, itemC]));
+          });
+          final FoodMapDetailEvent mutation;
+          if (kind == 'note update') {
+            when(
+              () => mockRepository.updateItemNote(
+                mapId: 'm1',
+                restaurantId: 'r-a',
+                note: '新短評',
+              ),
+            ).thenAnswer((_) async {
+              await gate.future;
+              return _Data.itemA.copyWith(note: '新短評');
+            });
+            mutation = const UpdateFoodMapItemNoteRequested(
+              mapId: 'm1',
+              restaurantId: 'r-a',
+              note: '新短評',
+            );
+          } else {
+            when(
+              () => mockRepository.removeRestaurant(
+                mapId: 'm1',
+                restaurantId: 'r-a',
+              ),
+            ).thenAnswer((_) => gate.future);
+            mutation = const RemoveFoodMapItemRequested(
+              mapId: 'm1',
+              restaurantId: 'r-a',
+            );
+          }
+
+          final bloc = buildBloc()..emit(seed);
+          final refreshDone = Completer<void>();
+          bloc.add(mutation);
+          await Future<void>.delayed(Duration.zero);
+          bloc.add(RefreshFoodMapDetail(mapId: 'm1', completer: refreshDone));
+          await Future<void>.delayed(Duration.zero);
+
+          gate.complete();
+          await Future<void>.delayed(Duration.zero);
+          staleFetch.complete((map: _Data.map, items: const [_Data.itemA]));
+          await refreshDone.future;
+          await Future<void>.delayed(Duration.zero);
+
+          expect(fetchCalls, 2);
+          final state = bloc.state as FoodMapDetailLoaded;
+          expect(state.items.map((e) => e.restaurantId), ['r-a', 'r-c']);
+
+          await bloc.close();
+        },
+      );
+    }
+
+    test(
+      'older overlapping refresh finishing first does not cancel the retry',
+      () async {
+        final voteGate = Completer<void>();
+        final fetches =
+            <Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>>[];
+        when(
+          () => mockRepository.setVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            vote: FoodMapVote.up,
+          ),
+        ).thenAnswer((_) => voteGate.future);
+        when(() => mockRepository.fetchFoodMapDetail('m1')).thenAnswer((_) {
+          final c =
+              Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>();
+          fetches.add(c);
+          return c.future;
+        });
+
+        final bloc = buildBloc()..emit(seed);
+        bloc.add(
+          const ToggleFoodMapItemVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            tappedVote: FoodMapVote.up,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc
+          ..add(const RefreshFoodMapDetail(mapId: 'm1'))
+          ..add(const RefreshFoodMapDetail(mapId: 'm1'));
+        await Future<void>.delayed(Duration.zero);
+        expect(fetches, hasLength(2));
+
+        // 舊 refresh 先結束；較新的仍在途，投票完成時它必須被重試。
+        fetches[0].complete((map: _Data.map, items: const [_Data.itemA]));
+        await Future<void>.delayed(Duration.zero);
+        voteGate.complete();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(fetches, hasLength(3));
+        fetches[2].complete((
+          map: _Data.map,
+          items: [_Data.itemA.withVote('u1', FoodMapVote.up), itemC],
+        ));
+        await Future<void>.delayed(Duration.zero);
+        fetches[1].complete((map: _Data.map, items: const [_Data.itemA]));
+        await Future<void>.delayed(Duration.zero);
+
+        final state = bloc.state as FoodMapDetailLoaded;
+        expect(state.items.map((e) => e.restaurantId), ['r-a', 'r-c']);
+        expect(state.items.first.voteOf('u1'), FoodMapVote.up);
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'refresh superseded by a Load is not retried when a vote completes',
+      () async {
+        final voteGate = Completer<void>();
+        final staleFetch =
+            Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>();
+        var fetchCalls = 0;
+        when(
+          () => mockRepository.setVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            vote: FoodMapVote.up,
+          ),
+        ).thenAnswer((_) => voteGate.future);
+        when(() => mockRepository.fetchFoodMapDetail('m1')).thenAnswer((_) {
+          if (++fetchCalls == 1) return staleFetch.future;
+          return Future.value((map: _Data.map, items: const [_Data.itemA]));
+        });
+
+        final bloc = buildBloc()..emit(seed);
+        bloc.add(
+          const ToggleFoodMapItemVote(
+            mapId: 'm1',
+            restaurantId: 'r-a',
+            tappedVote: FoodMapVote.up,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const RefreshFoodMapDetail(mapId: 'm1'));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const LoadFoodMapDetail(mapId: 'm1'));
+        await Future<void>.delayed(Duration.zero);
+
+        voteGate.complete();
+        await Future<void>.delayed(Duration.zero);
+        staleFetch.complete((map: _Data.map, items: const [_Data.itemA]));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(fetchCalls, 2);
+
+        await bloc.close();
+      },
+    );
+
+    test('vote completing after the bloc is closed does not throw', () async {
+      final voteGate = Completer<void>();
+      final staleFetch =
+          Completer<({FoodMapEntity map, List<FoodMapItemEntity> items})>();
+      when(
+        () => mockRepository.setVote(
+          mapId: 'm1',
+          restaurantId: 'r-a',
+          vote: FoodMapVote.up,
+        ),
+      ).thenAnswer((_) => voteGate.future);
+      when(
+        () => mockRepository.fetchFoodMapDetail('m1'),
+      ).thenAnswer((_) => staleFetch.future);
+
+      final bloc = buildBloc()..emit(seed);
+      bloc.add(
+        const ToggleFoodMapItemVote(
+          mapId: 'm1',
+          restaurantId: 'r-a',
+          tappedVote: FoodMapVote.up,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const RefreshFoodMapDetail(mapId: 'm1'));
+      await Future<void>.delayed(Duration.zero);
+
+      final closing = bloc.close();
+      voteGate.complete();
+      staleFetch.complete((map: _Data.map, items: const [_Data.itemA]));
+      await closing;
+      await Future<void>.delayed(Duration.zero);
+
+      verify(() => mockRepository.fetchFoodMapDetail('m1')).called(1);
+    });
   });
 }
