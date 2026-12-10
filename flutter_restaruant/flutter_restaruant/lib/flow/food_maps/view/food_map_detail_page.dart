@@ -112,6 +112,19 @@ class _FoodMapDetailPageState extends State<FoodMapDetailPage> {
     }
   }
 
+  @override
+  void didUpdateWidget(FoodMapDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 內嵌模式下宿主可能以同 id、內容更新的 map 重建（例如他人新增餐廳後重整左欄）。
+    final next = widget._embeddedMap;
+    if (next == null || next == oldWidget._embeddedMap) return;
+    _initialMap = next;
+    final state = _bloc.state;
+    // 目前顯示的已是同一份 map（例如自身變更觸發宿主重整）則不必再抓。
+    if (state is FoodMapDetailLoaded && state.map == next) return;
+    _bloc.add(RefreshFoodMapDetail(mapId: next.id));
+  }
+
   FoodMapEntity? _resolveActiveMap(FoodMapDetailState state) => switch (state) {
     FoodMapDetailLoaded(:final map) => map,
     FoodMapDetailLoading(:final initialMap) => initialMap ?? _initialMap,
