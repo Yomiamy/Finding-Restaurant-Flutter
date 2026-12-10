@@ -127,6 +127,11 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => mockRepo.fetchFoodMapDetail('map-a')).called(2);
 
+      // 宿主仍持有舊 map 而重建時，第一道檢查須擋下，不得重抓。
+      setHostState(() {});
+      await tester.pumpAndSettle();
+      verifyNever(() => mockRepo.fetchFoodMapDetail('map-a'));
+
       setHostState(() => hostMap = updated);
       await tester.pumpAndSettle();
 
