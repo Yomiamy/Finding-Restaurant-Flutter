@@ -16,6 +16,8 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
   final Set<String> _votingRestaurantIds = <String>{};
   final Set<Completer<void>> _pendingRefreshCompleters = <Completer<void>>{};
   int _requestVersion = 0;
+  // 目前仍在途、且尚未被其他請求取代的 refresh；被 mutation 作廢時據此重試。
+  ({int version, String mapId})? _latestRefresh;
   int _feedbackNonce = 0;
 
   FoodMapDetailBloc({required FoodMapRepository repository, Logger? logger})
@@ -91,6 +93,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
       _pendingRefreshCompleters.add(completer);
     }
     final version = ++_requestVersion;
+    _latestRefresh = (version: version, mapId: event.mapId);
     try {
       final result = await _repository.fetchFoodMapDetail(event.mapId);
       if (version != _requestVersion) return;
@@ -114,6 +117,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
       );
       _emitErrorPreservingDetail(emit, FoodMapErrorCode.unknown);
     } finally {
+      if (_latestRefresh?.version == version) _latestRefresh = null;
       if (completer != null) {
         _pendingRefreshCompleters.remove(completer);
         if (!completer.isCompleted) {
@@ -150,7 +154,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
       );
 
       // 並發安全：一律從最新 state 套用投票變更，並遞增 _requestVersion 攔截更早發出的過期 refresh。
-      ++_requestVersion;
+      _invalidateInFlightRefresh();
       final latest = state;
       if (latest is! FoodMapDetailLoaded) return;
       final updatedItems = latest.items
@@ -187,7 +191,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
         restaurantId: event.restaurantId,
         note: event.note,
       );
-      ++_requestVersion;
+      _invalidateInFlightRefresh();
       final latest = state;
       if (latest is! FoodMapDetailLoaded) return;
       final updatedItems = latest.items
@@ -225,7 +229,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
         mapId: event.mapId,
         restaurantId: event.restaurantId,
       );
-      ++_requestVersion;
+      _invalidateInFlightRefresh();
       final latest = state;
       if (latest is! FoodMapDetailLoaded) return;
       final updatedItems = latest.items
@@ -248,6 +252,17 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
         stackTrace: st,
       );
       _emitErrorPreservingDetail(emit, FoodMapErrorCode.unknown);
+    }
+  }
+
+  /// mutation 寫入完成後呼叫：遞增版本以攔截更早的 snapshot，
+  /// 若有 refresh 因此被作廢，立即重發一次（寫入已完成，新 snapshot 含 mutation 結果）。
+  void _invalidateInFlightRefresh() {
+    final superseded = _latestRefresh;
+    final wasLatest = superseded?.version == _requestVersion;
+    ++_requestVersion;
+    if (superseded != null && wasLatest && !isClosed) {
+      add(RefreshFoodMapDetail(mapId: superseded.mapId));
     }
   }
 
