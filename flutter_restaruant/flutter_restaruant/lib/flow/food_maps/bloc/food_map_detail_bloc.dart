@@ -16,7 +16,7 @@ class FoodMapDetailBloc extends Bloc<FoodMapDetailEvent, FoodMapDetailState> {
   final Set<String> _votingRestaurantIds = <String>{};
   final Set<Completer<void>> _pendingRefreshCompleters = <Completer<void>>{};
   int _requestVersion = 0;
-  // 目前仍在途、且尚未被其他請求取代的 refresh；被 mutation 作廢時據此重試。
+  // 最近一次發出且尚未結束的 refresh；是否仍為最新請求於使用時以版本比對判斷。
   ({int version, String mapId})? _latestRefresh;
   int _feedbackNonce = 0;
 
