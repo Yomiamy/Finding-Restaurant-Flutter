@@ -187,7 +187,6 @@ class _MapPageState extends State<MapWidget> {
                     expanded: context.isExpandedWidth,
                     width: constraints.maxWidth,
                   ),
-                  page: _selectedIndex,
                 );
                 return PageView.builder(
                   controller: _pageController,

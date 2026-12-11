@@ -213,7 +213,6 @@ class _FoodMapMapViewState extends State<FoodMapMapView> {
                   expanded: context.isExpandedWidth,
                   width: constraints.maxWidth,
                 ),
-                page: safeSelectedIndex,
               );
               return PageView.builder(
                 controller: _pageController,
