@@ -5,6 +5,7 @@ import 'package:flutter_restaruant/domain/repositories/repositories_barrel.dart'
 import 'package:flutter_restaruant/features/foundation/style/style_barrel.dart';
 import 'package:flutter_restaruant/features/utils/utils_barrel.dart';
 import 'package:flutter_restaruant/flow/signinup/bloc/bloc_barrel.dart';
+import 'package:flutter_restaruant/flow/signinup/view/sign_in_header_widget.dart';
 import 'package:flutter_restaruant/flow/signinup/view/sign_in_page.dart';
 import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +113,35 @@ void main() {
         expect(find.text('SignUp'), findsOneWidget);
         expect(find.text('Continue As Guest'), findsOneWidget);
       }
+    });
+
+    testWidgets('寬視窗下表單置中限寬 480，頁首圖維持全寬', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppThemeData.materialLight,
+          localizationsDelegates: const [S.delegate],
+          home: BlocProvider<SignInBloc>.value(
+            value: bloc,
+            child: const SignInPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final email = tester.getRect(
+        find.ancestor(
+          of: find.byIcon(Icons.email_outlined),
+          matching: find.byType(TextFormField),
+        ),
+      );
+      expect(email.width, lessThanOrEqualTo(480));
+      expect(email.center.dx, 720);
+      expect(tester.getSize(find.byType(SignInHeaderWidget)).width, 1440);
     });
   });
 }

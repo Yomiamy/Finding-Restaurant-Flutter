@@ -52,4 +52,6 @@ abstract final class ThemeSize {
   static const double size200 = 200;
   static const double size220 = 220;
   static const double size320 = 320;
+  static const double size480 = 480;
+  static const double size640 = 640;
 }

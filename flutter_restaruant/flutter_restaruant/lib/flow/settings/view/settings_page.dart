@@ -42,7 +42,10 @@ class _SettingsPageState extends State<SettingsPage> {
         leading: PlatformIconButton(
           padding: const EdgeInsets.all(ThemeSize.zero),
           onPressed: () => Navigator.of(context).pop(),
-          materialIcon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
+          materialIcon: const Icon(
+            Icons.arrow_back,
+            color: ThemeColor.colorffffff,
+          ),
           cupertinoIcon: const Icon(
             CupertinoIcons.back,
             color: ThemeColor.colorffffff,
@@ -75,28 +78,34 @@ class _SettingsPageState extends State<SettingsPage> {
               horizontal: ThemeSize.space16,
               vertical: ThemeSize.space25,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const Center(child: SettingsHeaderWidget()),
-                const SizedBox(height: ThemeSize.space30),
-                const SettingsInfoSectionWidget(),
-                const SizedBox(height: ThemeSize.space30),
-                SettingsAccountSectionWidget(
-                  onSignIn: isGuest
-                      ? () => Navigator.of(
-                          context,
-                        ).pushNamed(SignInPage.routeName)
-                      : null,
-                  onLogout: () => _settingsBloc.add(const LogoutEvent()),
-                  onDeleteAccount: () => _settingsBloc.add(
-                    AccountRemovalEvent(
-                      subject: S.current.delete_account_email_subject,
-                      bodyPrefix: S.current.delete_account_email_body,
+            // 寬視窗下內容置中限寬，底色照常鋪滿；捲動區仍是全寬，兩側也能滾輪捲動。
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: ThemeSize.size640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const Center(child: SettingsHeaderWidget()),
+                    const SizedBox(height: ThemeSize.space30),
+                    const SettingsInfoSectionWidget(),
+                    const SizedBox(height: ThemeSize.space30),
+                    SettingsAccountSectionWidget(
+                      onSignIn: isGuest
+                          ? () => Navigator.of(
+                              context,
+                            ).pushNamed(SignInPage.routeName)
+                          : null,
+                      onLogout: () => _settingsBloc.add(const LogoutEvent()),
+                      onDeleteAccount: () => _settingsBloc.add(
+                        AccountRemovalEvent(
+                          subject: S.current.delete_account_email_subject,
+                          bodyPrefix: S.current.delete_account_email_body,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
