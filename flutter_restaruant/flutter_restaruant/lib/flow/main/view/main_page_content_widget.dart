@@ -18,10 +18,12 @@ class MainPageContentWidget extends StatefulWidget {
     super.key,
     required this.filterConfigs,
     required this.isListMode,
+    this.onSelectRestaurant,
   });
 
   final FilterConfigs filterConfigs;
   final bool isListMode;
+  final ValueChanged<RestaurantEntity>? onSelectRestaurant;
 
   @override
   State<MainPageContentWidget> createState() => _MainPageContentWidgetState();
@@ -98,6 +100,7 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
                 _summaryInfos,
                 widget.filterConfigs,
                 isLoadingMore: state is LoadMoreInProgress,
+                onSelect: widget.onSelectRestaurant,
               )
             : MapWidget(_summaryInfos);
       },

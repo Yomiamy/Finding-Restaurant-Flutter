@@ -16,8 +16,15 @@ class NoteDetailPage extends StatefulWidget {
   static const routeName = '/NoteDetailPage';
 
   final UgcNoteEntity? initialNote;
+  final bool _embedded;
 
-  const NoteDetailPage({super.key, this.initialNote});
+  const NoteDetailPage({super.key, this.initialNote}) : _embedded = false;
+
+  /// 雙欄右欄用：以食記 id 為 key，換選取即整棵重建（舊影片 controller 隨之 dispose）。
+  NoteDetailPage.embedded({required UgcNoteEntity note})
+    : initialNote = note,
+      _embedded = true,
+      super(key: ValueKey('note_detail_${note.id}'));
 
   @override
   State<NoteDetailPage> createState() => _NoteDetailPageState();
@@ -38,6 +45,15 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   }
 
   @override
+  void didUpdateWidget(covariant NoteDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = widget.initialNote;
+    if (next != null && next != oldWidget.initialNote) {
+      _note = next;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final note = _note;
     final colorScheme = Theme.of(context).colorScheme;
@@ -45,11 +61,17 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
-        ),
+        automaticallyImplyLeading: !widget._embedded,
+        leading: widget._embedded
+            ? null
+            : IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: ThemeColor.colorffffff,
+                ),
+              ),
         title: Text(
           S.current.note_detail_title,
           style: const TextStyle(
@@ -67,6 +89,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                 children: [
                   if (note.isVideo)
                     NoteVideoPlayer(
+                      key: ValueKey('${note.videoUrl}|${note.coverUrl}'),
                       videoUrl: note.videoUrl,
                       coverUrl: note.coverUrl,
                       aspectRatio: note.coverAspectRatio,
@@ -74,6 +97,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
                     )
                   else
                     NoteImageCarousel(
+                      key: ValueKey(note.imageUrls.join('\u0000')),
                       imageUrls: note.imageUrls,
                       aspectRatio: note.coverAspectRatio,
                     ),

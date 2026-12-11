@@ -401,6 +401,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "main_page_title": MessageLookupByLibrary.simpleMessage("尋找餐廳"),
     "map_mode": MessageLookupByLibrary.simpleMessage("地圖模式"),
     "map_my_loc_title": MessageLookupByLibrary.simpleMessage("我的位置"),
+    "master_detail_placeholder": MessageLookupByLibrary.simpleMessage(
+      "從左側清單選擇一個項目以查看詳情",
+    ),
     "menu_vision_btn_camera": MessageLookupByLibrary.simpleMessage("拍照辨識菜單"),
     "menu_vision_btn_gallery": MessageLookupByLibrary.simpleMessage("從相簿選擇照片"),
     "menu_vision_btn_gallery_short": MessageLookupByLibrary.simpleMessage("相簿"),

@@ -63,9 +63,7 @@ class _SignInPageState extends State<SignInPage> {
             // ignore: unawaited_futures
             _goToMainPage(context);
           } else if (state is SignUpSuccess) {
-            context.showAppSnackBar(
-              S.current.email_signup_success_hint_msg,
-            );
+            context.showAppSnackBar(S.current.email_signup_success_hint_msg);
             // ignore: unawaited_futures
             _goToMainPage(context);
           } else if (state is Failure) {
@@ -78,40 +76,52 @@ class _SignInPageState extends State<SignInPage> {
               child: SingleChildScrollView(
                 child: Column(
                   children: <Widget>[
+                    // 頁首品牌圖照常全寬；寬視窗下只把表單置中限寬。
                     const SignInHeaderWidget(),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: ThemeSize.space30,
                         vertical: ThemeSize.space20,
                       ),
-                      child: Column(
-                        children: <Widget>[
-                          SignInFormWidget(
-                            formKey: _formKey,
-                            onEmailSaved: (value) => _email = value,
-                            onPasswordSaved: (value) => _passwd = value,
-                          ),
-                          SignInActionsWidget(
-                            onSignIn: () => _submit(
-                              () => _signInBloc.add(
-                                MailSignInEvent(mail: _email, passwd: _passwd),
-                              ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: ThemeSize.size480,
+                        ),
+                        child: Column(
+                          children: <Widget>[
+                            SignInFormWidget(
+                              formKey: _formKey,
+                              onEmailSaved: (value) => _email = value,
+                              onPasswordSaved: (value) => _passwd = value,
                             ),
-                            onSignUp: () => _submit(
-                              () => _signInBloc.add(
-                                MailSignUpEvent(mail: _email, passwd: _passwd),
+                            SignInActionsWidget(
+                              onSignIn: () => _submit(
+                                () => _signInBloc.add(
+                                  MailSignInEvent(
+                                    mail: _email,
+                                    passwd: _passwd,
+                                  ),
+                                ),
                               ),
+                              onSignUp: () => _submit(
+                                () => _signInBloc.add(
+                                  MailSignUpEvent(
+                                    mail: _email,
+                                    passwd: _passwd,
+                                  ),
+                                ),
+                              ),
+                              onContinueAsGuest: _continueAsGuest,
                             ),
-                            onContinueAsGuest: _continueAsGuest,
-                          ),
-                          const SizedBox(height: ThemeSize.space15),
-                          ThirdPartySignInWidget(
-                            onGoogleSignIn: () =>
-                                _signInBloc.add(GoogleSignInEvent()),
-                            onAppleSignIn: () =>
-                                _signInBloc.add(AppleSignInEvent()),
-                          ),
-                        ],
+                            const SizedBox(height: ThemeSize.space15),
+                            ThirdPartySignInWidget(
+                              onGoogleSignIn: () =>
+                                  _signInBloc.add(GoogleSignInEvent()),
+                              onAppleSignIn: () =>
+                                  _signInBloc.add(AppleSignInEvent()),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

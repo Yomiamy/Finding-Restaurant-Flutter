@@ -29,9 +29,8 @@ class ImportFavoritesSheet extends StatefulWidget {
     required Set<String> existingRestaurantIds,
     ImportFavoritesBloc? bloc,
   }) {
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
+    return showAdaptiveSheet<bool>(
+      context,
       useSafeArea: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -127,72 +126,73 @@ class _ImportFavoritesSheetState extends State<ImportFavoritesSheet> {
           }
         },
         builder: (context, state) {
+          final content = Padding(
+            padding: const EdgeInsets.all(ThemeSize.space16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.favorite_outline,
+                      color: ThemeColor.colord84a20,
+                    ),
+                    const SizedBox(width: ThemeSize.space8),
+                    Expanded(
+                      child: Text(
+                        S.current.food_maps_import_favorites_title,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: ThemeSize.space12),
+                switch (state) {
+                  ImportFavoritesInitial() ||
+                  ImportFavoritesLoading() => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: ThemeSize.space20),
+                    child: Center(child: LoadingWidget()),
+                  ),
+                  ImportFavoritesFailure(:final errorCode) => EmptyDataWidget(
+                    title: foodMapErrorMessage(errorCode),
+                    icon: Icons.error_outline,
+                    onRetry: () => _bloc.add(const LoadFavoritesForImport()),
+                  ),
+                  ImportFavoritesSuccess() => const SizedBox.shrink(),
+                  ImportFavoritesReady(
+                    :final favorites,
+                    :final isSubmitting,
+                    :final errorCode,
+                  ) =>
+                    favorites.isEmpty
+                        ? EmptyDataWidget(
+                            title: S.current.food_maps_import_favorites_empty,
+                            icon: Icons.favorite_border,
+                          )
+                        : _ImportFavoritesListBody(
+                            favorites: favorites,
+                            existingIds: widget.existingRestaurantIds,
+                            selectedIds: _selectedIds,
+                            isSubmitting: isSubmitting,
+                            errorCode: errorCode,
+                            onToggle: _toggleSelection,
+                            onSubmit: () => _submit(favorites),
+                          ),
+                },
+              ],
+            ),
+          );
           return SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(ThemeSize.space16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.favorite_outline,
-                        color: ThemeColor.colord84a20,
-                      ),
-                      const SizedBox(width: ThemeSize.space8),
-                      Expanded(
-                        child: Text(
-                          S.current.food_maps_import_favorites_title,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: ThemeSize.space12),
-                  switch (state) {
-                    ImportFavoritesInitial() ||
-                    ImportFavoritesLoading() => const Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: ThemeSize.space20,
-                      ),
-                      child: Center(child: LoadingWidget()),
-                    ),
-                    ImportFavoritesFailure(:final errorCode) => EmptyDataWidget(
-                      title: foodMapErrorMessage(errorCode),
-                      icon: Icons.error_outline,
-                      onRetry: () => _bloc.add(const LoadFavoritesForImport()),
-                    ),
-                    ImportFavoritesSuccess() => const SizedBox.shrink(),
-                    ImportFavoritesReady(
-                      :final favorites,
-                      :final isSubmitting,
-                      :final errorCode,
-                    ) =>
-                      favorites.isEmpty
-                          ? EmptyDataWidget(
-                              title: S.current.food_maps_import_favorites_empty,
-                              icon: Icons.favorite_border,
-                            )
-                          : _ImportFavoritesListBody(
-                              favorites: favorites,
-                              existingIds: widget.existingRestaurantIds,
-                              selectedIds: _selectedIds,
-                              isSubmitting: isSubmitting,
-                              errorCode: errorCode,
-                              onToggle: _toggleSelection,
-                              onSubmit: () => _submit(favorites),
-                            ),
-                  },
-                ],
-              ),
-            ),
+            child: context.isInDialog
+                ? SingleChildScrollView(child: content)
+                : content,
           );
         },
       ),

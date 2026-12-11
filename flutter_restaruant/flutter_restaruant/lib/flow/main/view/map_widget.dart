@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../features/component/cell/main_page/main_page_barrel.dart';
+import '../../../features/component/map_carousel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../app/constants/constants_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
@@ -26,14 +28,16 @@ class _MapPageState extends State<MapWidget> {
   Set<Marker> _markers = {};
 
   GoogleMapController? _mapController;
-  late final PageController _pageController;
+  late PageController _pageController;
   List<RestaurantEntity> _validRestaurants = [];
   int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.85);
+    _pageController = PageController(
+      viewportFraction: kMapCarouselCompactFraction,
+    );
     _updateValidRestaurants();
     _updateMarkers();
   }
@@ -163,9 +167,7 @@ class _MapPageState extends State<MapWidget> {
                 final message = e is Exception
                     ? e.toString().replaceFirst('Exception: ', '')
                     : e.toString();
-                messenger.showSnackBar(
-                  SnackBar(content: Text(message)),
-                );
+                messenger.showSnackBar(SnackBar(content: Text(message)));
               }
             },
             child: const Icon(Icons.my_location, color: Colors.blue),
@@ -177,50 +179,63 @@ class _MapPageState extends State<MapWidget> {
             left: ThemeSize.zero,
             right: ThemeSize.zero,
             height: ThemeSize.size130,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _validRestaurants.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _selectedIndex = index;
-                  _updateMarkers();
-                });
-                final restaurant = _validRestaurants[index];
-                _mapController?.animateCamera(
-                  CameraUpdate.newLatLng(
-                    LatLng(
-                      restaurant.coordinates!.latitude!,
-                      restaurant.coordinates!.longitude!,
-                    ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _pageController = adaptMapCarouselController(
+                  _pageController,
+                  fraction: mapCarouselFraction(
+                    expanded: context.isExpandedWidth,
+                    width: constraints.maxWidth,
                   ),
                 );
-              },
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: ThemeSize.space4),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    elevation: 4.0,
-                    child: InkWell(
-                      onTap: () {
-                        final summaryInfo = _validRestaurants[index];
-                        final arguments = Tuple2<RestaurantEntity, dynamic>(
-                          summaryInfo,
-                          null,
-                        );
-                        // Avoid duplicate push, use pushNamedAndRemoveUntil instead of push
-                        // ignore: unawaited_futures
-                        Navigator.of(context).pushNamedAndRemoveUntil(
-                          RestaurantDetailPage.routeName,
-                          ModalRoute.withName(MainPage.routeName),
-                          arguments: arguments,
-                        );
-                      },
-                      child: RestaurantItemCell(
-                        summaryInfo: _validRestaurants[index],
+                return PageView.builder(
+                  controller: _pageController,
+                  itemCount: _validRestaurants.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _selectedIndex = index;
+                      _updateMarkers();
+                    });
+                    final restaurant = _validRestaurants[index];
+                    _mapController?.animateCamera(
+                      CameraUpdate.newLatLng(
+                        LatLng(
+                          restaurant.coordinates!.latitude!,
+                          restaurant.coordinates!.longitude!,
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: ThemeSize.space4,
+                      ),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        elevation: 4.0,
+                        child: InkWell(
+                          onTap: () {
+                            final summaryInfo = _validRestaurants[index];
+                            final arguments = Tuple2<RestaurantEntity, dynamic>(
+                              summaryInfo,
+                              null,
+                            );
+                            // Avoid duplicate push, use pushNamedAndRemoveUntil instead of push
+                            // ignore: unawaited_futures
+                            Navigator.of(context).pushNamedAndRemoveUntil(
+                              RestaurantDetailPage.routeName,
+                              ModalRoute.withName(MainPage.routeName),
+                              arguments: arguments,
+                            );
+                          },
+                          child: RestaurantItemCell(
+                            summaryInfo: _validRestaurants[index],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 );
               },
             ),

@@ -53,7 +53,34 @@ class FoodMapMemberAvatar extends StatelessWidget {
 class FoodMapDetailPage extends StatefulWidget {
   static const routeName = '/FoodMapDetailPage';
 
-  const FoodMapDetailPage({super.key});
+  const FoodMapDetailPage({super.key}) : _embeddedMap = null;
+  const FoodMapDetailPage._embedded(this._embeddedMap);
+
+  /// 雙欄右欄用的內嵌詳情。自帶 [FoodMapDetailBloc.fromGetIt] 建立的 BLoC，以地圖 id 為 key；
+  /// 不讀 ModalRoute、不顯示返回鍵；地圖本身（左欄卡片顯示的名稱、筆數等）變更後呼叫 [onChanged]，
+  /// 讓宿主刷新左欄（等同現行「返回後 RefreshFoodMaps」）。
+  static Widget embedded({
+    required FoodMapEntity map,
+    VoidCallback? onChanged,
+  }) => BlocProvider<FoodMapDetailBloc>(
+    key: ValueKey('food_map_detail_${map.id}'),
+    create: (_) => FoodMapDetailBloc.fromGetIt(),
+    child: BlocListener<FoodMapDetailBloc, FoodMapDetailState>(
+      listenWhen: (previous, current) {
+        if (current is! FoodMapDetailLoaded) return false;
+        final previousMap = switch (previous) {
+          FoodMapDetailLoaded(:final map) => map,
+          FoodMapDetailLoading(:final initialMap) => initialMap ?? map,
+          _ => map,
+        };
+        return previousMap != current.map;
+      },
+      listener: (_, __) => onChanged?.call(),
+      child: FoodMapDetailPage._embedded(map),
+    ),
+  );
+
+  final FoodMapEntity? _embeddedMap;
 
   @override
   State<FoodMapDetailPage> createState() => _FoodMapDetailPageState();
@@ -75,13 +102,28 @@ class _FoodMapDetailPageState extends State<FoodMapDetailPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
-      final args = ModalRoute.of(context)?.settings.arguments;
+      final args =
+          widget._embeddedMap ?? ModalRoute.of(context)?.settings.arguments;
       if (args is FoodMapEntity) {
         _initialMap = args;
         _bloc.add(LoadFoodMapDetail(mapId: args.id, initialMap: args));
       }
       _isInit = true;
     }
+  }
+
+  @override
+  void didUpdateWidget(FoodMapDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 內嵌模式下宿主以同 id、內容更新的 map 重建（左欄重整後使用者再點同一張卡）。
+    // 宿主仍傳同一份舊 map（例如自身變更後宿主重建）時，下一行直接略過。
+    final next = widget._embeddedMap;
+    if (next == null || next == oldWidget._embeddedMap) return;
+    _initialMap = next;
+    final state = _bloc.state;
+    // 目前顯示的已是同一份 map（例如自身變更後，使用者再點左欄已更新的同一張卡）則不必再抓。
+    if (state is FoodMapDetailLoaded && state.map == next) return;
+    _bloc.add(RefreshFoodMapDetail(mapId: next.id));
   }
 
   FoodMapEntity? _resolveActiveMap(FoodMapDetailState state) => switch (state) {
@@ -206,11 +248,17 @@ class _FoodMapDetailPageState extends State<FoodMapDetailPage> {
 
         return Scaffold(
           appBar: AppBar(
-            leading: IconButton(
-              padding: EdgeInsets.zero,
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
-            ),
+            automaticallyImplyLeading: widget._embeddedMap == null,
+            leading: widget._embeddedMap != null
+                ? null
+                : IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: ThemeColor.colorffffff,
+                    ),
+                  ),
             title: Text(
               activeMap?.title ?? S.current.food_maps_title,
               maxLines: 1,

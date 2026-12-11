@@ -4,6 +4,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../gen/assets.gen.dart';
 import '../../../generated/l10n.dart';
@@ -23,6 +24,7 @@ class NotesFeedPage extends StatefulWidget {
 
 class _NotesFeedPageState extends State<NotesFeedPage> {
   late NotesFeedBloc _bloc;
+  UgcNoteEntity? _selected;
 
   @override
   void initState() {
@@ -35,67 +37,76 @@ class _NotesFeedPageState extends State<NotesFeedPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
-        ),
-        title: Text(
-          S.current.notes_feed_title,
-          style: const TextStyle(
-            color: ThemeColor.colorffffff,
-            fontSize: ThemeFontSize.fontSize22,
+    final selectInline = context.isExpandedWidth;
+    final selected = _selected;
+
+    return MasterDetailLayout(
+      master: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
           ),
+          title: Text(
+            S.current.notes_feed_title,
+            style: const TextStyle(
+              color: ThemeColor.colorffffff,
+              fontSize: ThemeFontSize.fontSize22,
+            ),
+          ),
+          backgroundColor: ThemeColor.colord84a20,
         ),
-        backgroundColor: ThemeColor.colord84a20,
-      ),
-      body: BlocBuilder<NotesFeedBloc, NotesFeedState>(
-        bloc: _bloc,
-        buildWhen: (previous, current) =>
-            !(previous is NotesFeedSuccess && current is NotesFeedLoading),
-        builder: (context, state) {
-          return switch (state) {
-            NotesFeedInitial() ||
-            NotesFeedLoading() => const Center(child: LoadingWidget()),
-            NotesFeedEmpty() => EmptyDataWidget(
-              title: S.current.notes_feed_empty,
-              icon: Icons.explore_outlined,
-              onRetry: () => _bloc.add(const FetchNotesFeed()),
-            ),
-            NotesFeedFailure() => EmptyDataWidget.withDefaults(
-              onRetry: () => _bloc.add(const FetchNotesFeed()),
-            ),
-            NotesFeedSuccess(:final notes) => RefreshIndicator(
-              onRefresh: () async {
-                final done = _bloc.stream.firstWhere(
-                  (s) => s is! NotesFeedLoading,
-                );
-                _bloc.add(const FetchNotesFeed());
-                await done;
-              },
-              child: MasonryGridView.count(
-                key: const Key('notes_masonry_grid'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: ThemeSize.space10,
-                crossAxisSpacing: ThemeSize.space10,
-                padding: const EdgeInsets.all(ThemeSize.space10),
-                itemCount: notes.length,
-                itemBuilder: (context, index) {
-                  final note = notes[index];
-                  return NoteMasonryCard(
-                    note: note,
-                    onRestaurantTagTap: () =>
-                        NoteRestaurantSummarySheet.show(context, note: note),
-                  );
-                },
+        body: BlocBuilder<NotesFeedBloc, NotesFeedState>(
+          bloc: _bloc,
+          buildWhen: (previous, current) =>
+              !(previous is NotesFeedSuccess && current is NotesFeedLoading),
+          builder: (context, state) {
+            return switch (state) {
+              NotesFeedInitial() ||
+              NotesFeedLoading() => const Center(child: LoadingWidget()),
+              NotesFeedEmpty() => EmptyDataWidget(
+                title: S.current.notes_feed_empty,
+                icon: Icons.explore_outlined,
+                onRetry: () => _bloc.add(const FetchNotesFeed()),
               ),
-            ),
-          };
-        },
+              NotesFeedFailure() => EmptyDataWidget.withDefaults(
+                onRetry: () => _bloc.add(const FetchNotesFeed()),
+              ),
+              NotesFeedSuccess(:final notes) => RefreshIndicator(
+                onRefresh: () async {
+                  final done = _bloc.stream.firstWhere(
+                    (s) => s is! NotesFeedLoading,
+                  );
+                  _bloc.add(const FetchNotesFeed());
+                  await done;
+                },
+                child: MasonryGridView.count(
+                  key: const Key('notes_masonry_grid'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  mainAxisSpacing: ThemeSize.space10,
+                  crossAxisSpacing: ThemeSize.space10,
+                  padding: const EdgeInsets.all(ThemeSize.space10),
+                  itemCount: notes.length,
+                  itemBuilder: (context, index) {
+                    final note = notes[index];
+                    return NoteMasonryCard(
+                      note: note,
+                      onTap: selectInline
+                          ? () => setState(() => _selected = note)
+                          : null,
+                      onRestaurantTagTap: () =>
+                          NoteRestaurantSummarySheet.show(context, note: note),
+                    );
+                  },
+                ),
+              ),
+            };
+          },
+        ),
       ),
+      detail: selected == null ? null : NoteDetailPage.embedded(note: selected),
     );
   }
 }
@@ -103,11 +114,13 @@ class _NotesFeedPageState extends State<NotesFeedPage> {
 /// 瀑布流中的單張食記／短影片卡片。
 class NoteMasonryCard extends StatelessWidget {
   final UgcNoteEntity note;
+  final VoidCallback? onTap;
   final VoidCallback? onRestaurantTagTap;
 
   const NoteMasonryCard({
     super.key,
     required this.note,
+    this.onTap,
     this.onRestaurantTagTap,
   });
 
@@ -126,11 +139,13 @@ class NoteMasonryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(ThemeSize.radius12),
       ),
       child: InkWell(
-        onTap: () {
-          Navigator.of(
-            context,
-          ).pushNamed(NoteDetailPage.routeName, arguments: note);
-        },
+        onTap:
+            onTap ??
+            () {
+              Navigator.of(
+                context,
+              ).pushNamed(NoteDetailPage.routeName, arguments: note);
+            },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

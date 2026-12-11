@@ -22,6 +22,7 @@ import '../../signinup/view/view_barrel.dart';
 import '../bloc/bloc_barrel.dart';
 import '../../ai_foodie/ai_foodie_barrel.dart';
 import 'drawer_widget.dart';
+import 'main_nav_rail.dart';
 import 'main_page_content_widget.dart';
 
 class MainPage extends StatefulWidget {
@@ -37,6 +38,8 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   FilterConfigs _configs = FilterConfigs();
   bool _isListMode = true;
   bool _isSearchOpen = false;
+  RestaurantEntity? _selectedRestaurant;
+  RestaurantEntity? _selectedListSource;
   final Logger _logger = Logger();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late MainBloc _mainBloc;
@@ -73,22 +76,28 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final isExpanded = context.isExpandedWidth;
+    final isMasterDetail = isExpanded && _isListMode;
+    final selected = _selectedRestaurant;
+    final scaffold = Scaffold(
       key: _scaffoldKey,
-      drawer: DrawerWidget(
-        isListMode: _isListMode,
-        onFilterRules: _openFilterPage,
-        onToggleViewMode: _toggleViewMode,
-        onMapMyLoc: () => _mainBloc.add(const Reset()),
-        onFavorites: _navigateToFavorites,
-        onFoodMaps: _navigateToFoodMaps,
-        onNotesFeed: _navigateToNotesFeed,
-        onSettings: _navigateToSettings,
-      ),
+      drawer: isExpanded
+          ? null
+          : DrawerWidget(
+              isListMode: _isListMode,
+              onFilterRules: _openFilterPage,
+              onToggleViewMode: _toggleViewMode,
+              onMapMyLoc: () => _mainBloc.add(const Reset()),
+              onFavorites: _navigateToFavorites,
+              onFoodMaps: _navigateToFoodMaps,
+              onNotesFeed: _navigateToNotesFeed,
+              onSettings: _navigateToSettings,
+            ),
       appBar: _buildAppBar(context),
       body: MainPageContentWidget(
         filterConfigs: _configs,
         isListMode: _isListMode,
+        onSelectRestaurant: isMasterDetail ? _selectRestaurant : null,
       ),
       bottomNavigationBar: platformCapabilities().ads
           ? SafeArea(
@@ -97,6 +106,54 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
             )
           : null,
     );
+    if (!isExpanded) return scaffold;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MainNavRail(
+          items: mainNavItems(
+            isListMode: _isListMode,
+            onFilterRules: _openFilterPage,
+            onToggleViewMode: _toggleViewMode,
+            onMapMyLoc: () => _mainBloc.add(const Reset()),
+            onFavorites: _navigateToFavorites,
+            onFoodMaps: _navigateToFoodMaps,
+            onNotesFeed: _navigateToNotesFeed,
+            onSettings: _navigateToSettings,
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: isMasterDetail
+              ? MasterDetailLayout(
+                  master: scaffold,
+                  detail: selected == null
+                      ? null
+                      : RestaurantDetailPage.embedded(
+                          summaryInfo: selected,
+                          onFavorChanged: _onEmbeddedFavorChanged,
+                        ),
+                )
+              : scaffold,
+        ),
+      ],
+    );
+  }
+
+  void _selectRestaurant(RestaurantEntity restaurant) {
+    if (_selectedRestaurant?.id != null &&
+        _selectedRestaurant?.id == restaurant.id &&
+        identical(_selectedListSource, restaurant)) {
+      return;
+    }
+    setState(() {
+      _selectedListSource = restaurant;
+      _selectedRestaurant = restaurant;
+    });
+  }
+
+  void _onEmbeddedFavorChanged(RestaurantEntity updated) {
+    setState(() => _selectedRestaurant = updated);
   }
 
   AppBar _buildAppBar(BuildContext context) {
@@ -110,11 +167,13 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
         ),
       ),
       backgroundColor: ThemeColor.colord84a20,
-      leading: IconButton(
-        padding: EdgeInsets.zero,
-        onPressed: _openDrawer,
-        icon: const Icon(Icons.menu, color: ThemeColor.colorffffff),
-      ),
+      leading: context.isExpandedWidth
+          ? null
+          : IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: _openDrawer,
+              icon: const Icon(Icons.menu, color: ThemeColor.colorffffff),
+            ),
       actions: [
         IconButton(
           key: const Key('main_page_search_button'),

@@ -37,6 +37,7 @@ class FoodMapsPage extends StatefulWidget {
 
 class _FoodMapsPageState extends State<FoodMapsPage> {
   late FoodMapsBloc _bloc;
+  FoodMapEntity? _selected;
 
   @override
   void initState() {
@@ -58,11 +59,22 @@ class _FoodMapsPageState extends State<FoodMapsPage> {
   }
 
   Future<void> _openDetail(FoodMapEntity map) async {
+    if (context.isExpandedWidth) {
+      setState(() => _selected = map);
+      return;
+    }
     await Navigator.of(
       context,
     ).pushNamed(FoodMapDetailPage.routeName, arguments: map);
     if (!mounted) return;
     _bloc.add(const RefreshFoodMaps());
+  }
+
+  void _dropStaleSelection(FoodMapsState state) {
+    final selected = _selected;
+    if (selected == null || state is! FoodMapsLoaded) return;
+    if (state.maps.any((m) => m.id == selected.id)) return;
+    setState(() => _selected = null);
   }
 
   Future<void> _showCreateDialog() async {
@@ -154,105 +166,122 @@ class _FoodMapsPageState extends State<FoodMapsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<FoodMapsBloc, FoodMapsState>(
+    return BlocListener<FoodMapsBloc, FoodMapsState>(
       bloc: _bloc,
-      listenWhen: (previous, current) =>
-          current is FoodMapsLoaded &&
-          current.feedback != null &&
-          (previous is! FoodMapsLoaded ||
-              previous.feedback != current.feedback),
-      listener: (context, state) {
-        if (state is FoodMapsLoaded) {
-          final feedback = state.feedback;
-          if (feedback != null) {
-            _handleFeedback(context, feedback);
+      listener: (_, state) => _dropStaleSelection(state),
+      child: BlocConsumer<FoodMapsBloc, FoodMapsState>(
+        bloc: _bloc,
+        listenWhen: (previous, current) =>
+            current is FoodMapsLoaded &&
+            current.feedback != null &&
+            (previous is! FoodMapsLoaded ||
+                previous.feedback != current.feedback),
+        listener: (context, state) {
+          if (state is FoodMapsLoaded) {
+            final feedback = state.feedback;
+            if (feedback != null) {
+              _handleFeedback(context, feedback);
+            }
           }
-        }
-      },
-      builder: (context, state) {
-        final canAct = state is FoodMapsLoaded && !state.isSubmitting;
-        return Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              padding: EdgeInsets.zero,
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back, color: ThemeColor.colorffffff),
-            ),
-            title: Text(
-              S.current.food_maps_title,
-              style: const TextStyle(
-                color: ThemeColor.colorffffff,
-                fontSize: ThemeFontSize.fontSize22,
-              ),
-            ),
-            backgroundColor: ThemeColor.colord84a20,
-            actions: [
-              IconButton(
-                key: const Key('food_maps_join_btn'),
-                tooltip: S.current.food_maps_join_action,
-                onPressed: canAct ? _showJoinDialog : null,
-                icon: const Icon(
-                  Icons.group_add_outlined,
-                  color: ThemeColor.colorffffff,
+        },
+        builder: (context, state) {
+          final canAct = state is FoodMapsLoaded && !state.isSubmitting;
+          final selected = _selected;
+          return MasterDetailLayout(
+            master: Scaffold(
+              appBar: AppBar(
+                leading: IconButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: ThemeColor.colorffffff,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('food_maps_create_btn'),
-            onPressed: canAct ? _showCreateDialog : null,
-            backgroundColor: ThemeColor.colord84a20,
-            foregroundColor: ThemeColor.colorffffff,
-            icon: const Icon(Icons.add),
-            label: Text(S.current.food_maps_create_action),
-          ),
-          body: switch (state) {
-            FoodMapsInitial() ||
-            FoodMapsLoading() => const Center(child: LoadingWidget()),
-            FoodMapsFailure(:final errorCode) => EmptyDataWidget(
-              title: foodMapErrorMessage(errorCode),
-              icon: Icons.error_outline,
-              onRetry: () => _bloc.add(const FetchFoodMaps()),
-            ),
-            FoodMapsLoaded(:final maps, :final currentUid) =>
-              maps.isEmpty
-                  ? _FoodMapsEmptyView(
-                      onCreate: canAct ? _showCreateDialog : null,
-                      onJoin: canAct ? _showJoinDialog : null,
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _onRefresh,
-                      child: ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(
-                          ThemeSize.space12,
-                          ThemeSize.space12,
-                          ThemeSize.space12,
-                          ThemeSize.space64 + ThemeSize.space20,
-                        ),
-                        itemCount: maps.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: ThemeSize.space10),
-                        itemBuilder: (context, index) {
-                          final map = maps[index];
-                          final isOwner = map.isOwner(currentUid);
-                          return FoodMapSummaryCard(
-                            map: map,
-                            isOwner: isOwner,
-                            onTap: () => _openDetail(map),
-                            onCopyCode: () => _copyInviteCode(map.inviteCode),
-                            onDeleteOrLeave: canAct
-                                ? () => isOwner
-                                      ? _confirmDelete(map)
-                                      : _confirmLeave(map)
-                                : null,
-                          );
-                        },
-                      ),
+                title: Text(
+                  S.current.food_maps_title,
+                  style: const TextStyle(
+                    color: ThemeColor.colorffffff,
+                    fontSize: ThemeFontSize.fontSize22,
+                  ),
+                ),
+                backgroundColor: ThemeColor.colord84a20,
+                actions: [
+                  IconButton(
+                    key: const Key('food_maps_join_btn'),
+                    tooltip: S.current.food_maps_join_action,
+                    onPressed: canAct ? _showJoinDialog : null,
+                    icon: const Icon(
+                      Icons.group_add_outlined,
+                      color: ThemeColor.colorffffff,
                     ),
-          },
-        );
-      },
+                  ),
+                ],
+              ),
+              floatingActionButton: FloatingActionButton.extended(
+                key: const Key('food_maps_create_btn'),
+                onPressed: canAct ? _showCreateDialog : null,
+                backgroundColor: ThemeColor.colord84a20,
+                foregroundColor: ThemeColor.colorffffff,
+                icon: const Icon(Icons.add),
+                label: Text(S.current.food_maps_create_action),
+              ),
+              body: switch (state) {
+                FoodMapsInitial() ||
+                FoodMapsLoading() => const Center(child: LoadingWidget()),
+                FoodMapsFailure(:final errorCode) => EmptyDataWidget(
+                  title: foodMapErrorMessage(errorCode),
+                  icon: Icons.error_outline,
+                  onRetry: () => _bloc.add(const FetchFoodMaps()),
+                ),
+                FoodMapsLoaded(:final maps, :final currentUid) =>
+                  maps.isEmpty
+                      ? _FoodMapsEmptyView(
+                          onCreate: canAct ? _showCreateDialog : null,
+                          onJoin: canAct ? _showJoinDialog : null,
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _onRefresh,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(
+                              ThemeSize.space12,
+                              ThemeSize.space12,
+                              ThemeSize.space12,
+                              ThemeSize.space64 + ThemeSize.space20,
+                            ),
+                            itemCount: maps.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: ThemeSize.space10),
+                            itemBuilder: (context, index) {
+                              final map = maps[index];
+                              final isOwner = map.isOwner(currentUid);
+                              return FoodMapSummaryCard(
+                                map: map,
+                                isOwner: isOwner,
+                                onTap: () => _openDetail(map),
+                                onCopyCode: () =>
+                                    _copyInviteCode(map.inviteCode),
+                                onDeleteOrLeave: canAct
+                                    ? () => isOwner
+                                          ? _confirmDelete(map)
+                                          : _confirmLeave(map)
+                                    : null,
+                              );
+                            },
+                          ),
+                        ),
+              },
+            ),
+            detail: selected == null
+                ? null
+                : FoodMapDetailPage.embedded(
+                    map: selected,
+                    onChanged: () => _bloc.add(const RefreshFoodMaps()),
+                  ),
+          );
+        },
+      ),
     );
   }
 }
