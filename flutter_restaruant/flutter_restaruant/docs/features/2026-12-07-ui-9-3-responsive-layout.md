@@ -275,7 +275,8 @@
 ### 5.3 已知取捨（已接受）
 
 - **非雙欄頁在寬視窗下會被拉長**：`SplashPage`、`PhotoViewer`，以及整頁 push 的詳情頁，在 1440 寬的 macOS 視窗下內容照現狀撐滿。這是 §9 決議 6 的直接結果，code review 不應視為 bug。`SettingsPage`、`FilterPage`、`SignInPage` 已由決議 7 改為底色延伸（內容置中限寬，底色與 AppBar 鋪滿）。
-- **主頁地圖模式卡片偏寬**：地圖模式（僅 Android／iOS）在 expanded 時，卡片寬度 = 0.85 ×（視窗寬 − Rail 寬）。例如 iPad 13 吋橫向約 1090px，與現狀（0.85 × 視窗寬）同屬撐滿行為，不會溢出（§6.4 #11）。
+- **`FilterPage` 兩側空白滾輪不捲動**（決議 7）：限寬包含捲動區，macOS 寬視窗下游標在兩側底色上滾動時表單不捲；`SettingsPage` 捲動區維持全寬、兩側可捲。要統一須把限寬移進 `SingleChildScrollView` 並另外限寬底部按鈕，複雜度不值得。
+- **地圖卡片換比例的動畫中途改寬度**（決議 8）：點 marker 後 300ms 內改視窗寬度，卡片可能停在相鄰頁，需再滑一次。
 
 ---
 
