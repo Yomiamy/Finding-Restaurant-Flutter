@@ -6,6 +6,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../model/food_map_member_style.dart';
@@ -72,7 +73,7 @@ class FoodMapMapView extends StatefulWidget {
 }
 
 class _FoodMapMapViewState extends State<FoodMapMapView> {
-  late final PageController _pageController;
+  late PageController _pageController;
   GoogleMapController? _mapController;
   List<FoodMapItemEntity> _mappableItems = const [];
   int _selectedIndex = 0;
@@ -81,7 +82,9 @@ class _FoodMapMapViewState extends State<FoodMapMapView> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.85);
+    _pageController = PageController(
+      viewportFraction: kMapCarouselCompactFraction,
+    );
     _syncMappableItems();
   }
 
@@ -201,20 +204,33 @@ class _FoodMapMapViewState extends State<FoodMapMapView> {
           right: ThemeSize.zero,
           bottom: ThemeSize.space20,
           height: ThemeSize.size130,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: _mappableItems.length,
-            onPageChanged: _onCarouselChanged,
-            itemBuilder: (context, index) {
-              final item = _mappableItems[index];
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ThemeSize.space4,
+          // 以卡片列實際寬度計算：內嵌於右欄時寬度是右欄而非視窗。
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              _pageController = adaptMapCarouselController(
+                _pageController,
+                fraction: mapCarouselFraction(
+                  expanded: context.isExpandedWidth,
+                  width: constraints.maxWidth,
                 ),
-                child: _FoodMapCarouselCard(
-                  item: item,
-                  onTap: () => widget.onItemTap(item),
-                ),
+                page: safeSelectedIndex,
+              );
+              return PageView.builder(
+                controller: _pageController,
+                itemCount: _mappableItems.length,
+                onPageChanged: _onCarouselChanged,
+                itemBuilder: (context, index) {
+                  final item = _mappableItems[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ThemeSize.space4,
+                    ),
+                    child: _FoodMapCarouselCard(
+                      item: item,
+                      onTap: () => widget.onItemTap(item),
+                    ),
+                  );
+                },
               );
             },
           ),
