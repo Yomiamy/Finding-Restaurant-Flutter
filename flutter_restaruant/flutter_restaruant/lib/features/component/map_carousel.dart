@@ -18,14 +18,17 @@ double mapCarouselFraction({required bool expanded, required double width}) {
   );
 }
 
-/// `viewportFraction` 建立後不可變：比例改變時換新 controller 並停在 [page]，
-/// 舊 controller 等 PageView 換手後的下一幀才釋放。比例不變時原樣回傳。
+/// `viewportFraction` 建立後不可變：比例改變時換新 controller，舊的等 PageView
+/// 換手後的下一幀才釋放。比例不變時原樣回傳。
+///
+/// 不傳 `initialPage`：已掛載的 PageView 會把 position 移交給新 controller，
+/// `PageController.attach` 依新比例保住目前頁；`initialPage` 只會在之後重新掛載時
+/// 生效，反而停到過期的頁。
 PageController adaptMapCarouselController(
   PageController current, {
   required double fraction,
-  required int page,
 }) {
   if (current.viewportFraction == fraction) return current;
   WidgetsBinding.instance.addPostFrameCallback((_) => current.dispose());
-  return PageController(viewportFraction: fraction, initialPage: page);
+  return PageController(viewportFraction: fraction);
 }

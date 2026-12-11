@@ -26,19 +26,18 @@ void main() {
       final controller = PageController(viewportFraction: 0.85);
       addTearDown(controller.dispose);
       expect(
-        adaptMapCarouselController(controller, fraction: 0.85, page: 2),
+        adaptMapCarouselController(controller, fraction: 0.85),
         same(controller),
       );
     });
 
-    testWidgets('比例改變時換新 controller，停在原頁並於下一幀釋放舊的', (tester) async {
+    testWidgets('比例改變時換新 controller，舊的於下一幀才釋放', (tester) async {
       final old = PageController(viewportFraction: 0.85);
-      final next = adaptMapCarouselController(old, fraction: 0.5, page: 3);
+      final next = adaptMapCarouselController(old, fraction: 0.5);
       addTearDown(next.dispose);
 
       expect(next, isNot(same(old)));
       expect(next.viewportFraction, 0.5);
-      expect(next.initialPage, 3);
       // 換手當幀仍可用（PageView 尚未改掛新 controller）。
       expect(ChangeNotifier.debugAssertNotDisposed(old), isTrue);
 
@@ -49,5 +48,73 @@ void main() {
         throwsFlutterError,
       );
     });
+
+    testWidgets('PageView 掛載中跨過斷點換比例，仍停在原頁且不多觸發 onPageChanged', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(600, 400);
+
+      final changes = <int>[];
+      final key = GlobalKey<_CarouselHarnessState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _CarouselHarness(key: key, onPageChanged: changes.add),
+        ),
+      );
+      key.currentState!.controller.jumpToPage(3);
+      await tester.pumpAndSettle();
+      expect(changes, [3]);
+
+      tester.view.physicalSize = const Size(1200, 400);
+      await tester.pumpAndSettle();
+
+      final controller = key.currentState!.controller;
+      expect(controller.viewportFraction, 1 / 3);
+      expect(controller.page, 3);
+      expect(changes, [3]);
+      expect(tester.takeException(), isNull);
+    });
   });
+}
+
+/// 與兩個地圖頁相同的結構：LayoutBuilder 內換 controller 後交給 PageView。
+class _CarouselHarness extends StatefulWidget {
+  const _CarouselHarness({super.key, required this.onPageChanged});
+
+  final ValueChanged<int> onPageChanged;
+
+  @override
+  State<_CarouselHarness> createState() => _CarouselHarnessState();
+}
+
+class _CarouselHarnessState extends State<_CarouselHarness> {
+  PageController controller = PageController(
+    viewportFraction: kMapCarouselCompactFraction,
+  );
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      controller = adaptMapCarouselController(
+        controller,
+        fraction: mapCarouselFraction(
+          expanded: MediaQuery.sizeOf(context).width >= 840,
+          width: constraints.maxWidth,
+        ),
+      );
+      return PageView.builder(
+        controller: controller,
+        itemCount: 10,
+        onPageChanged: widget.onPageChanged,
+        itemBuilder: (_, i) => Text('card $i'),
+      );
+    },
+  );
 }
