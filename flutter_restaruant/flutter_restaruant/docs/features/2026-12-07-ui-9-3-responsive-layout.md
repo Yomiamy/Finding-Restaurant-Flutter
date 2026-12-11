@@ -367,7 +367,7 @@
 
 | # | 位置 | 結論 |
 | :---: | :--- | :--- |
-| 11 | `flow/main/view/map_widget.dart:36`（主頁地圖模式卡片）、`flow/food_maps/view/food_map_map_view.dart:84`（美食地圖的地圖模式） | `viewportFraction` 以 `PageView` 本身的寬度為基準，不讀 `MediaQuery`，所以**仍然成立、不需改**。兩者都只在 `platformCapabilities().mapMode` 為 true（Android／iOS）時出現。主頁地圖模式不套用雙欄（AC-7），expanded 下卡片寬 = 0.85 ×（視窗寬 − Rail 寬），偏寬但不溢出，列入已知取捨（§5.3）。`FoodMapMapView` 內嵌於右欄時，卡片寬 = 0.85 × 右欄寬，會自動縮窄；`restaurant_item_cell.dart:93` 註解所記的「窄卡片」設計前提仍然成立（`RatingStars` 不參與 flex 分配），右欄寬度遠大於手機直向寬度，不會溢出。 |
+| 11 | `flow/main/view/map_widget.dart:36`（主頁地圖模式卡片）、`flow/food_maps/view/food_map_map_view.dart:84`（美食地圖的地圖模式） | `viewportFraction` 以 `PageView` 本身的寬度為基準，不讀 `MediaQuery`，所以**仍然成立、不需改**。兩者都只在 `platformCapabilities().mapMode` 為 true（Android／iOS）時出現。主頁地圖模式不套用雙欄（AC-7），expanded 下卡片寬 = 0.85 ×（視窗寬 − Rail 寬），偏寬但不溢出，列入已知取捨（§5.3）。`FoodMapMapView` 內嵌於右欄時，卡片寬 = 0.85 × 右欄寬，會自動縮窄；`restaurant_item_cell.dart:93` 註解所記的「窄卡片」設計前提仍然成立（`RatingStars` 不參與 flex 分配），右欄寬度遠大於手機直向寬度，不會溢出。 **更新（§9 決議 8）**：expanded 下改以卡片列實際寬度換算比例，見決議 8。 |
 
 **框架層級的既有行為（只記錄，不修改）**：M3 BottomSheet 預設 maxWidth 640（SDK `material/bottom_sheet.dart:1489`）；`CupertinoActionSheet` 的寬度取視窗寬或視窗高（SDK `cupertino/dialog.dart:1331`）。
 
@@ -462,3 +462,4 @@
 | 決議 5 | 2026-12-07 | 左欄選取項目高亮 | **本次不做** | 有效 | 相同 | 列入 §5.2 範圍外 |
 | 決議 6 | 2026-12-07 | 推翻決議 2 的 W 與決議 3 | **完全拿掉內容最大寬度 W**，任何頁面都不設寬度上限，照現狀撐滿；brief Q3 (d) 移除。理由：兩側留白太醜，尤其 `PhotoViewer` 的黑邊與地圖被裁，寧可原樣顯示 | 有效 | （使用者主動推翻） | AC-3 刪除（保留編號）；AC-2 改為 medium 完全維持現狀，合計「寬 < 840 與現狀一致」；AC-4 縮減為 §6.4 #1–#3（只有雙欄內嵌需要）；§6.4 #5–#7 改為不需改、#11 仍成立；刪除原 R-15 與「既有測試被約束到 720」的說明，R-10 改寫為覆蓋缺口；新增 §5.3 已知取捨：非雙欄頁（設定、篩選、登入、Splash、PhotoViewer、整頁詳情）在 1440 寬時內容會被拉長；§8 階段 A 改名並縮小範圍 |
 | 決議 7 | 2026-12-11 | 表單類非雙欄頁在寬視窗被拉長 | **底色延伸**：`SettingsPage`、`FilterPage` 內容置中限寬 640，`SignInPage` 表單限寬 480（頁首品牌圖維持全寬）；Scaffold 底色與 AppBar 照常鋪滿，兩側無邊界。`PhotoViewer`、`SplashPage`、整頁詳情頁維持決議 6 | 有效 | 相同（不採雙欄：這三頁沒有主從資料） | 與決議 6 的差別：W 是全域限寬、兩側露出空白；本決議只在頁面 body 內限寬，底色連續。§5.3 已知取捨移除這三頁；`ThemeSize` 新增 `size480`、`size640`；`filter_page_test`、`sign_in_page_test` 各新增寬視窗量測 |
+| 決議 8 | 2026-12-11 | 地圖模式底部卡片在 expanded 被拉成 0.85 寬 | **expanded 時 `viewportFraction` = 360 ÷ 卡片列寬，夾在 1/3～0.85**（可見 2～3 張，卡寬不小於手機設計寬）；非 expanded 維持 0.85。主頁地圖模式與 `FoodMapMapView`（含右欄內嵌）共用 `map_carousel.dart`；比例改變時換新 `PageController` 並停在目前選取頁 | 有效 | （使用者提出） | §6.4 #11 更新；新增 `test/component/map_carousel_test.dart`；`GoogleMap` 無法在 widget test 渲染，兩個地圖頁本身靠實機驗證 |
