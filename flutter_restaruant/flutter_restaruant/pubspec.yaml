@@ -9,7 +9,7 @@ version: 2.5.0+41
 
 environment:
   sdk: '>=3.10.1 <4.0.0'
-  flutter: '>=3.44.1'
+  flutter: '>=3.47.8'
 
 dependencies:
   # UI 元件與介面元件 (UI Components & Layouts)
