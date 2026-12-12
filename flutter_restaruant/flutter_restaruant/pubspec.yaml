@@ -9,7 +9,7 @@ version: 2.5.0+41
 
 environment:
   sdk: '>=3.10.1 <4.0.0'
-  flutter: '>=3.44.1'
+  flutter: '>=3.47.8'
 
 dependencies:
   # UI 元件與介面元件 (UI Components & Layouts)
@@ -45,8 +45,8 @@ dependencies:
   google_maps_flutter: ^2.4.0 # Google Maps 地圖 SDK
 
   # Firebase 雲端服務 (Firebase Backend Services)
-  firebase_core: ^4.12.1 # Firebase 核心初始化套件
-  cloud_firestore: ^6.7.1 # Cloud Firestore NoSQL 實時資料庫
+  firebase_core: ^4.15.2 # Firebase 核心初始化套件
+  cloud_firestore: ^6.10.2 # Cloud Firestore NoSQL 實時資料庫
   firebase_auth: ^6.5.6 # Firebase 身分驗證系統
   firebase_messaging: ^16.4.3 # Firebase Cloud Messaging (FCM) 推播通知
   firebase_analytics: ^12.4.5 # Firebase 數據統計與分析服務

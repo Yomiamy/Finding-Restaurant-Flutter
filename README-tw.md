@@ -67,7 +67,7 @@
 ### 技術棧清單
 | 領域 / 分層 | 套件與工具 | 說明 |
 | :--- | :--- | :--- |
-| **Framework** | Flutter `>=3.44.1`, Dart `>=3.10.1` | 跨平台行動應用框架 (Material 3 & iOS Native) |
+| **Framework** | Flutter `>=3.47.8`, Dart `>=3.10.1` | 跨平台行動應用框架 (Material 3 & iOS Native) |
 | **Architecture** | Clean Architecture, Feature-First | 表現層、領域層與資料層解耦 |
 | **State Management** | `flutter_bloc ^9.1.1`, `equatable`, `rxdart` | BLoC 單向資料流、事件驅動與響應式處理 |
 | **Dependency Injection** | `get_it ^8.0.0` | 服務定位器與依賴注入解耦 |
@@ -83,7 +83,7 @@
 ## 🚀 開發指南
 
 ### 環境需求
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.44.1+)
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.47.8+)
 - [Dart SDK](https://dart.dev/get-dart) (3.10.1+)
 - Xcode 15+ (適用於 iOS 開發) / Android Studio (適用於 Android 開發)
 - Yelp Fusion API Key & Google Maps API Key

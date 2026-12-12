@@ -67,7 +67,7 @@ External Services (Yelp API, Firebase, Google Maps, Gemini)
 ### Tech Stack
 | Layer / Domain | Technologies | Description |
 | :--- | :--- | :--- |
-| **Framework** | Flutter `>=3.44.1`, Dart `>=3.10.1` | Cross-platform mobile framework (Material 3 & iOS Native) |
+| **Framework** | Flutter `>=3.47.8`, Dart `>=3.10.1` | Cross-platform mobile framework (Material 3 & iOS Native) |
 | **Architecture** | Clean Architecture, Feature-First | Decoupled Presentation, Domain, and Data layers |
 | **State Management** | `flutter_bloc ^9.1.1`, `equatable`, `rxdart` | Unidirectional data flow, event-driven reactive state |
 | **Dependency Injection** | `get_it ^8.0.0` | Service locator and dependency inversion |
@@ -83,7 +83,7 @@ External Services (Yelp API, Firebase, Google Maps, Gemini)
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.44.1+)
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.47.8+)
 - [Dart SDK](https://dart.dev/get-dart) (3.10.1+)
 - Xcode 15+ (for iOS development) / Android Studio (for Android development)
 - Yelp Fusion API Key & Google Maps API Key
