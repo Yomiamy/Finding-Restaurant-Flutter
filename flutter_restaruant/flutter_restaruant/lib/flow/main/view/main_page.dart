@@ -22,6 +22,7 @@ import '../../signinup/view/view_barrel.dart';
 import '../bloc/bloc_barrel.dart';
 import '../../ai_foodie/ai_foodie_barrel.dart';
 import 'drawer_widget.dart';
+import 'main_content_presence.dart';
 import 'main_page_content_widget.dart';
 
 class MainPage extends StatefulWidget {
@@ -40,6 +41,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   final Logger _logger = Logger();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late MainBloc _mainBloc;
+  final MainContentPresence _contentPresence = MainContentPresence();
 
   MainPageState();
 
@@ -90,12 +92,26 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
         filterConfigs: _configs,
         isListMode: _isListMode,
       ),
-      bottomNavigationBar: platformCapabilities().ads
-          ? SafeArea(
-              top: false,
-              child: BannerAD(adState: getIt<BannerADState>()),
-            )
-          : null,
+      bottomNavigationBar: platformCapabilities().ads ? _buildBannerAd() : null,
+    );
+  }
+
+  /// 底部橫幅只在畫面有餐廳內容時出現。
+  ///
+  /// AdMob 不允許在沒有發布商內容的畫面（載入中、錯誤頁、空列表）放送廣告，
+  /// 因此沒有內容時直接不建立 [BannerAD]，而不是用 Offstage 藏起已載入的廣告。
+  Widget _buildBannerAd() {
+    return BlocBuilder<MainBloc, MainState>(
+      bloc: _mainBloc,
+      builder: (context, state) {
+        if (!_contentPresence.update(state)) {
+          return const SizedBox.shrink();
+        }
+        return SafeArea(
+          top: false,
+          child: BannerAD(adState: getIt<BannerADState>()),
+        );
+      },
     );
   }
 

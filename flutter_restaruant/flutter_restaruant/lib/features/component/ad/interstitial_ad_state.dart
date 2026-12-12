@@ -9,18 +9,25 @@ class InterstitialADState {
       ? Constants.adAndroidInterstitialId
       : Constants.adIosInterstitialId;
 
-  var adListener = FullScreenContentCallback(
-    onAdShowedFullScreenContent: (InterstitialAd ad) =>
-        debugPrint('%ad onAdShowedFullScreenContent.'),
-    onAdDismissedFullScreenContent: (InterstitialAd ad) {
-      debugPrint('$ad onAdDismissedFullScreenContent.');
-      ad.dispose();
-    },
-    onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
-      debugPrint('$ad onAdFailedToShowFullScreenContent: $error');
-      ad.dispose();
-    },
-    onAdImpression: (InterstitialAd ad) =>
-        debugPrint('$ad impression occurred.'),
-  );
+  /// 建立全螢幕回呼：廣告關閉或顯示失敗時釋放廣告並呼叫 [onClosed]。
+  FullScreenContentCallback<InterstitialAd> createAdListener({
+    VoidCallback? onClosed,
+  }) {
+    return FullScreenContentCallback<InterstitialAd>(
+      onAdShowedFullScreenContent: (InterstitialAd ad) =>
+          debugPrint('$ad onAdShowedFullScreenContent.'),
+      onAdDismissedFullScreenContent: (InterstitialAd ad) {
+        debugPrint('$ad onAdDismissedFullScreenContent.');
+        ad.dispose();
+        onClosed?.call();
+      },
+      onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
+        debugPrint('$ad onAdFailedToShowFullScreenContent: $error');
+        ad.dispose();
+        onClosed?.call();
+      },
+      onAdImpression: (InterstitialAd ad) =>
+          debugPrint('$ad impression occurred.'),
+    );
+  }
 }

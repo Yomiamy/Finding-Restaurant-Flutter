@@ -56,8 +56,11 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(localAuthChannel, null);
   });
-  Future<_RecordingMainBloc> pumpMainPage(WidgetTester tester) async {
-    final bloc = _RecordingMainBloc();
+  Future<_RecordingMainBloc> pumpMainPage(
+    WidgetTester tester, {
+    MainState initialState = const MainInitial(),
+  }) async {
+    final bloc = _RecordingMainBloc(initialState: initialState);
     // 不可在測試本體 await close()：已註冊 handler 的 bloc 在 fake async 下會卡住。
     addTearDown(bloc.close);
     await tester.pumpWidget(
@@ -97,21 +100,74 @@ void main() {
     }
   });
 
-  testWidgets('android：BannerAD 照常、NotificationSetup 照常先於 FetchSearchInfo', (
-    tester,
-  ) async {
-    // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
-    getIt.registerSingleton<BannerADState>(
-      BannerADState(Completer<InitializationStatus>().future),
-    );
-    addTearDown(getIt.reset);
+  group('android 底部橫幅（AdMob：無內容畫面不放廣告）', () {
+    setUp(() {
+      // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
+      getIt.registerSingleton<BannerADState>(
+        BannerADState(Completer<InitializationStatus>().future),
+      );
+    });
 
-    final bloc = await pumpMainPage(tester);
+    tearDown(getIt.reset);
 
-    expect(bloc.dispatched, [NotificationSetup, FetchSearchInfo]);
-    expect(find.byType(BannerAD), findsOneWidget);
+    testWidgets('載入中不顯示橫幅、NotificationSetup 照常先於 FetchSearchInfo', (
+      tester,
+    ) async {
+      final bloc = await pumpMainPage(tester);
 
-    await tester.pumpWidget(const SizedBox());
+      expect(bloc.dispatched, [NotificationSetup, FetchSearchInfo]);
+      expect(find.byType(BannerAD), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('列表有餐廳時顯示橫幅', (tester) async {
+      await pumpMainPage(
+        tester,
+        initialState: const Success(
+          summaryInfos: [RestaurantEntity(id: '1', name: 'Restaurant')],
+        ),
+      );
+
+      expect(find.byType(BannerAD), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('空列表不顯示橫幅', (tester) async {
+      await pumpMainPage(
+        tester,
+        initialState: const Success(summaryInfos: <RestaurantEntity>[]),
+      );
+
+      expect(find.byType(BannerAD), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('錯誤頁不顯示橫幅', (tester) async {
+      await pumpMainPage(tester, initialState: const Failure());
+
+      expect(find.byType(BannerAD), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('列表載入後才出現橫幅', (tester) async {
+      final bloc = await pumpMainPage(tester);
+      expect(find.byType(BannerAD), findsNothing);
+
+      bloc.emit(
+        const Success(
+          summaryInfos: [RestaurantEntity(id: '1', name: 'Restaurant')],
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(BannerAD), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('MainPage AppBar renders search button with search icon', (
