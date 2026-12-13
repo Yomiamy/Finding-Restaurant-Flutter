@@ -22,6 +22,8 @@ import '../../signinup/view/view_barrel.dart';
 import '../bloc/bloc_barrel.dart';
 import '../../ai_foodie/ai_foodie_barrel.dart';
 import 'drawer_widget.dart';
+import 'main_banner_slot.dart';
+import 'main_content_tracker.dart';
 import 'main_page_content_widget.dart';
 
 class MainPage extends StatefulWidget {
@@ -40,6 +42,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   final Logger _logger = Logger();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   late MainBloc _mainBloc;
+  final MainContentTracker _contentTracker = MainContentTracker();
 
   MainPageState();
 
@@ -89,12 +92,10 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
       body: MainPageContentWidget(
         filterConfigs: _configs,
         isListMode: _isListMode,
+        contentTracker: _contentTracker,
       ),
       bottomNavigationBar: platformCapabilities().ads
-          ? SafeArea(
-              top: false,
-              child: BannerAD(adState: getIt<BannerADState>()),
-            )
+          ? MainBannerSlot(contentTracker: _contentTracker)
           : null,
     );
   }

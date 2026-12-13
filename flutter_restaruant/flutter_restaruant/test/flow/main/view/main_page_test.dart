@@ -97,7 +97,7 @@ void main() {
     }
   });
 
-  testWidgets('android：BannerAD 照常、NotificationSetup 照常先於 FetchSearchInfo', (
+  testWidgets('android：載入中只留廣告位空白、NotificationSetup 照常先於 FetchSearchInfo', (
     tester,
   ) async {
     // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
@@ -109,6 +109,39 @@ void main() {
     final bloc = await pumpMainPage(tester);
 
     expect(bloc.dispatched, [NotificationSetup, FetchSearchInfo]);
+    // MainInitial 是載入中：不建立 BannerAD，只保留 50dp 空白。
+    expect(find.byType(BannerAD), findsNothing);
+    expect(find.byKey(MainBannerSlot.placeholderKey), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('android：有餐廳列表時列表與底部橫幅一起出現', (tester) async {
+    getIt.registerSingleton<BannerADState>(
+      BannerADState(Completer<InitializationStatus>().future),
+    );
+    addTearDown(getIt.reset);
+    final bloc = _RecordingMainBloc(
+      initialState: const Success(
+        summaryInfos: <RestaurantEntity>[
+          RestaurantEntity(id: '1', name: 'Restaurant'),
+        ],
+      ),
+    );
+    addTearDown(bloc.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.delegate.supportedLocales,
+        home: BlocProvider<MainBloc>.value(
+          value: bloc,
+          child: const MainPage(),
+        ),
+      ),
+    );
+
+    expect(find.byType(RestaurantInfoListWidget), findsOneWidget);
     expect(find.byType(BannerAD), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
