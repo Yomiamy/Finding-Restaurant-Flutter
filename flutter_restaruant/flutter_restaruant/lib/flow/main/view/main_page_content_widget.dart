@@ -25,6 +25,9 @@ class MainPageContentWidget extends StatefulWidget {
   final bool isListMode;
 
   /// 與底部廣告位共用的內容追蹤；未提供時元件自己建立一個。
+  ///
+  /// 只在第一次 build 時讀取，之後換成別的實例不會生效，
+  /// 父層要整個生命週期都傳同一個（例如放在 State 欄位）。
   final MainContentTracker? contentTracker;
 
   @override

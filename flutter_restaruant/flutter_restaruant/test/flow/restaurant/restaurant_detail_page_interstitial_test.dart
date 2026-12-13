@@ -330,6 +330,8 @@ void main() {
       expect(createdAds.single.showCount, 0);
     });
 
+    // 這裡只驗證「沒就緒就不顯示、離開時釋放」。離開後才載入完成也不補顯示，
+    // 由 interstitial_ad_test.dart 的「dispose 之後才載入完成的廣告會直接釋放」保證。
     testWidgets('廣告還沒載入好：照常離開，之後也不補顯示', (tester) async {
       givenDetailLoads();
       await tester.pumpWidget(buildHostApp(adIsReady: false));

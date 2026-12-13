@@ -3,7 +3,7 @@
 > 建立日期：2026-12-13
 > 關聯規格：[`docs/features/2026-12-13-admob-no-content-screens.md`](../features/2026-12-13-admob-no-content-screens.md)（下稱「規格」，§、AC、OQ 編號沿用規格）
 > 實查基線：`main` @ `e69cc0a`
-> 狀態：📝 待審（STAGE 0b）。規格已確認；OQ-1 已決定 (b)：沒有內容時保留 50dp 空白、不放廣告。**§8.1 有 1 個待使用者決定的事項（R-1）。**
+> 狀態：✅ 計畫已確認（STAGE 0b，2026-12-13）。規格已確認；OQ-1 已決定 (b)：沒有內容時保留 50dp 空白、不放廣告；§8.1 的 R-1 已由使用者接受。
 > 初審：plan-verifier 初審 REVISE（2 個致命缺陷），修正 1 次後複審 READY。
 > dry-run：本計畫的程式與測試已在 `e69cc0a` 的拋棄式 worktree 完整跑過一次：`flutter analyze` 無問題、`flutter test` 全綠（+794；基線 765 加本計畫新增 29）。下文程式碼即 dry-run 的最終版本。
 
@@ -1437,7 +1437,7 @@ T0 ─┬─► T1 ─► T2 ──────────┐
 
 | # | 風險 | 影響 | 緩解 |
 |---|---|---|---|
-| R-1 | **插頁蓋在正在重新載入的上一頁上（待使用者決定，見 §8.1）** | 廣告在返回轉場時顯示，底下是上一頁。收藏頁 `favor_page.dart:166-178` 只要回傳值是 `null`（iOS 滑動、Android 系統返回）或 `true`（收藏有變）就重抓，畫面先變骨架列表（`:323-326`）；取消最後一筆收藏時重抓結果是 `Success([])`，畫面是空白列表。food crawl sheet（`food_crawl_sheet.dart:124-135`）返回時也會通知收藏頁重抓，但廣告底下直接是 sheet 本身，sheet 仍有內容。所以主要是從收藏頁進來的路徑上，廣告經常蓋在骨架畫面上 | 見 §8.1 |
+| R-1 | **插頁蓋在正在重新載入的上一頁上（使用者已接受，見 §8.1）** | 廣告在返回轉場時顯示，底下是上一頁。收藏頁 `favor_page.dart:166-178` 只要回傳值是 `null`（iOS 滑動、Android 系統返回）或 `true`（收藏有變）就重抓，畫面先變骨架列表（`:323-326`）；取消最後一筆收藏時重抓結果是 `Success([])`，畫面是空白列表。food crawl sheet（`food_crawl_sheet.dart:124-135`）返回時也會通知收藏頁重抓，但廣告底下直接是 sheet 本身，sheet 仍有內容。所以主要是從收藏頁進來的路徑上，廣告經常蓋在骨架畫面上 | 見 §8.1 |
 | R-2 | PR #203 也改 `main_page.dart`、`view_barrel.dart`、`restaurant_detail_page.dart` | 合併衝突；#203 若改成 master-detail 窗格、詳情不再透過 route 離開，`onPopInvokedWithResult` 不會觸發，插頁就不會顯示（不違規，但少了收益） | 較晚合併的一方解衝突時，重新檢視插頁的觸發點（規格 §5） |
 | R-3 | 主頁內容反覆出現／消失（例如下拉重新整理）時，`BannerAD` 每次重新建立、重新請求廣告 | 廣告請求數增加 | 符合政策優先；請求數不影響使用者體驗 |
 | R-4 | `AppThemeData.materialLight` 依第一次讀取時的平台建立 | 只影響測試：同檔較早的 android 測試讓 iOS 測試拿不到滑動手勢 | T2 的測試 host 不設 `theme`（§2.6 陷阱 1）；正式 App 只在單一平台執行，不受影響 |
