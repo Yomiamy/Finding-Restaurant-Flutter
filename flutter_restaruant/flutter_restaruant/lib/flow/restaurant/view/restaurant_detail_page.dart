@@ -52,7 +52,7 @@ class RestaurantDetailPageState extends State<RestaurantDetailPage> {
     // 無廣告能力的平台不載入、也不消耗計數（&& 短路）。
     if (platformCapabilities().ads &&
         AdCounterManager().decrementAndCheckShouldShowAd()) {
-      IntersitialAD(adState: InterstitialADState()).load();
+      IntersitialAD(adState: InterstitialADState()).preload();
     }
   }
 
