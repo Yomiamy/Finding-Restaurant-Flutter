@@ -89,6 +89,34 @@ void main() {
       verifyNever(() => ad.show());
     });
 
+    test('載入時拋出錯誤不外洩，showIfReady 回傳 false', () async {
+      final failing = IntersitialAD(
+        adState: InterstitialADState(),
+        loader:
+            ({
+              required String adUnitId,
+              required AdRequest request,
+              required InterstitialAdLoadCallback adLoadCallback,
+            }) async => throw Exception('load failed'),
+      );
+
+      failing.preload();
+      await pumpEventQueue();
+
+      expect(failing.showIfReady(), isFalse);
+    });
+
+    test('顯示時拋出錯誤不外洩，並釋放廣告', () async {
+      when(() => ad.show()).thenAnswer((_) async => throw Exception('show'));
+      interstitial.preload();
+      loader.callback!.onAdLoaded(ad);
+
+      expect(interstitial.showIfReady(), isTrue);
+      await pumpEventQueue();
+
+      verify(() => ad.dispose()).called(1);
+    });
+
     test('已顯示的廣告不由 dispose 釋放，交給全螢幕回呼處理', () {
       interstitial.preload();
       loader.callback!.onAdLoaded(ad);
