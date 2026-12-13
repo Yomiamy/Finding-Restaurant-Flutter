@@ -103,4 +103,23 @@ void main() {
 
     expect(find.byType(BannerAD), findsOneWidget);
   });
+
+  testWidgets('載入更多失敗後，重新搜尋的載入中與失敗在同一幀發生，收回橫幅', (tester) async {
+    final bloc = await pumpSlot(
+      tester,
+      const Success(summaryInfos: restaurants),
+    );
+    await bloc.pushAndSettle(
+      tester,
+      const LoadMoreInProgress(summaryInfos: restaurants),
+    );
+    await bloc.pushAndSettle(tester, const Failure());
+
+    bloc.emit(const InProgress());
+    bloc.emit(const Failure());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BannerAD), findsNothing);
+    expect(find.byKey(MainBannerSlot.placeholderKey), findsOneWidget);
+  });
 }

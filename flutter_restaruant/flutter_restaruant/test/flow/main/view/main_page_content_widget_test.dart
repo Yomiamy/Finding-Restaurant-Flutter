@@ -242,6 +242,63 @@ void main() {
     await bloc.close();
   });
 
+  group('同一幀內連續收到多個狀態', () {
+    const restaurants = [
+      RestaurantEntity(id: '1', name: 'Existing Restaurant'),
+    ];
+
+    Future<_FakeMainBloc> pumpContent(WidgetTester tester) async {
+      final bloc = _FakeMainBloc(const Success(summaryInfos: restaurants));
+      addTearDown(bloc.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [S.delegate],
+          supportedLocales: S.delegate.supportedLocales,
+          home: BlocProvider<MainBloc>.value(
+            value: bloc,
+            child: Scaffold(
+              body: MainPageContentWidget(
+                filterConfigs: FilterConfigs(),
+                isListMode: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      return bloc;
+    }
+
+    testWidgets('載入更多中與失敗在同一幀發生，列表仍保留', (tester) async {
+      final bloc = await pumpContent(tester);
+
+      bloc.emit(const LoadMoreInProgress(summaryInfos: restaurants));
+      bloc.emit(const Failure());
+      await tester.pump();
+
+      expect(find.text('Existing Restaurant'), findsOneWidget);
+      expect(find.byType(EmptyDataWidget), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('載入更多失敗後，重新搜尋的載入中與失敗在同一幀發生，顯示錯誤頁', (tester) async {
+      final bloc = await pumpContent(tester);
+      bloc.emit(const LoadMoreInProgress(summaryInfos: restaurants));
+      await tester.pump();
+      bloc.emit(const Failure());
+      await tester.pump();
+
+      bloc.emit(const InProgress());
+      bloc.emit(const Failure());
+      await tester.pump();
+
+      expect(find.text('Existing Restaurant'), findsNothing);
+      expect(find.byType(EmptyDataWidget), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
   testWidgets(
     'MainPageContentWidget forwards all filter configs on ResetSuccess',
     (WidgetTester tester) async {

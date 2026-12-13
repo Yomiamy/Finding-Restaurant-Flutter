@@ -26,7 +26,7 @@ class MainPageContentWidget extends StatefulWidget {
 
   /// 與底部廣告位共用的內容追蹤；未提供時元件自己建立一個。
   ///
-  /// 只在第一次 build 時讀取，之後換成別的實例不會生效，
+  /// 只在 [State.initState] 時讀取，之後換成別的實例不會生效，
   /// 父層要整個生命週期都傳同一個（例如放在 State 欄位）。
   final MainContentTracker? contentTracker;
 
@@ -39,11 +39,19 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
       widget.contentTracker ?? MainContentTracker();
 
   @override
+  void initState() {
+    super.initState();
+    _tracker.update(BlocProvider.of<MainBloc>(context).state);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final mainBloc = BlocProvider.of<MainBloc>(context);
 
     return BlocConsumer<MainBloc, MainState>(
       listener: (context, state) {
+        _tracker.update(state);
+
         if (state is ResetSuccess) {
           mainBloc.add(
             FetchSearchInfo(
@@ -58,7 +66,6 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
         }
       },
       builder: (context, state) {
-        _tracker.update(state);
         final summaryInfos = _tracker.summaryInfos;
 
         if (MainContentTracker.isLoading(state)) {
