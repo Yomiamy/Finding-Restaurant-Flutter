@@ -124,6 +124,7 @@ README 的 Dart 版本是「要安裝的工具版本」，不是 language versio
 - [ ] **Step 2：修改**：4 份檔案中 `"identity" : "firebase-ios-sdk"` 區塊的 `revision`、`version` 改為 12.19.3 的值；其他 pin 不動。
 - [ ] **Step 3：驗證（AC-3）**：
   - 4 份檔案皆為合法 JSON（`python3 -m json.tool` 或 `jq .`）。
+  - 4 份檔案中 `firebase-ios-sdk` 的 `revision`、`version` 皆等於 Step 1 核對的 12.19.3 tag（`42cf1417c51c5e3bfbae5d3ab89b778f8fdc4bb8`／`12.19.3`）。
   - `git diff --stat` 每份恰 2 行增 2 行刪。
   - `grep -A6 '"identity" : "googleappmeasurement"'` 版本為 `12.19.2`，落在 12.19.3 要求的 `"12.19.2" ..< "12.20.0"`。
 - [ ] **Step 4：提交**：`gen-commit`（預期 §4 的 commit 5）。本任務只動原生 SPM 檔，不影響 Dart 端，analyze／test 結果沿用 T2（STAGE 3 前全案再跑一次）。

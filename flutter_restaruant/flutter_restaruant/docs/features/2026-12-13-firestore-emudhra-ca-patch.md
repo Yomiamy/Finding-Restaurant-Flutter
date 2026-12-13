@@ -73,7 +73,7 @@ Firestore 的 Apple／Flutter SDK 在編譯期內嵌一份 TLS 根憑證清單�
 
 - **MV-1**：Xcode 開啟 `ios/Runner.xcworkspace`，Swift Package 解析成功且 `firebase-ios-sdk` 顯示 `12.19.3`。
 - **MV-2**：iOS 模擬器或實機啟動 App，收藏讀寫正常。
-- **MV-3**：`release.yml` 在 macOS runner 建置成功。
+- **MV-3**：以會建置 iOS 的 tag（`prod-v*`、`prod-ios-v*`、`dev-v*`、`dev-ios-v*`，皆可加 `rc/` 前綴）觸發 `release.yml`，macOS runner 上的 `Build iOS Archive` 步驟成功。只建 Android 的 tag（`prod-android-v*`、`dev-android-v*`）會跳過 iOS Archive，不算通過。
 
 ---
 
@@ -116,7 +116,7 @@ Firestore 的 Apple／Flutter SDK 在編譯期內嵌一份 TLS 根憑證清單�
 
 | 風險 | 對策 |
 | :--- | :--- |
-| 調高 Flutter 下限違反「絕不破壞用戶空間」 | `pubspec.lock` 已要求 `>=3.47.0`，低於此版本本來就無法建置；本案只排除 `3.47.0–3.47.7`，正是官方指引列為有 TLS 問題的版本。終端使用者行為不變 |
+| 調高 Flutter 下限違反「絕不破壞用戶空間」 | `pubspec.lock` 已要求 `>=3.47.0`，低於此版本本來就無法建置；下限提高到 `3.47.8` 是因為官方指引要求 Android／Windows／Linux 上的 Flutter App 使用此版本以上。受影響的根憑證清單位於原生 SDK 的 gRPC bundle（iOS／macOS 為 `firebase-ios-sdk`），不在 Flutter 本身。終端使用者行為不變 |
 | 只升 `cloud_firestore` 造成 SPM 版本衝突 | AC-2 要求全部 FlutterFire 插件釘同一個 iOS SDK 版本 |
 | 本機為 Linux，無法實際跑 Xcode 解析 | `Package.resolved` 依 `firebase-ios-sdk` tag 的 `Package.swift` 核對；實機解析列入 MV-1 |
 | 調高 Dart `sdk:` 下限會變更 language version，引入新 lint | 交 STAGE 0b 決定是否只調 `environment.flutter`（Flutter 3.47.8 已隱含 Dart 3.13.7） |
