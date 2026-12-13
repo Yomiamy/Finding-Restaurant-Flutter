@@ -30,7 +30,7 @@
 
 ### 1.2 為什麼是問題
 
-Firestore 的 Apple／Flutter SDK 在編譯期內嵌一份 TLS 根憑證清單，其中包含已遭撤銷信任的 eMudhra 中繼 CA。只換伺服器端無法修正：**必須升級 SDK、重新建置並重新上架**，使用者更新 App 後才算修補完成。現行上架版本仍在受影響範圍內。
+原生 Firestore SDK 的 gRPC bundle（iOS／macOS 為 `firebase-ios-sdk`）在編譯期內嵌一份 TLS 根憑證清單（不在 Flutter 本身），其中包含已遭撤銷信任的 eMudhra 中繼 CA。只換伺服器端無法修正：**必須升級 SDK、重新建置並重新上架**，使用者更新 App 後才算修補完成。現行上架版本仍在受影響範圍內。
 
 ### 1.3 【核心判斷】
 
