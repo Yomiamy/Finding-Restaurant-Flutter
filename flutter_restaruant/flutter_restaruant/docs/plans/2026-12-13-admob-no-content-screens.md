@@ -883,7 +883,7 @@ void main() {
 **步驟 3：驗收**：§5.0，累計 N0+17。另外：
 
 ```bash
-grep -n "canPop" lib/flow/restaurant/view/restaurant_detail_page.dart     # 預期：無輸出（不設 canPop: false）
+grep -n "canPop: false" lib/flow/restaurant/view/restaurant_detail_page.dart     # 預期：無輸出（doc 註解提到 canPop，所以比對完整寫法）
 git diff -w HEAD -- lib/flow/restaurant/view/restaurant_detail_page.dart | grep -c '^[-+][^-+]'
                                                                           # 預期：≤ 45（dry-run 為 40）
 flutter test test/flow/restaurant/restaurant_detail_page_test.dart 2>&1 | tail -1   # 既有詳情頁測試不改、全綠
@@ -1418,7 +1418,7 @@ T0 ─┬─► T1 ─► T2 ──────────┐
 |---|---|---|---|
 | AC-1 | 載入中、錯誤頁不顯示插頁 | T1、T2 | `interstitial_ad_test`「載入完成時只保存」；詳情頁「進頁時只預載」「載入中離開」「按收藏、骨架屏還在時離開」「錯誤頁離開」 |
 | AC-2 | 離開有內容的詳情頁才顯示，蓋在上一頁 | T2 | 「AppBar 返回…廣告顯示一次」（以離開當下的 `Success` 判斷，見 §2.1） |
-| AC-3 | 三種返回立即離開，不攔截 | T2 | AppBar、Android 系統返回、iOS 滑動 3 個測試；T2／T6 grep 無 `canPop` |
+| AC-3 | 三種返回立即離開，不攔截 | T2 | AppBar、Android 系統返回、iOS 滑動 3 個測試；T2／T6 grep 無 `canPop: false` |
 | AC-4 | `needRefresh` 不變 | T2 | `popResults == [false]` |
 | AC-5 | 未就緒照常離開、不補顯示 | T1、T2 | 單元「尚未載入」「載入失敗」；頁面「廣告還沒載入好」 |
 | AC-6 | 每 3 次一次、無廣告平台不消耗 | T2 | 「頻率不變」「無廣告能力的平台」 |
