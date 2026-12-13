@@ -12,7 +12,8 @@ class _FakeMainBloc extends Bloc<MainEvent, MainState> implements MainBloc {
   _FakeMainBloc([super.initialState = const MainInitial()]);
 }
 
-class _ResetTestMainBloc extends Bloc<MainEvent, MainState> implements MainBloc {
+class _ResetTestMainBloc extends Bloc<MainEvent, MainState>
+    implements MainBloc {
   _ResetTestMainBloc() : super(const MainInitial()) {
     on<MainEvent>((_, __) {});
   }
@@ -113,9 +114,7 @@ void main() {
     (WidgetTester tester) async {
       final bloc = _FakeMainBloc(
         const Success(
-          summaryInfos: [
-            RestaurantEntity(id: '1', name: 'Old Restaurant'),
-          ],
+          summaryInfos: [RestaurantEntity(id: '1', name: 'Old Restaurant')],
         ),
       );
 
@@ -202,6 +201,47 @@ void main() {
     },
   );
 
+  testWidgets('載入更多失敗後父層重繪，列表仍保留，與傳入的 contentTracker 判斷一致', (
+    WidgetTester tester,
+  ) async {
+    const restaurants = [
+      RestaurantEntity(id: '1', name: 'Existing Restaurant'),
+    ];
+    final bloc = _FakeMainBloc(const Success(summaryInfos: restaurants));
+    final tracker = MainContentTracker();
+
+    Widget buildApp() => MaterialApp(
+      localizationsDelegates: const [S.delegate],
+      supportedLocales: S.delegate.supportedLocales,
+      home: BlocProvider<MainBloc>.value(
+        value: bloc,
+        child: Scaffold(
+          body: MainPageContentWidget(
+            filterConfigs: FilterConfigs(),
+            isListMode: true,
+            contentTracker: tracker,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(buildApp());
+    bloc.emit(const LoadMoreInProgress(summaryInfos: restaurants));
+    await tester.pump();
+    bloc.emit(const Failure());
+    await tester.pump();
+
+    // 父層重繪（例如切換搜尋列）會讓 builder 以同一個 Failure 再跑一次。
+    await tester.pumpWidget(buildApp());
+
+    expect(find.text('Existing Restaurant'), findsOneWidget);
+    expect(find.byType(EmptyDataWidget), findsNothing);
+    expect(tracker.hasContent(bloc.state), isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await bloc.close();
+  });
+
   testWidgets(
     'MainPageContentWidget forwards all filter configs on ResetSuccess',
     (WidgetTester tester) async {
@@ -237,14 +277,14 @@ void main() {
 
       expect(
         bloc.dispatched.whereType<FetchSearchInfo>().any(
-              (e) =>
-                  e.price == '2' &&
-                  e.openAt == 12345 &&
-                  e.sortBy == 'best_match' &&
-                  e.categories == 'japanese' &&
-                  e.radius == 3000 &&
-                  e.openNow == true,
-            ),
+          (e) =>
+              e.price == '2' &&
+              e.openAt == 12345 &&
+              e.sortBy == 'best_match' &&
+              e.categories == 'japanese' &&
+              e.radius == 3000 &&
+              e.openNow == true,
+        ),
         isTrue,
       );
 
