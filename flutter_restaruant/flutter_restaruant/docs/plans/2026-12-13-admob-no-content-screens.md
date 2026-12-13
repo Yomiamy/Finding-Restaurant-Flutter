@@ -64,7 +64,7 @@
 
 #### 廣告位的元件形式
 
-- 依 `flutter-styles.md` 的「抽 Widget 類別、不寫 `_buildX()` helper」，新增 `MainBannerSlot`（`StatelessWidget`），放在 `lib/flow/main/view/main_banner_slot.dart`。
+- 依 `flutter-styles.md` 的「抽 Widget 類別、不寫 `_buildX()` helper」，新增 `MainBannerSlot`（`StatelessWidget`；PR 審查後改為 `StatefulWidget`，見 §11），放在 `lib/flow/main/view/main_banner_slot.dart`。
 - 沒有內容時回傳 `SizedBox(height: ThemeSize.space50)`（帶 `placeholderKey` 供測試），**不建立** `BannerAD`，而不是用 `Offstage` 把已載入的廣告藏起來。內容再出現時 `BannerAD` 重新建立、重新載入一則廣告。
 - 平台沒有廣告能力時 `MainPage` 照舊傳 `null`，不建立 `MainBannerSlot`（AC-11）。
 
@@ -1442,7 +1442,7 @@ T0 ─┬─► T1 ─► T2 ──────────┐
 | R-3 | 主頁內容反覆出現／消失（例如下拉重新整理）時，`BannerAD` 每次重新建立、重新請求廣告 | 廣告請求數增加 | 符合政策優先；請求數不影響使用者體驗 |
 | R-4 | `AppThemeData.materialLight` 依第一次讀取時的平台建立 | 只影響測試：同檔較早的 android 測試讓 iOS 測試拿不到滑動手勢 | T2 的測試 host 不設 `theme`（§2.6 陷阱 1）；正式 App 只在單一平台執行，不受影響 |
 | R-5 | 「保留 50dp 空白」與「收起」的取捨 | 沒有內容時底部有一塊空白 | 使用者已決定 (b)（OQ-1） |
-| R-6 | `MainContentTracker` 以 `identical` 判斷「同一個狀態」，而 `MainBloc` 發的 `const Failure()` 是共用物件 | 極少見：上一次套用的是載入更多失敗的 `Failure`，之後一次重新搜尋若 `InProgress` 與 `Failure` 落在同一幀被合併，tracker 會當成沒變，保留舊列表與橫幅、不顯示錯誤頁（舊程式會顯示錯誤頁）。不違反政策，AC-10 仍一致 | 接受並記錄；若要根除，可改在 `BlocConsumer.listener` 更新 tracker（每次狀態轉換只呼叫一次），另立 issue |
+| R-6 | `MainContentTracker` 以 `identical` 判斷「同一個狀態」，而 `MainBloc` 發的 `const Failure()` 是共用物件 | 極少見：上一次套用的是載入更多失敗的 `Failure`，之後一次重新搜尋若 `InProgress` 與 `Failure` 落在同一幀被合併，tracker 會當成沒變，保留舊列表與橫幅、不顯示錯誤頁（舊程式會顯示錯誤頁）。不違反政策，AC-10 仍一致 | ~~接受並記錄~~ → 已在 PR #209 審查後修正：改在 listener 更新 tracker，見 §11 T7 |
 
 ### 8.1 待決事項 R-1：從收藏頁返回時，廣告底下是骨架畫面
 
@@ -1467,6 +1467,50 @@ Subagent-driven、序列：依 T0 → T6，每個任務「目錄檢查 → 寫�
 
 1. 規格 AC-1～AC-14 全部通過，T6 指令全部符合預期。
 2. feature branch 上 T1～T5 各一個 commit，每個 commit 的檔案清單等於該任務的「寫入檔案」，且各自通過 analyze 與 test。
-3. `flutter test` 通過數 = N0 + 29。
+3. `flutter test` 通過數 = N0 + 29（§11 修訂後為 N0 + 36）。
 4. §3 的「不動」清單沒有變動。
 5. 新版本上架後，使用者到 AdMob 政策中心申請重新審查（規格 §4.2，不在本計畫範圍）。
+
+---
+
+## 11. PR #209 審查後修訂（STAGE 5，2026-12-13）
+
+> 使用者在 2026-12-13 看過自動審查（Sourcery、CodeRabbit）的整理後，選擇「照這個修」。本節的設計取代 §2.4 中「tracker 在 build 時更新」的部分；其餘設計不變。
+
+### 11.1 審查意見與處理
+
+| 來源 | 位置 | 意見 | 處理 |
+|---|---|---|---|
+| Sourcery 🔴 | `interstitial_ad.dart` | 拿掉 `const` 建構子與 `load()` 會影響其他呼叫點 | 不改：`main` 上唯一呼叫點已在 T2 改掉；與 PR #203 的文字衝突由 R-2 處理 |
+| Sourcery 🟡 | `interstitial_ad.dart` | `_loader` 與 `show()` 的 future 錯誤沒接住，顯示失敗不會釋放 | T8 |
+| Sourcery 🟡 | `main_content_tracker.dart:40-44` | 載入更多中與失敗落在同一幀時，builder 只看到 `Failure`，把列表清空 | T7 |
+| Sourcery 🟡、CodeRabbit Minor | `main_content_tracker.dart:25` | 重新搜尋的 `InProgress` 與 `const Failure()` 落在同一幀時被 `identical` 略過，顯示舊列表（R-6） | T7 |
+| Sourcery ⚪ | `main_page_content_widget.dart`、`main_banner_slot.dart` | builder 改動 tracker，違反 `flutter-styles` 的 build 純函式原則 | T7 |
+| Sourcery ⚪ | `restaurant_detail_page.dart` | `PopScope` 讓縮排變深 | 不改：純排版，超出範圍 |
+
+### 11.2 T7：tracker 改在每次狀態轉換時更新
+
+- **根因**：`BlocBuilder` 會合併同一幀內的多個狀態，builder 不一定看到每個中間狀態；tracker 卻依賴 builder 傳入的狀態序列。`BlocConsumer`／`BlocListener` 的 listener 由訂閱路徑對每次發出的狀態呼叫（flutter_bloc 9.1.1 `BlocConsumer` 在 `buildWhen` 中呼叫 listener），不受合併影響。
+- **設計**：
+  - `MainContentTracker.update` 保留 `identical` 檢查，作為「同一狀態連續傳入不重複套用」的保護（兩個共用者都會呼叫）。
+  - `hasContent(state)` 改為只讀取，不再呼叫 `update`。
+  - `MainPageContentWidget`：`initState` 以 `bloc.state` 初始化 tracker；`BlocConsumer.listener` 第一行呼叫 `update`；builder 只讀。
+  - `MainBannerSlot` 改為 `StatefulWidget`：`initState` 以 `bloc.state` 初始化；`BlocBuilder` 換成 `BlocConsumer`，listener 呼叫 `update`；builder 只讀。單獨使用時（測試）也正確。
+- **測試**（+5）：
+  - `main_content_tracker_test`：既有 6 個改為先 `update` 再 `hasContent`；新增「重新搜尋的 InProgress 與同一個 Failure 都套用時顯示錯誤頁」「hasContent 只讀取」。
+  - `main_page_content_widget_test`：新增「同一幀內連續收到多個狀態」群組 2 個測試（載入更多失敗仍保留列表、重新搜尋失敗顯示錯誤頁）。
+  - `main_banner_slot_test`：新增「重新搜尋的載入中與失敗在同一幀發生，收回橫幅」。
+- 寫入檔案：`main_content_tracker.dart`、`main_page_content_widget.dart`、`main_banner_slot.dart` 與上述 3 個測試檔。
+
+### 11.3 T8：插頁載入與顯示的錯誤處理
+
+- `preload` 改為 `unawaited(_load(adUnitId))`；`_load` 以 `on Exception catch` 包住 `_loader`（不捕捉 `Error`，依 flutter-styles §6.1），錯誤以 `logger.w` 記錄。
+- `showIfReady` 改為 `unawaited(_show(ad))`；`_show` 以 `on Exception catch` 包住 `ad.show()`，拋出錯誤時記錄並釋放廣告（`show()` 正常回傳但顯示失敗時，仍由 `adListener.onAdFailedToShowFullScreenContent` 釋放）。
+- 測試（+2）：`interstitial_ad_test` 新增「載入時拋出錯誤不外洩」「顯示時拋出錯誤不外洩，並釋放廣告」。
+- 寫入檔案：`interstitial_ad.dart`、`interstitial_ad_test.dart`。
+
+### 11.4 驗收
+
+- `flutter analyze` 無問題；`flutter test` 全綠，通過數 = N0 + 36（801）。
+- 每個任務一個 commit；回覆 7 則審查意見，修正項附 commit 短碼。
+
