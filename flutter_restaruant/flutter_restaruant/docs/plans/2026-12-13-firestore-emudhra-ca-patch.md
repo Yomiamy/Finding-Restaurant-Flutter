@@ -31,7 +31,7 @@
 
 | 方向 | 優點 | 缺點 | 結論 |
 |---|---|---|---|
-| **A：只調 `environment.flutter` 到 `>=3.47.8`** | Flutter 3.47.8 本身內含 Dart 3.13.7，官方指引要求的 Dart 3.13.7 已由 Flutter 下限保證；不改 language version，`flutter analyze` 維持零問題（PR #204 的 `5f2bd2e` 已實證：analyze 0 issue、765 tests 全綠） | `environment.sdk` 數字看起來比實際需求低 | **採用** |
+| **A：只調 `environment.flutter` 到 `>=3.47.8`** | 官方指引要求 Android／Windows／Linux 上的 Flutter App 使用 Flutter 3.47.8 以上（內含 Dart 3.13.7），調高 Flutter 下限即同時滿足 Dart 版本要求；不改 language version，`flutter analyze` 維持零問題（PR #204 的 `5f2bd2e` 已實證：analyze 0 issue、765 tests 全綠） | `environment.sdk` 數字看起來比實際需求低 | **採用** |
 | **B：`environment.sdk` 也調到 `>=3.13.7`** | 數字與官方指引字面一致 | 會把 package language version 升到 3.13；前次 session 觀測 `flutter analyze` 出現 56 個 issue（重現：`environment.sdk` 改 `'>=3.13.7 <4.0.0'` 後 `flutter pub get && flutter analyze`），等於夾帶一批與安全修補無關的 lint 修正，違反 YAGNI | 不採用 |
 
 README 的 Dart 版本是「要安裝的工具版本」，不是 language version：`pubspec.lock` 已要求 Dart `>=3.13.0`，Flutter 3.47.8 內含 Dart 3.13.7，因此 README 的 Dart 數字改為 `3.13.7`（符合規格 AC-4），`environment.sdk` 仍維持不動。
