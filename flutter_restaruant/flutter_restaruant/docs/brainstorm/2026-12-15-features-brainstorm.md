@@ -98,7 +98,7 @@
 | :--- | :--- | :--- |
 | 🚨 **修復 AdMob 廣告刊登合規性 (防欺騙性點擊/防版面突跳)** | ✅ **已於 2026-09-04 完成 (Issue #107)**：移至底部常駐、預留 50dp 佔位消除 CLS、加上頂部分隔邊框 | **帳號與營收阻擋**：已徹底消除意外點擊與欺騙導入風險 |
 | ✅ **自動化 CI/CD 發布流水線 (GitHub Actions)** | ✅ **已於 2026-09-08 完成 (Issue #113 / PR #114)**：基於 GitHub Actions 原生建構自動化發布工作流，支援 prod 雙平台/單平台 (Google Play / TestFlight) 與 dev (Firebase App Distribution) 自動化打包與分發 | **基礎設施地基完成**：徹底淘汰人工打包，多平台通道自動化分發 |
-| ✅ **Flutter SDK 版本遷移 (≥ 3.44.1)** | ✅ **已於 2026-08-26 完成** | 已更新 pubspec.yaml 及 CI 工作流程至 3.44.1 |
+| ✅ **Flutter SDK 版本遷移 (≥ 3.44.1)** | ✅ **已於 2026-08-26 完成**；2026-12-13 下限再提升至 `>=3.47.8`（Issue #206 / PR #208） | 已更新 pubspec.yaml 及 CI 工作流程至 3.44.1；後因 Firestore Apple SDK 須移除已撤銷信任的 eMudhra 中繼 CA，FlutterFire 插件升至修補版、iOS／macOS 釘 `firebase-ios-sdk 12.19.3`，pubspec.yaml 與 CI 隨官方要求改為 3.47.8 |
 | ✅ **iOS Swift Package Manager (SPM) 遷移** | ✅ **已於 2026-08-24 完成 (混合模式)** | 暫時保留 CocoaPods 回退相容，消除建置阻礙 |
 | ✅ **Android Built-in Kotlin 遷移** | ✅ **已於 2026-09-13 完成 (Issue #117 / PR #118)**：移除 `app/build.gradle` 顯式 `id "kotlin-android"`，由 Flutter Gradle Plugin 內部自動管理套用 | **官方棄用警告消除**：建置 0 警告，消除未來工具鏈衝突隱患 |
 | **硬編碼 API Key** | 🟡 **2026-09-28 (PR #135) 已移出程式碼**：`constants.dart` 的兩個明碼刪除，改由 Remote Config `yelp_api_auth_token`／`static_map_api_key` 下發（必填、預設空字串） | 金鑰已入 git 歷史，仍須**撤銷並輪替**；Remote Config 值仍會下發到 client，長期仍須 Server-side Broker |
@@ -151,8 +151,8 @@ lib/
 * **狀態管理 (State Management)**: `flutter_bloc: ^9.1.1` + `bloc: ^9.2.1`，配合 `rxdart: ^0.28.0` 與 `event_bus: ^2.0.0`。
 * **依賴注入 (DI)**: `get_it: ^8.0.0`（2026-07-27 導入，未採用 `injectable` 程式碼生成，改為手寫註冊）。
 * **網路與 API**: `dio: ^5.6.0` + `retrofit: ^4.2.0`。
-* **資料庫與持久化**: `sqflite: ^2.3.0` (SQLite 本地快取)、`cloud_firestore: ^6.7.1` (遠端資料)、`shared_preferences: ^2.2.0`。
-* **身分驗證與雲端**: `firebase_auth: ^6.5.6` (支援 Google, Apple, Facebook, Email、生物辨識 Auto-login 及**訪客模式 Guest Mode**)。
+* **資料庫與持久化**: `sqflite: ^2.3.0` (SQLite 本地快取)、`cloud_firestore: ^6.10.2` (遠端資料)、`shared_preferences: ^2.2.0`。
+* **身分驗證與雲端**: `firebase_auth: ^6.7.1` (支援 Google, Apple, Facebook, Email、生物辨識 Auto-login 及**訪客模式 Guest Mode**)。
 * **地圖與廣告**: `google_maps_flutter: ^2.4.0` 與 `google_mobile_ads: ^9.0.0`。
 
 ---
