@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../features/component/component_barrel.dart';
-import '../../../domain/entities/entities_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../../../models/model_barrel.dart';
 import '../bloc/bloc_barrel.dart';
+import 'main_content_tracker.dart';
 import 'map_widget.dart';
 import 'restaurant_info_list_widget.dart';
 
@@ -18,18 +18,31 @@ class MainPageContentWidget extends StatefulWidget {
     super.key,
     required this.filterConfigs,
     required this.isListMode,
+    this.contentTracker,
   });
 
   final FilterConfigs filterConfigs;
   final bool isListMode;
+
+  /// 與底部廣告位共用的內容追蹤；未提供時元件自己建立一個。
+  ///
+  /// 只在 [State.initState] 時讀取，之後換成別的實例不會生效，
+  /// 父層要整個生命週期都傳同一個（例如放在 State 欄位）。
+  final MainContentTracker? contentTracker;
 
   @override
   State<MainPageContentWidget> createState() => _MainPageContentWidgetState();
 }
 
 class _MainPageContentWidgetState extends State<MainPageContentWidget> {
-  List<RestaurantEntity> _summaryInfos = const [];
-  bool _wasLoadingMore = false;
+  late final MainContentTracker _tracker =
+      widget.contentTracker ?? MainContentTracker();
+
+  @override
+  void initState() {
+    super.initState();
+    _tracker.update(BlocProvider.of<MainBloc>(context).state);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +50,8 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
 
     return BlocConsumer<MainBloc, MainState>(
       listener: (context, state) {
+        _tracker.update(state);
+
         if (state is ResetSuccess) {
           mainBloc.add(
             FetchSearchInfo(
@@ -51,27 +66,9 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
         }
       },
       builder: (context, state) {
-        if (state is Success) {
-          _summaryInfos = state.summaryInfos;
-          _wasLoadingMore = false;
-        } else if (state is LoadMoreSuccess) {
-          _summaryInfos = state.summaryInfos;
-          _wasLoadingMore = false;
-        } else if (state is LoadMoreInProgress) {
-          _summaryInfos = state.summaryInfos;
-          _wasLoadingMore = true;
-        } else if (state is InProgress) {
-          _wasLoadingMore = false;
-        } else if (state is Failure) {
-          if (!_wasLoadingMore) {
-            _summaryInfos = const [];
-          }
-          _wasLoadingMore = false;
-        }
+        final summaryInfos = _tracker.summaryInfos;
 
-        if (state is InProgress ||
-            state is MainInitial ||
-            state is ResetSuccess) {
+        if (MainContentTracker.isLoading(state)) {
           return widget.isListMode
               ? ListView.builder(
                   itemCount: 10,
@@ -80,7 +77,7 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
               : const Center(child: LoadingWidget());
         }
 
-        if (state is Failure && _summaryInfos.isEmpty) {
+        if (state is Failure && summaryInfos.isEmpty) {
           return EmptyDataWidget(
             icon: Icons.error_outline,
             title: S.of(context).error,
@@ -88,18 +85,18 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
           );
         }
 
-        if (_summaryInfos.isEmpty) {
+        if (summaryInfos.isEmpty) {
           return EmptyDataWidget.withDefaults();
         }
 
         // display restaurant list
         return widget.isListMode
             ? RestaurantInfoListWidget(
-                _summaryInfos,
+                summaryInfos,
                 widget.filterConfigs,
                 isLoadingMore: state is LoadMoreInProgress,
               )
-            : MapWidget(_summaryInfos);
+            : MapWidget(summaryInfos);
       },
     );
   }
