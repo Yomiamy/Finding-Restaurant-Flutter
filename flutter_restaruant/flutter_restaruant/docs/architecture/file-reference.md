@@ -134,9 +134,11 @@
 | [`lib/flow/main/bloc/main_bloc.dart`](../../lib/flow/main/bloc/main_bloc.dart) | `MainBloc` | 主畫面業務邏輯：搜尋、載入更多、關鍵字過濾、最愛切換、推播設定。 |
 | [`lib/flow/main/bloc/main_event.dart`](../../lib/flow/main/bloc/main_event.dart) | `MainEvent`<br>`FetchSearchInfo`<br>`FilterListByKeyword`<br>`ToggleFavor`<br>`Reset`<br>`NotificationSetup` | 主畫面事件定義（`Equatable`）。 |
 | [`lib/flow/main/bloc/main_state.dart`](../../lib/flow/main/bloc/main_state.dart) | `MainState`<br>`MainInitial` / `InProgress` / `Success` / `Failure` / `LoadMoreSuccess` / `ResetSuccess` / `ToggleFavorSuccess` | 主畫面狀態。以**具名子類別**表達互斥狀態，而非布林旗標組合。 |
-| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部常駐 `BannerAD`。 |
+| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部 `MainBannerSlot`；持有兩者共用的 `MainContentTracker`。 |
 | [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）。 |
-| [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）。 |
+| [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
+| [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致。 |
+| [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）。 |
 | [`lib/flow/main/view/map_widget.dart`](../../lib/flow/main/view/map_widget.dart) | `MapWidget` | Google Maps 地圖與 Marker 呈現，右上角自訂定位按鈕與底部橫向餐廳卡片預覽。 |
 | [`lib/flow/main/view/restaurant_info_list_widget.dart`](../../lib/flow/main/view/restaurant_info_list_widget.dart) | `RestaurantInfoListWidget` | 餐廳列表（已移除內嵌廣告，含載入更多指示器）。 |
 | [`lib/flow/main/view/filter_tags_widget.dart`](../../lib/flow/main/view/filter_tags_widget.dart) | `FilterTagsWidget` | 已套用篩選條件的標籤列。 |
@@ -158,7 +160,7 @@
 | [`lib/flow/food_maps/view/add_to_food_map_sheet.dart`](../../lib/flow/food_maps/view/add_to_food_map_sheet.dart) | `AddToFoodMapSheet` | 從 `RestaurantDetailPage` AppBar 開啟之「加入共編美食地圖」BottomSheet。 |
 | [`lib/flow/food_maps/view/import_favorites_sheet.dart`](../../lib/flow/food_maps/view/import_favorites_sheet.dart) | `ImportFavoritesSheet` | 自個人最愛清單勾選並批次匯入餐廳至共編美食地圖之 BottomSheet。 |
 | [`lib/flow/restaurant/bloc/restaurant_detail_bloc.dart`](../../lib/flow/restaurant/bloc/restaurant_detail_bloc.dart) | `RestaurantDetailBloc` | 餐廳詳情頁業務邏輯。載入失敗以 `AppErrorCode.from` 分類後發出 `Failure(code)`；收藏失敗發出 `ToggleFavorFailure` 後還原為切換前的 `Success`。 |
-| [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。載入失敗以 `EmptyDataWidget` 顯示錯誤原因與重試；收藏失敗以 snackbar 提示並保留詳情。 |
+| [`lib/flow/restaurant/view/restaurant_detail_page.dart`](../../lib/flow/restaurant/view/restaurant_detail_page.dart) | `RestaurantDetailPage` | 餐廳詳情頁。載入失敗以 `EmptyDataWidget` 顯示錯誤原因與重試；收藏失敗以 snackbar 提示並保留詳情。只在離開已載入內容的詳情時顯示插頁廣告（`PopScope` 不攔截返回）。 |
 | [`lib/flow/favor/bloc/favor_bloc.dart`](../../lib/flow/favor/bloc/favor_bloc.dart) | `FavorBloc` | 最愛清單業務邏輯。 |
 | [`lib/flow/favor/view/favor_page.dart`](../../lib/flow/favor/view/favor_page.dart) | `FavorPage` | 最愛清單頁（支援單筆刪除與 2～4 間多選進入 AI 美食巡禮規劃模式）。 |
 | [`lib/flow/favor/view/favor_crawl_bottom_bar.dart`](../../lib/flow/favor/view/favor_crawl_bottom_bar.dart) | `FavorCrawlBottomBar` | 最愛清單多選美食巡禮模式之底部摘要與「生成巡禮行程」操作列。 |
@@ -212,7 +214,7 @@
 | [`lib/features/component/cell/restaurant_detail/restaurant_business_hour_cell.dart`](../../lib/features/component/cell/restaurant_detail/restaurant_business_hour_cell.dart) | `RestaurantBusinessHourCell` | 詳情頁營業時間。 |
 | [`lib/features/component/cell/restaurant_detail/restaurant_comment_cell.dart`](../../lib/features/component/cell/restaurant_detail/restaurant_comment_cell.dart) | `RestaurantCommentCell` | 詳情頁評論卡片。 |
 | [`lib/features/component/ad/banner_ad.dart`](../../lib/features/component/ad/banner_ad.dart) | `BannerAD` | AdMob 底部常駐標準 320x50 橫幅廣告元件，鎖定 50dp 高度佔位消滅版面突跳 (CLS) 並具備頂部邊界線。 |
-| [`lib/features/component/ad/interstitial_ad.dart`](../../lib/features/component/ad/interstitial_ad.dart) | `InterstitialAd` | 插頁廣告載入與展示。 |
+| [`lib/features/component/ad/interstitial_ad.dart`](../../lib/features/component/ad/interstitial_ad.dart) | `IntersitialAD` | 插頁廣告：進頁 `preload()` 預載，由頁面在離開時 `showIfReady()` 就緒才顯示，`dispose()` 釋放未顯示的廣告。 |
 | [`lib/features/component/ad/app_open_ad.dart`](../../lib/features/component/ad/app_open_ad.dart) | `AppOpenAd` | 開屏廣告。 |
 | [`lib/features/component/ad/app_lifecycle_reactor.dart`](../../lib/features/component/ad/app_lifecycle_reactor.dart) | `AppLifecycleReactor` | 監聽 App 前景/背景切換以觸發開屏廣告。 |
 
