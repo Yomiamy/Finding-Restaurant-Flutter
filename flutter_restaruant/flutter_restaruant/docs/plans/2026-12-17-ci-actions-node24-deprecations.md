@@ -4,7 +4,7 @@
 
 - **建立日期**：2026-12-17
 - **對應規格**：[`docs/features/2026-12-17-ci-actions-node24-deprecations.md`](../features/2026-12-17-ci-actions-node24-deprecations.md)
-- **狀態**：草稿（STAGE 0b，待 `plan-verifier` 初審）
+- **狀態**：已確認（STAGE 0b，plan-verifier 初審 READY，2026-12-17 使用者確認）
 
 **Goal：** `release.yml`、`android-tag-build.yml`、`pr-check.yml` 只使用 `runs.using: node24` 的 action，並將 `r0adkll/upload-google-play` 的 `track` 改為 `tracks`，讓 release 與 PR check 的 Annotations 不再出現棄用警告。
 
