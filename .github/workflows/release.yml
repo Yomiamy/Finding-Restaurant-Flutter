@@ -210,7 +210,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_JSON }}
           packageName: com.yomi.flutter_restaruant
           releaseFiles: flutter_restaruant/flutter_restaruant/build/app/outputs/bundle/release/*.aab
-          track: internal
+          tracks: internal
           status: completed
 
       - name: Upload to Firebase App Distribution (dev-android)
