@@ -379,6 +379,18 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
             'Independent ReviewSummaryCard state machine with skeleton & retry',
           ],
         },
+        {
+          tag: 'Itinerary Planning',
+          title: 'AI Food Crawl from Favorites',
+          symbol: 'FoodCrawlItineraryEntity',
+          description:
+            'Pick 2–4 saved favorites, a date, a start time, and Walk / Transit / Drive; Gemini returns a schema-constrained, timed itinerary that checks each venue\'s opening hours, suggests a dish per stop, and adds trip tips.',
+          bullets: [
+            'Stops filtered to the selected restaurant IDs — no invented venues',
+            'Opening hours fetched per venue before planning, with explicit closure warnings',
+            'One-tap Open Route in Google Maps and Add to Calendar',
+          ],
+        },
       ],
     },
     stratum3: {
@@ -456,7 +468,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: 'Recent Codebase Evolution (Honest Uncaptured Features)',
       evolutionBadge: 'Verified in main · Screenshots Pending',
       evolutionBody:
-        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
+        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). v2.5.0 adds collaborative Food Maps: create themed maps, invite friends with an 8-character invite code, recommend restaurants with notes, import from Favorites, and switch between list and map views. Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
     },
     closing: {
       eyebrow: 'Build From Source · Open Architecture',
@@ -685,6 +697,18 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
             '獨立 ReviewSummaryCard 狀態機支援骨架屏與失敗重試',
           ],
         },
+        {
+          tag: '行程規劃',
+          title: '從最愛一鍵生成 AI 美食巡禮',
+          symbol: 'FoodCrawlItineraryEntity',
+          description:
+            '從我的最愛挑選 2～4 間餐廳，設定出發日期、開始時間與步行／大眾運輸／車行，Gemini 依結構化 Schema 產出逐站時間軸行程，比對各店營業時間、附上每站推薦品項與行程小提醒。',
+          bullets: [
+            '站點僅保留使用者所選的店家 ID，杜絕編造店家',
+            '規劃前逐店補拉營業時間，公休或歇業會明確警示',
+            '一鍵在 Google Maps 開啟整條路線或匯入行事曆',
+          ],
+        },
       ],
     },
     stratum3: {
@@ -762,7 +786,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: '近期主幹演進（誠實揭露尚無截圖之新能力）',
       evolutionBadge: '已合入 main · 待補拍實機截圖',
       evolutionBody:
-        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
+        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。v2.5.0 新增共編美食地圖：建立主題地圖、以 8 碼邀請碼邀請好友共編、附私房推薦短評加入餐廳、從我的最愛匯入，並可切換列表與地圖檢視。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
     },
     closing: {
       eyebrow: '原始碼驅動 · 誠實開源分發',
