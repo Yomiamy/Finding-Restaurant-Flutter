@@ -151,7 +151,7 @@ export interface SiteLocaleData {
 export const SITE_META = {
   baseUrl: 'https://findrestaurant-c80ea.web.app',
   projectId: 'findrestaurant-c80ea',
-  appVersion: '2.4.0+40',
+  appVersion: '2.6.0+42',
   repoUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter',
   releasesUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/releases',
   readmeEnUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/blob/main/README.md',
@@ -182,7 +182,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: 'Skip to main content',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.4.0+40',
+      brandSub: 'v2.6.0+42',
       links: [
         { label: 'Experience', href: '#experience' },
         { label: 'Multimodal AI', href: '#ai' },
@@ -206,7 +206,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant product preview showcasing AI Assistant, Menu Vision, and Discovery screens',
     },
     hero: {
-      badge: 'Open Source · v2.4.0+40 · Flutter + Firebase AI',
+      badge: 'Open Source · v2.6.0+42 · Flutter + Firebase AI',
       title: 'Dining discovery shaped by ',
       titleAccent: 'multimodal AI & clean craft.',
       lead: 'An engineering-first Flutter application pairing real Yelp Fusion spatial search and Cloud Firestore favorites with Gemini-powered GenUI decision canvases, menu allergen vision, and graceful Mobile/macOS capability gating.',
@@ -379,6 +379,18 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
             'Independent ReviewSummaryCard state machine with skeleton & retry',
           ],
         },
+        {
+          tag: 'Itinerary Planning',
+          title: 'AI Food Crawl from Favorites',
+          symbol: 'FoodCrawlItineraryEntity',
+          description:
+            'Pick 2–4 saved favorites, a date, a start time, and Walk / Transit / Drive; Gemini returns a schema-constrained, timed itinerary that checks each venue\'s opening hours, suggests a dish per stop, and adds trip tips.',
+          bullets: [
+            'Stops filtered to the selected restaurant IDs — no invented venues',
+            'Opening hours fetched per venue before planning, with explicit closure warnings',
+            'One-tap Open Route in Google Maps and Add to Calendar',
+          ],
+        },
       ],
     },
     stratum3: {
@@ -456,7 +468,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: 'Recent Codebase Evolution (Honest Uncaptured Features)',
       evolutionBadge: 'Verified in main · Screenshots Pending',
       evolutionBody:
-        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
+        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). v2.5.0 adds collaborative Food Maps: create themed maps, invite friends with an 8-character invite code, recommend restaurants with notes, import from Favorites, and switch between list and map views. Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
     },
     closing: {
       eyebrow: 'Build From Source · Open Architecture',
@@ -468,7 +480,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant — Clean Architecture Flutter Showcase',
-      versionText: 'Baseline main @ 843aaecc · App v2.4.0+40',
+      versionText: 'Baseline main @ 88f3d8bb · App v2.6.0+42',
       licenseNote: 'Static showcase hosted on Firebase Hosting (Spark). Source code available on GitHub.',
       links: [
         { label: 'Repository', href: SITE_META.repoUrl },
@@ -488,7 +500,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: '跳至主要內容',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.4.0+40',
+      brandSub: 'v2.6.0+42',
       links: [
         { label: '核心體驗', href: '#experience' },
         { label: '多模態 AI', href: '#ai' },
@@ -512,7 +524,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant 產品預覽圖，展示 AI 智能覓食助理、Menu Vision 與首頁探索畫面',
     },
     hero: {
-      badge: '開源專案 · v2.4.0+40 · Flutter + Firebase AI',
+      badge: '開源專案 · v2.6.0+42 · Flutter + Firebase AI',
       title: '以多模態 AI 與簡潔架構，',
       titleAccent: '重新定義日常覓食決策。',
       lead: '將即時 Yelp Fusion 空間搜尋與 Cloud Firestore 收藏清單，結合 Gemini 驅動的 GenUI 決策畫布、菜單視覺過敏原拆解與跨平台能力閘門，打造橫跨行動裝置與 macOS 桌面的工程示範級 Flutter 應用。',
@@ -685,6 +697,18 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
             '獨立 ReviewSummaryCard 狀態機支援骨架屏與失敗重試',
           ],
         },
+        {
+          tag: '行程規劃',
+          title: '從最愛一鍵生成 AI 美食巡禮',
+          symbol: 'FoodCrawlItineraryEntity',
+          description:
+            '從我的最愛挑選 2～4 間餐廳，設定出發日期、開始時間與步行／大眾運輸／車行，Gemini 依結構化 Schema 產出逐站時間軸行程，比對各店營業時間、附上每站推薦品項與行程小提醒。',
+          bullets: [
+            '站點僅保留使用者所選的店家 ID，杜絕編造店家',
+            '規劃前逐店補拉營業時間，公休或歇業會明確警示',
+            '一鍵在 Google Maps 開啟整條路線或匯入行事曆',
+          ],
+        },
       ],
     },
     stratum3: {
@@ -762,7 +786,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: '近期主幹演進（誠實揭露尚無截圖之新能力）',
       evolutionBadge: '已合入 main · 待補拍實機截圖',
       evolutionBody:
-        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
+        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。v2.5.0 新增共編美食地圖：建立主題地圖、以 8 碼邀請碼邀請好友共編、附私房推薦短評加入餐廳、從我的最愛匯入，並可切換列表與地圖檢視。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
     },
     closing: {
       eyebrow: '原始碼驅動 · 誠實開源分發',
@@ -774,7 +798,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant（尋找餐廳）— Clean Architecture Flutter 產品官網',
-      versionText: '基線 main @ 843aaecc · App v2.4.0+40',
+      versionText: '基線 main @ 88f3d8bb · App v2.6.0+42',
       licenseNote: '本靜態官網託管於 Firebase Hosting（Spark 方案），完整原始碼公開於 GitHub。',
       links: [
         { label: 'GitHub 專案', href: SITE_META.repoUrl },
