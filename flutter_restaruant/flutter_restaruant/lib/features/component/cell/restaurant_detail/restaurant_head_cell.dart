@@ -9,8 +9,6 @@ import '../../../../flow/signinup/view/view_barrel.dart';
 import '../../../manager/manager_barrel.dart';
 
 class RestaurantHeadCell extends StatelessWidget {
-  static const int headImageH = 220;
-
   final String _imageUrl;
   final RestaurantEntity _summaryInfo;
   const RestaurantHeadCell({
@@ -36,17 +34,17 @@ class RestaurantHeadCell extends StatelessWidget {
               imageErrorBuilder: (context, error, trace) =>
                   Assets.images.empty.image(
                     width: width,
-                    height: RestaurantHeadCell.headImageH.toDouble(),
+                    height: ThemeSize.size220,
                     fit: BoxFit.cover,
                   ),
               image: _imageUrl,
-              imageCacheHeight: RestaurantHeadCell.headImageH,
+              imageCacheHeight: ThemeSize.size220.toInt(),
               imageCacheWidth: width.toInt(),
-              placeholderCacheHeight: RestaurantHeadCell.headImageH,
+              placeholderCacheHeight: ThemeSize.size220.toInt(),
               placeholderCacheWidth: width.toInt(),
               fit: BoxFit.cover,
               width: width,
-              height: RestaurantHeadCell.headImageH.toDouble(),
+              height: ThemeSize.size220,
             );
           },
         ),
