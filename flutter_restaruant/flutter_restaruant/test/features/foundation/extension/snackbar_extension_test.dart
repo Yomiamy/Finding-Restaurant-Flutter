@@ -2,12 +2,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_restaruant/features/foundation/extension/snackbar_extension.dart';
+import 'package:flutter_restaruant/features/foundation/extension/widget_extension.dart';
 import 'package:flutter_restaruant/main.dart' show appRootBuilder;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('SnackBarExtension', () {
+  group('BuildContextExtension.showAppSnackBar', () {
     testWidgets('在 MaterialApp 中成功顯示 SnackBar', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
