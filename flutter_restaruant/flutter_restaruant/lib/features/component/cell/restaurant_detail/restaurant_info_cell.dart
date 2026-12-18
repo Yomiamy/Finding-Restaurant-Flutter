@@ -10,7 +10,6 @@ import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import '../../../utils/utils_barrel.dart';
 import '../../../../generated/l10n.dart';
-import '../../adaptive_sheet.dart';
 import '../../rating_stars.dart';
 
 class RestaurantInfoCell extends StatelessWidget {
@@ -223,7 +222,7 @@ class RestaurantInfoCell extends StatelessWidget {
       context: context,
       builder: (dialogContext) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kAdaptiveDialogMaxWidth),
+          constraints: const BoxConstraints(maxWidth: ThemeSize.size640),
           child: buildNavigationActionSheet(dialogContext),
         ),
       ),

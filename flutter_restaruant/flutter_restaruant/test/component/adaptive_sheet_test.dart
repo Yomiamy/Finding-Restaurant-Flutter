@@ -101,9 +101,8 @@ void main() {
         );
         expect(
           tester.getSize(dialogMaterialFinder.first).width,
-          kAdaptiveDialogMaxWidth,
+          ThemeSize.size640,
         );
-        expect(kAdaptiveDialogMaxWidth, 640);
 
         // AC-11：傳入上緣圓角 shape 時，Dialog 仍採 M3 四角 28 圓角與 antiAlias 裁切
         final dialogMaterial = tester.widget<Material>(

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../foundation/extension/extension_barrel.dart';
-
-/// expanded 置中 Dialog 的寬度上限（與 M3 BottomSheet 預設上限一致）。
-const double kAdaptiveDialogMaxWidth = 640;
+import '../foundation/style/style_barrel.dart';
 
 /// 依「開啟當下」的視窗寬度呈現面板：expanded 為置中 [Dialog]，其餘維持 BottomSheet。
 ///
@@ -35,10 +33,8 @@ Future<T?> showAdaptiveSheet<T>(
       // antiAlias 把 sheet 內容自帶的上緣圓角容器一起裁成四角圓角。
       clipBehavior: Clip.antiAlias,
       // Dialog 給子樹鬆約束，只設 maxWidth 會縮到內容寬，所以固定寬度。
-      // expanded 最窄 840，扣掉 inset 80 仍有 760，不會被截。
-      constraints: const BoxConstraints.tightFor(
-        width: kAdaptiveDialogMaxWidth,
-      ),
+      // 寬度與 M3 BottomSheet 預設上限 640 一致；expanded 最窄 840，扣掉 inset 80 仍有 760，不會被截。
+      constraints: const BoxConstraints.tightFor(width: ThemeSize.size640),
       child: builder(dialogContext),
     ),
   );
