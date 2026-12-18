@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import 'drawer_widget.dart';
 
-/// Rail 的 minWidth 80 扣掉左右 padding 8 × 2。
-/// label 超過時折行，Rail 寬固定 80，不隨語系與字型變動。
-const double _kLabelMaxWidth = 64;
-
 /// expanded 主頁的常駐導覽列。
 ///
 /// 項目與 [DrawerWidget] 共用，全為動作、無選取態（AC-5）。
@@ -25,8 +21,9 @@ class MainNavRail extends StatelessWidget {
       for (final item in items)
         NavigationRailDestination(
           icon: Icon(item.icon, color: ThemeColor.colord84a20),
+          // Rail 的 minWidth 80 扣掉左右 padding 8 × 2；label 超過時折行，Rail 寬固定 80，不隨語系與字型變動。
           label: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _kLabelMaxWidth),
+            constraints: const BoxConstraints(maxWidth: ThemeSize.size64),
             child: Text(
               item.label,
               maxLines: 2,
