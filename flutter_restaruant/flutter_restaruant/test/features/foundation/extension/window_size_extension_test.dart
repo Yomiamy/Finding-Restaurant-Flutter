@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/window_size.dart';
 
 void main() {
-  group('WindowSizeExtension.isExpandedWidth', () {
+  group('BuildContextExtension.isExpandedWidth', () {
     Future<bool> readIsExpanded(WidgetTester tester, double width) async {
       setWindowSize(tester, Size(width, 800));
       late bool result;

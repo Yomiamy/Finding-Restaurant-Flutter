@@ -43,10 +43,3 @@ Future<T?> showAdaptiveSheet<T>(
     ),
   );
 }
-
-/// 判斷面板當下是否以 [Dialog] 呈現。
-extension AdaptiveSheetContext on BuildContext {
-  // shortcut: 依賴 showDialog 產生 DialogRoute；啟用 windowing 時需改用 InheritedWidget 標記
-  /// 所在 modal 是否以 Dialog 呈現（由 [showAdaptiveSheet] 開啟時決定，之後不變）。
-  bool get isInDialog => ModalRoute.of(this) is DialogRoute;
-}

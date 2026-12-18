@@ -2,7 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+/// M3 expanded 寬度斷點（logical px）。
+///
+/// 全專案響應式版面分流的唯一門檻；只看視窗寬度，不分平台、不設高度門檻。
+/// 緊急回滾時改為 `double.infinity` 即可讓所有 expanded 分支退回現狀。
+const double kExpandedWidthBreakpoint = 840;
+
 extension BuildContextExtension on BuildContext {
+  /// 視窗寬度是否達到 expanded 門檻（≥ 840 logical px）。
+  ///
+  /// 透過 `MediaQuery.sizeOf` 只訂閱尺寸變化，不分平台。
+  bool get isExpandedWidth =>
+      MediaQuery.sizeOf(this).width >= kExpandedWidthBreakpoint;
+
+  // shortcut: 依賴 showDialog 產生 DialogRoute；啟用 windowing 時需改用 InheritedWidget 標記
+  /// 所在 modal 是否以 Dialog 呈現（由 `showAdaptiveSheet` 開啟時決定，之後不變）。
+  bool get isInDialog => ModalRoute.of(this) is DialogRoute;
+
   /// 在本幀 build 結束後執行 [action]，且僅在 widget 仍掛載時執行。
   ///
   /// 包裝 `WidgetsBinding.instance.addPostFrameCallback` 與 `mounted` 檢查，

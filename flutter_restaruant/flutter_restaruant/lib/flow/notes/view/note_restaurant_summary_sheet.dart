@@ -7,6 +7,7 @@ import 'package:sprintf/sprintf.dart';
 import '../../../app/constants/constants_barrel.dart';
 import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/component/rating_stars.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
