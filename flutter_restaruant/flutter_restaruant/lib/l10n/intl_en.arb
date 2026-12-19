@@ -252,5 +252,6 @@
   "app_error_unauthorized": "Unable to access the service (authorization failed).",
   "app_error_not_found": "This restaurant could not be found.",
   "app_error_server": "The server is temporarily unavailable. Please try again later.",
-  "favorite_store_toggle_failed": "Failed to update favorites. Please try again later."
+  "favorite_store_toggle_failed": "Failed to update favorites. Please try again later.",
+  "master_detail_placeholder": "Select an item from the list to view details"
 }

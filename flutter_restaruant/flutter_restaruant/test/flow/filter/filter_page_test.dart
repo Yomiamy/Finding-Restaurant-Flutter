@@ -571,5 +571,32 @@ void main() {
       expect(result, isNotNull);
       expect(result!.item1.radius, 2500);
     });
+
+    testWidgets('寬視窗下表單置中限寬 640，窄視窗維持撐滿', (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // width → 套用按鈕預期寬度（扣左右 padding 16）
+      for (final (width, expected) in <(double, double)>[
+        (1440, 608),
+        (400, 368),
+      ]) {
+        tester.view.physicalSize = Size(width, 1200);
+        // 清掉上一輪已 push 的路由。
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          buildTestApp(
+            arguments: Tuple2<FilterConfigs, dynamic>(FilterConfigs(), null),
+          ),
+        );
+        await tester.tap(find.text('Open Filter'));
+        await tester.pumpAndSettle();
+
+        final rect = tester.getRect(find.byType(FilledButton));
+        expect(rect.width, expected, reason: '視窗寬 $width');
+        expect(rect.center.dx, width / 2, reason: '視窗寬 $width');
+      }
+    });
   });
 }

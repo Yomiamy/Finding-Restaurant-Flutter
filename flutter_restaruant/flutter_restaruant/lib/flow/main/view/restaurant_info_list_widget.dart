@@ -16,12 +16,14 @@ class RestaurantInfoListWidget extends StatefulWidget {
   final List<RestaurantEntity> _summaryInfos;
   final FilterConfigs _configs;
   final bool _isLoadingMore;
+  final ValueChanged<RestaurantEntity>? onSelect;
 
   const RestaurantInfoListWidget(
     this._summaryInfos,
     this._configs, {
     super.key,
     bool isLoadingMore = false,
+    this.onSelect,
   }) : _isLoadingMore = isLoadingMore;
 
   @override
@@ -113,6 +115,11 @@ class _RestaurantInfoListWidgetState extends State<RestaurantInfoListWidget> {
 
             return InkWell(
               onTap: () async {
+                final onSelect = widget.onSelect;
+                if (onSelect != null) {
+                  onSelect(summaryInfo);
+                  return;
+                }
                 Tuple2 arguments = Tuple2<RestaurantEntity, dynamic>(
                   summaryInfo,
                   null,

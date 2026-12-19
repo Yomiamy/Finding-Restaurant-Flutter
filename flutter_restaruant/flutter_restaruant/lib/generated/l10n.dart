@@ -2464,6 +2464,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Select an item from the list to view details`
+  String get master_detail_placeholder {
+    return Intl.message(
+      'Select an item from the list to view details',
+      name: 'master_detail_placeholder',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

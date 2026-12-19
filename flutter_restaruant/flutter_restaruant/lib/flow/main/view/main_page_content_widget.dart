@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/component/component_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../../../models/model_barrel.dart';
@@ -19,10 +20,12 @@ class MainPageContentWidget extends StatefulWidget {
     required this.filterConfigs,
     required this.isListMode,
     this.contentTracker,
+    this.onSelectRestaurant,
   });
 
   final FilterConfigs filterConfigs;
   final bool isListMode;
+  final ValueChanged<RestaurantEntity>? onSelectRestaurant;
 
   /// 與底部廣告位共用的內容追蹤；未提供時元件自己建立一個。
   ///
@@ -95,6 +98,7 @@ class _MainPageContentWidgetState extends State<MainPageContentWidget> {
                 summaryInfos,
                 widget.filterConfigs,
                 isLoadingMore: state is LoadMoreInProgress,
+                onSelect: widget.onSelectRestaurant,
               )
             : MapWidget(summaryInfos);
       },
