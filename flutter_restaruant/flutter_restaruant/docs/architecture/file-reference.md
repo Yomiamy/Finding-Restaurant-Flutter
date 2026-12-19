@@ -134,8 +134,9 @@
 | [`lib/flow/main/bloc/main_bloc.dart`](../../lib/flow/main/bloc/main_bloc.dart) | `MainBloc` | 主畫面業務邏輯：搜尋、載入更多、關鍵字過濾、最愛切換、推播設定。 |
 | [`lib/flow/main/bloc/main_event.dart`](../../lib/flow/main/bloc/main_event.dart) | `MainEvent`<br>`FetchSearchInfo`<br>`FilterListByKeyword`<br>`ToggleFavor`<br>`Reset`<br>`NotificationSetup` | 主畫面事件定義（`Equatable`）。 |
 | [`lib/flow/main/bloc/main_state.dart`](../../lib/flow/main/bloc/main_state.dart) | `MainState`<br>`MainInitial` / `InProgress` / `Success` / `Failure` / `LoadMoreSuccess` / `ResetSuccess` / `ToggleFavorSuccess` | 主畫面狀態。以**具名子類別**表達互斥狀態，而非布林旗標組合。 |
-| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部 `MainBannerSlot`；持有兩者共用的 `MainContentTracker`。 |
-| [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）。 |
+| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部 `MainBannerSlot`；持有兩者共用的 `MainContentTracker`。視窗寬 ≥ 840 時改以 `MainNavRail` 取代 Drawer，並以 `MasterDetailLayout` 在右欄內嵌餐廳詳情。 |
+| [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget`<br>`mainNavItems` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）；`mainNavItems` 是 Drawer 與 `MainNavRail` 共用的導覽項目唯一來源。 |
+| [`lib/flow/main/view/main_nav_rail.dart`](../../lib/flow/main/view/main_nav_rail.dart) | `MainNavRail` | expanded（寬 ≥ 840）主頁的常駐 `NavigationRail`，項目與 Drawer 共用、全為動作、無選取態。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
 | [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致。 |
 | [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）。 |
@@ -205,6 +206,9 @@
 | [`lib/features/component/empty_data_widget.dart`](../../lib/features/component/empty_data_widget.dart) | `EmptyDataWidget` | 統一的空資料狀態呈現。 |
 | [`lib/features/component/rating_stars.dart`](../../lib/features/component/rating_stars.dart) | `RatingStars` | 星等評分繪製元件（以 Flutter 內建 Icon 取代舊版 11 張 PNG）。 |
 | [`lib/features/component/skeleton.dart`](../../lib/features/component/skeleton.dart) | `Skeleton` | Shimmer 骨架屏基底元件。 |
+| [`lib/features/component/master_detail_layout.dart`](../../lib/features/component/master_detail_layout.dart) | `MasterDetailLayout` | 寬 ≥ 840 時並排「清單｜詳情」雙欄，其餘寬度只顯示清單；主頁、收藏、探店筆記、美食地圖共用。 |
+| [`lib/features/component/adaptive_sheet.dart`](../../lib/features/component/adaptive_sheet.dart) | `showAdaptiveSheet` | 依開啟當下的視窗寬度呈現面板：寬 ≥ 840 為置中 Dialog（寬 640），其餘維持 BottomSheet。 |
+| [`lib/features/component/map_carousel.dart`](../../lib/features/component/map_carousel.dart) | `mapCarouselFraction` | 依視窗寬度計算地圖底部卡片列的 `viewportFraction`（窄螢幕維持 0.85）。 |
 | [`lib/features/component/cell/main_page/restaurant_item_skeleton.dart`](../../lib/features/component/cell/main_page/restaurant_item_skeleton.dart) | `RestaurantItemSkeleton` | 餐廳列表卡片骨架屏。 |
 | [`lib/features/component/cell/restaurant_detail/restaurant_detail_skeleton.dart`](../../lib/features/component/cell/restaurant_detail/restaurant_detail_skeleton.dart) | `RestaurantDetailSkeleton` | 餐廳詳情頁骨架屏；尺寸刻意對齊真實 cell，避免載入完成時版面跳動。 |
 | [`lib/features/component/cell/main_page/restaurant_item_cell.dart`](../../lib/features/component/cell/main_page/restaurant_item_cell.dart) | `RestaurantItemCell` | 餐廳列表卡片（列表與最愛頁共用）。 |
@@ -247,7 +251,7 @@
 | [`lib/app/constants/constants.dart`](../../lib/app/constants/constants.dart) | `Constants` | 全域常數（API base URL 等）。金鑰已移至 Remote Config（見 `AiModelConfig`）。 |
 | [`lib/app/constants/ui_constants.dart`](../../lib/app/constants/ui_constants.dart) | `UIConstants` | UI 專用常數。 |
 | [`lib/features/foundation/extension/future_extension.dart`](../../lib/features/foundation/extension/future_extension.dart) | `FutureExtension` | `Future` 的擴充方法。 |
-| [`lib/features/foundation/extension/snackbar_extension.dart`](../../lib/features/foundation/extension/snackbar_extension.dart) | `SnackBarExtension` | `BuildContext.showAppSnackBar`：先清除顯示中的 SnackBar 再顯示新訊息；查無 `ScaffoldMessenger` 時安全略過；鍵盤開啟時改 floating 並上移到鍵盤上方。 |
+| [`lib/features/foundation/extension/widget_extension.dart`](../../lib/features/foundation/extension/widget_extension.dart) | `BuildContextExtension` | 所有 `BuildContext` 擴充集中於此：`isExpandedWidth`（寬 ≥ `ThemeSize.size840` 的響應式斷點）、`isInDialog`、`runAfterFrame`／`waitForFrame`，以及 `showAppSnackBar`（先清除顯示中的 SnackBar 再顯示新訊息；查無 `ScaffoldMessenger` 時安全略過；鍵盤開啟時改 floating 並上移到鍵盤上方）。 |
 | [`lib/features/foundation/extension/app_error_code_l10n_extension.dart`](../../lib/features/foundation/extension/app_error_code_l10n_extension.dart) | `AppErrorCodeL10n` | 以窮盡式 `switch` 將 `AppErrorCode` 映射為多語系訊息（`unexpected` 沿用 `error_and_retry`）。 |
 | [`lib/features/utils/tuple.dart`](../../lib/features/utils/tuple.dart) | `Tuple2` … `Tuple7` | 泛型多值容器。<br>⚠️ **Dart 3 已內建 Records**，新程式碼應優先使用 `(a, b)` 語法，本檔屬既有程式碼的相容保留。 |
 | [`lib/features/utils/view_utils.dart`](../../lib/features/utils/view_utils.dart) | `ViewUtils` | 通用 UI 輔助（對話框、提示等）。 |
