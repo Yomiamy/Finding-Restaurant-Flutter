@@ -34,9 +34,5 @@ void main() {
         expect(await readIsExpanded(tester, width), expected);
       });
     }
-
-    test('常數 kExpandedWidthBreakpoint 為 840', () {
-      expect(kExpandedWidthBreakpoint, 840);
-    });
   });
 }

@@ -2,18 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// M3 expanded 寬度斷點（logical px）。
-///
-/// 全專案響應式版面分流的唯一門檻；只看視窗寬度，不分平台、不設高度門檻。
-/// 緊急回滾時改為 `double.infinity` 即可讓所有 expanded 分支退回現狀。
-const double kExpandedWidthBreakpoint = 840;
+import '../style/theme_size.dart';
 
 extension BuildContextExtension on BuildContext {
-  /// 視窗寬度是否達到 expanded 門檻（≥ 840 logical px）。
+  /// 視窗寬度是否達到 M3 expanded 斷點（≥ 840 logical px，即 [ThemeSize.size840]）。
   ///
-  /// 透過 `MediaQuery.sizeOf` 只訂閱尺寸變化，不分平台。
+  /// 這是全專案響應式版面分流的唯一門檻：只看視窗寬度，不分平台、不設高度門檻。
+  /// 透過 `MediaQuery.sizeOf` 只訂閱尺寸變化。
+  ///
+  /// 緊急回滾時把這裡的 [ThemeSize.size840] 換成 `double.infinity`，
+  /// 所有 expanded 分支即退回原本版面；不要改 `ThemeSize.size840` 本身，
+  /// 它也可能被其他地方當作一般尺寸使用。
   bool get isExpandedWidth =>
-      MediaQuery.sizeOf(this).width >= kExpandedWidthBreakpoint;
+      MediaQuery.sizeOf(this).width >= ThemeSize.size840;
 
   // shortcut: 依賴 showDialog 產生 DialogRoute；啟用 windowing 時需改用 InheritedWidget 標記
   /// 所在 modal 是否以 Dialog 呈現（由 `showAdaptiveSheet` 開啟時決定，之後不變）。
