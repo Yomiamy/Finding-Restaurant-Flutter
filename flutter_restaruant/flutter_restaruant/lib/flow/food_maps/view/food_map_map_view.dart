@@ -247,8 +247,8 @@ class _FoodMapCarouselCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
     return Card(
       elevation: 4,
       clipBehavior: Clip.antiAlias,

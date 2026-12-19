@@ -6,6 +6,7 @@ import '../../../../domain/entities/entities_barrel.dart';
 import '../../../../domain/repositories/review_summary_repository.dart';
 import '../../../../flow/restaurant/bloc/review_summary_bloc.dart';
 import '../../../../generated/l10n.dart';
+import '../../../foundation/extension/extension_barrel.dart';
 import '../../../foundation/style/style_barrel.dart';
 import 'review_summary_skeleton.dart';
 
@@ -92,7 +93,7 @@ class _ReviewSummaryCardState extends State<ReviewSummaryCard> {
   }
 
   Widget _buildFailureView(BuildContext context, {required bool canRetry}) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
 
     return Container(
       margin: const EdgeInsets.symmetric(
@@ -139,7 +140,7 @@ class _ReviewSummaryCardState extends State<ReviewSummaryCard> {
   }
 
   Widget _buildSuccessView(BuildContext context, ReviewSummaryEntity summary) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
 
     return Container(
