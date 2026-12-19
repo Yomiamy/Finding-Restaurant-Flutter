@@ -104,12 +104,13 @@ class DrawerWidget extends StatelessWidget {
                 ),
               ),
             ),
-            for (final item in items)
-              ListTile(
+            ...items.map(
+              (item) => ListTile(
                 leading: Icon(item.icon, color: ThemeColor.colord84a20),
                 title: Text(item.label),
                 onTap: () => _handleTap(context, item.onTap),
               ),
+            ),
           ],
         ),
       ),
