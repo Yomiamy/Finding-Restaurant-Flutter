@@ -17,21 +17,22 @@ class MainNavRail extends StatelessWidget {
     scrollable: true,
     labelType: NavigationRailLabelType.all,
     onDestinationSelected: (index) => items[index].onTap(),
-    destinations: [
-      for (final item in items)
-        NavigationRailDestination(
-          icon: Icon(item.icon, color: ThemeColor.colord84a20),
-          // Rail 的 minWidth 80 扣掉左右 padding 8 × 2；label 超過時折行，Rail 寬固定 80，不隨語系與字型變動。
-          label: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ThemeSize.size64),
-            child: Text(
-              item.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+    destinations: items
+        .map(
+          (item) => NavigationRailDestination(
+            icon: Icon(item.icon, color: ThemeColor.colord84a20),
+            // Rail 的 minWidth 80 扣掉左右 padding 8 × 2；label 超過時折行，Rail 寬固定 80，不隨語系與字型變動。
+            label: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: ThemeSize.size64),
+              child: Text(
+                item.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
-        ),
-    ],
+        )
+        .toList(),
   );
 }
