@@ -143,7 +143,9 @@ test('AC-2: Bilingual HTML, canonical, hreflang, OG/Twitter, theme-color, and JS
     assert.match(html, new RegExp(`<meta[^>]+property="og:locale"[^>]+content="${c.ogLocale}"`));
     assert.match(
       html,
-      /<meta[^>]+property="og:image"[^>]+content="https:\/\/findrestaurant-c80ea\.web\.app\/og-card\.png"/,
+      new RegExp(
+        `<meta[^>]+property="og:image"[^>]+content="https:\\/\\/findrestaurant-c80ea\\.web\\.app\\/og-card\\.png\\?v=${encodeURIComponent(SITE_META.appVersion).replace(/\./g, '\\.')}"`,
+      ),
     );
     assert.match(html, /<meta[^>]+name="twitter:card"[^>]+content="summary_large_image"/);
     assert.match(
