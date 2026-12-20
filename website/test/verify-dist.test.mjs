@@ -143,7 +143,9 @@ test('AC-2: Bilingual HTML, canonical, hreflang, OG/Twitter, theme-color, and JS
     assert.match(html, new RegExp(`<meta[^>]+property="og:locale"[^>]+content="${c.ogLocale}"`));
     assert.match(
       html,
-      /<meta[^>]+property="og:image"[^>]+content="https:\/\/findrestaurant-c80ea\.web\.app\/og-card\.png"/,
+      new RegExp(
+        `<meta[^>]+property="og:image"[^>]+content="https:\\/\\/findrestaurant-c80ea\\.web\\.app\\/og-card\\.png\\?v=${encodeURIComponent(SITE_META.appVersion).replace(/\./g, '\\.')}"`,
+      ),
     );
     assert.match(html, /<meta[^>]+name="twitter:card"[^>]+content="summary_large_image"/);
     assert.match(
@@ -161,7 +163,7 @@ test('AC-2: Bilingual HTML, canonical, hreflang, OG/Twitter, theme-color, and JS
     assert.ok(ldMatch, `Missing JSON-LD in ${c.file}`);
     const jsonLd = JSON.parse(ldMatch[1]);
     assert.equal(jsonLd['@type'], 'SoftwareApplication');
-    assert.equal(jsonLd.softwareVersion, '2.6.0+42');
+    assert.equal(jsonLd.softwareVersion, '2.7.0+43');
     assert.equal(jsonLd.codeRepository, 'https://github.com/Yomiamy/Finding-Restaurant-Flutter');
     assert.equal('downloadUrl' in jsonLd, false);
     assertNoBinaryStrings(jsonLd, `Forbidden binary extension in JSON-LD of ${c.file}`);

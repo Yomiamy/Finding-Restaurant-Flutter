@@ -16,7 +16,7 @@ const PUBLIC_DIR = path.resolve(TEST_DIR, '..', 'public');
 
 test('SITE_META enforces honest repo/releases URLs and base version', () => {
   assert.equal(SITE_META.baseUrl, 'https://findrestaurant-c80ea.web.app');
-  assert.equal(SITE_META.appVersion, '2.6.0+42');
+  assert.equal(SITE_META.appVersion, '2.7.0+43');
   assert.equal(
     SITE_META.repoUrl,
     'https://github.com/Yomiamy/Finding-Restaurant-Flutter',
@@ -67,7 +67,7 @@ test('JSON-LD outputs valid SoftwareApplication without fake binary downloadUrl'
   for (const locale of ['en', 'zh-tw']) {
     const ld = buildSoftwareApplicationJsonLd(locale);
     assert.equal(ld['@type'], 'SoftwareApplication');
-    assert.equal(ld.softwareVersion, '2.6.0+42');
+    assert.equal(ld.softwareVersion, '2.7.0+43');
     assert.equal(ld.codeRepository, SITE_META.repoUrl);
     assert.equal('downloadUrl' in ld, false);
     assert.match(String(ld.operatingSystem), /Android/);

@@ -16,7 +16,8 @@ const { locale, data } = Astro.props;
 const canonicalUrl = `${SITE_META.baseUrl}${data.canonicalPath}`;
 const enUrl = `${SITE_META.baseUrl}/`;
 const zhTwUrl = `${SITE_META.baseUrl}/zh-tw/`;
-const ogImageUrl = `${SITE_META.baseUrl}${SITE_META.ogImagePath}`;
+// Version query busts crawler/CDN caches of og-card.png on each release.
+const ogImageUrl = `${SITE_META.baseUrl}${SITE_META.ogImagePath}?v=${encodeURIComponent(SITE_META.appVersion)}`;
 
 const safeJsonLd = JSON.stringify(buildSoftwareApplicationJsonLd(locale))
   .replace(/</g, '\\u003c')
