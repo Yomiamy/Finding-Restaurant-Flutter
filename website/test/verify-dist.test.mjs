@@ -220,6 +220,8 @@ test('AC-3 & AC-4: Scrolly WAI-ARIA contract, OS switcher, honest CTAs, and 0 br
     // Honest CTA and zero fake binary URLs in attributes (allows honest prose mentioning .dmg/.apk policy)
     assert.ok(html.includes(SITE_META.repoUrl));
     assert.ok(html.includes(SITE_META.releasesUrl));
+    assert.ok(html.includes(`href="${SITE_META.appStoreUrl}"`), `${rel} missing App Store link`);
+    assert.ok(html.includes(`href="${SITE_META.playStoreUrl}"`), `${rel} missing Google Play link`);
     for (const m of html.matchAll(/(?:href|src|action|data-url)="([^"]+)"/g)) {
       const attrUrl = m[1];
       assert.doesNotMatch(

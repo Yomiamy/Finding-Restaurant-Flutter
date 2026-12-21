@@ -64,6 +64,22 @@ const readmeUrl = enActive ? SITE_META.readmeEnUrl : SITE_META.readmeZhUrl;
           <div class="hero-cta">
             <a
               class="btn-primary"
+              href={SITE_META.appStoreUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {d.hero.ctaAppStore}
+            </a>
+            <a
+              class="btn-primary"
+              href={SITE_META.playStoreUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {d.hero.ctaPlayStore}
+            </a>
+            <a
+              class="btn-primary"
               href={SITE_META.repoUrl}
               target="_blank"
               rel="noopener noreferrer"

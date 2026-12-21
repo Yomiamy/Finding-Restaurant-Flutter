@@ -90,6 +90,8 @@ export interface SiteLocaleData {
     lead: string;
     osGroupLabel: string;
     osPanels: Record<OsKind, OsPanelContent>;
+    ctaAppStore: string;
+    ctaPlayStore: string;
     ctaSource: string;
     ctaGuide: string;
     ctaReleases: string;
@@ -154,6 +156,8 @@ export const SITE_META = {
   appVersion: '2.7.0+43',
   repoUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter',
   releasesUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/releases',
+  appStoreUrl: 'https://apps.apple.com/tw/app/findrestaurant/id1490223710',
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.yomi.flutter_restaruant',
   readmeEnUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/blob/main/README.md',
   readmeZhUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/blob/main/README-tw.md',
   macosGuideUrl:
@@ -243,6 +247,8 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           fallbackLabel: 'Clipboard unavailable — command selected for manual copy',
         },
       },
+      ctaAppStore: 'Download on the App Store',
+      ctaPlayStore: 'Get it on Google Play',
       ctaSource: 'View Source on GitHub',
       ctaGuide: 'README & Setup',
       ctaReleases: 'Releases Portal',
@@ -561,6 +567,8 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           fallbackLabel: '瀏覽器不支援自動寫入剪貼簿，已為您反白指令',
         },
       },
+      ctaAppStore: '從 App Store 下載',
+      ctaPlayStore: '從 Google Play 下載',
       ctaSource: '前往 GitHub 檢視原始碼',
       ctaGuide: '閱讀繁中說明文件',
       ctaReleases: 'Releases 發布頁',

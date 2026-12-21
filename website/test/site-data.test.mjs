@@ -25,6 +25,14 @@ test('SITE_META enforces honest repo/releases URLs and base version', () => {
     SITE_META.releasesUrl,
     'https://github.com/Yomiamy/Finding-Restaurant-Flutter/releases',
   );
+  assert.equal(
+    SITE_META.appStoreUrl,
+    'https://apps.apple.com/tw/app/findrestaurant/id1490223710',
+  );
+  assert.equal(
+    SITE_META.playStoreUrl,
+    'https://play.google.com/store/apps/details?id=com.yomi.flutter_restaruant',
+  );
   assert.ok(existsSync(path.join(PUBLIC_DIR, SITE_META.ogImagePath.replace(/^\//, ''))));
   assert.ok(existsSync(path.join(PUBLIC_DIR, SITE_META.faviconPath.replace(/^\//, ''))));
 });
