@@ -90,8 +90,9 @@ export interface SiteLocaleData {
     lead: string;
     osGroupLabel: string;
     osPanels: Record<OsKind, OsPanelContent>;
-    ctaAppStore: string;
-    ctaPlayStore: string;
+    storeBadgesLabel: string;
+    appStoreBadgeAlt: string;
+    playStoreBadgeAlt: string;
     ctaSource: string;
     ctaGuide: string;
     ctaReleases: string;
@@ -146,6 +147,7 @@ export interface SiteLocaleData {
     tagline: string;
     versionText: string;
     licenseNote: string;
+    trademarkNote: string;
     links: readonly NavLink[];
   };
 }
@@ -247,8 +249,9 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           fallbackLabel: 'Clipboard unavailable — command selected for manual copy',
         },
       },
-      ctaAppStore: 'Download on the App Store',
-      ctaPlayStore: 'Get it on Google Play',
+      storeBadgesLabel: 'Download the app',
+      appStoreBadgeAlt: 'Download on the App Store',
+      playStoreBadgeAlt: 'Get it on Google Play',
       ctaSource: 'View Source on GitHub',
       ctaGuide: 'README & Setup',
       ctaReleases: 'Releases Portal',
@@ -488,6 +491,8 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       tagline: 'Find Restaurant — Clean Architecture Flutter Showcase',
       versionText: 'Baseline main @ 6578c299 · App v2.7.0+43',
       licenseNote: 'Static showcase hosted on Firebase Hosting (Spark). Source code available on GitHub.',
+      trademarkNote:
+        'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.',
       links: [
         { label: 'Repository', href: SITE_META.repoUrl },
         { label: 'README', href: SITE_META.readmeEnUrl },
@@ -567,8 +572,9 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           fallbackLabel: '瀏覽器不支援自動寫入剪貼簿，已為您反白指令',
         },
       },
-      ctaAppStore: '從 App Store 下載',
-      ctaPlayStore: '從 Google Play 下載',
+      storeBadgesLabel: '下載 App',
+      appStoreBadgeAlt: '在 App Store 下載',
+      playStoreBadgeAlt: '立即從 Google Play 下載',
       ctaSource: '前往 GitHub 檢視原始碼',
       ctaGuide: '閱讀繁中說明文件',
       ctaReleases: 'Releases 發布頁',
@@ -808,6 +814,8 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       tagline: 'Find Restaurant（尋找餐廳）— Clean Architecture Flutter 產品官網',
       versionText: '基線 main @ 6578c299 · App v2.7.0+43',
       licenseNote: '本靜態官網託管於 Firebase Hosting（Spark 方案），完整原始碼公開於 GitHub。',
+      trademarkNote:
+        'Apple 和 Apple 標誌是 Apple Inc. 在美國及其他國家和地區註冊的商標。App Store 是 Apple Inc. 的服務標誌。Google Play 和 Google Play 標誌是 Google LLC 的商標。',
       links: [
         { label: 'GitHub 專案', href: SITE_META.repoUrl },
         { label: '繁中 README', href: SITE_META.readmeZhUrl },

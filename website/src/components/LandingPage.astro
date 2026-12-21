@@ -12,6 +12,9 @@ const d = SITE_DATA[locale];
 const enActive = locale === 'en';
 const zhActive = locale === 'zh-tw';
 const readmeUrl = enActive ? SITE_META.readmeEnUrl : SITE_META.readmeZhUrl;
+// Official badges rendered at a shared 48px height; widths keep each artwork's aspect ratio.
+const appStoreBadgeWidth = enActive ? 144 : 131;
+const playStoreBadgeWidth = enActive ? 161 : 162;
 ---
 
 <BaseLayout locale={locale} data={d}>
@@ -61,23 +64,26 @@ const readmeUrl = enActive ? SITE_META.readmeEnUrl : SITE_META.readmeZhUrl;
 
           <OsSwitcherBox data={d} headingTag="h2" showDetails={true} />
 
+          <div class="store-badges" role="group" aria-label={d.hero.storeBadgesLabel}>
+            <a href={SITE_META.appStoreUrl} target="_blank" rel="noopener noreferrer">
+              <img
+                src={`/badges/app-store-${locale}.svg`}
+                alt={d.hero.appStoreBadgeAlt}
+                width={appStoreBadgeWidth}
+                height="48"
+              />
+            </a>
+            <a href={SITE_META.playStoreUrl} target="_blank" rel="noopener noreferrer">
+              <img
+                src={`/badges/google-play-${locale}.png`}
+                alt={d.hero.playStoreBadgeAlt}
+                width={playStoreBadgeWidth}
+                height="48"
+              />
+            </a>
+          </div>
+
           <div class="hero-cta">
-            <a
-              class="btn-primary"
-              href={SITE_META.appStoreUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {d.hero.ctaAppStore}
-            </a>
-            <a
-              class="btn-primary"
-              href={SITE_META.playStoreUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {d.hero.ctaPlayStore}
-            </a>
             <a
               class="btn-primary"
               href={SITE_META.repoUrl}
@@ -335,6 +341,7 @@ const readmeUrl = enActive ? SITE_META.readmeEnUrl : SITE_META.readmeZhUrl;
         <strong>{d.footer.tagline}</strong>
         <div>{d.footer.versionText}</div>
         <div>{d.footer.licenseNote}</div>
+        <div>{d.footer.trademarkNote}</div>
       </div>
 
       <div class="foot-links">

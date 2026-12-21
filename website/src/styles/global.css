@@ -424,6 +424,25 @@ html[data-js='1'] .os-panel + .os-panel {
   min-height: 1.2em;
 }
 
+/* Store badges: official artwork, unmodified. Gap = 1/4 badge height (Apple clear space). */
+.store-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 1.5rem;
+}
+
+.store-badges a {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.store-badges img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
+
 .hero-cta {
   display: flex;
   flex-wrap: wrap;

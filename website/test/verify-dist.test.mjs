@@ -220,8 +220,19 @@ test('AC-3 & AC-4: Scrolly WAI-ARIA contract, OS switcher, honest CTAs, and 0 br
     // Honest CTA and zero fake binary URLs in attributes (allows honest prose mentioning .dmg/.apk policy)
     assert.ok(html.includes(SITE_META.repoUrl));
     assert.ok(html.includes(SITE_META.releasesUrl));
-    assert.ok(html.includes(`href="${SITE_META.appStoreUrl}"`), `${rel} missing App Store link`);
-    assert.ok(html.includes(`href="${SITE_META.playStoreUrl}"`), `${rel} missing Google Play link`);
+    // Store links must use the official badge artwork, App Store first (Apple lineup rule)
+    const locale = rel.startsWith('zh-tw') ? 'zh-tw' : 'en';
+    const badgeGroup = html.match(/<div class="store-badges"[\s\S]*?<\/div>/)?.[0];
+    assert.ok(badgeGroup, `${rel} missing store badge group`);
+    const appIdx = badgeGroup.indexOf(`href="${SITE_META.appStoreUrl}"`);
+    const playIdx = badgeGroup.indexOf(`href="${SITE_META.playStoreUrl}"`);
+    assert.ok(appIdx >= 0 && playIdx > appIdx, `${rel} must list App Store badge before Google Play`);
+    for (const badge of [`/badges/app-store-${locale}.svg`, `/badges/google-play-${locale}.png`]) {
+      assert.ok(badgeGroup.includes(`src="${badge}"`), `${rel} missing badge ${badge}`);
+      assert.ok(existsSync(path.join(DIST_DIR, badge)), `Missing badge asset ${badge}`);
+    }
+    assert.ok(html.includes('Google LLC'), `${rel} missing Google Play trademark notice`);
+    assert.ok(html.includes('Apple Inc.'), `${rel} missing Apple trademark notice`);
     for (const m of html.matchAll(/(?:href|src|action|data-url)="([^"]+)"/g)) {
       const attrUrl = m[1];
       assert.doesNotMatch(
