@@ -114,13 +114,13 @@ final class FallbackTextModel extends A2UIComponentModel {
 
 /// 餐廳對比卡片項目 UI model
 ///
-/// `price`／`address`／`category`／`imageUrl` 刻意維持 `String?`：現行預設就是 `null`，
-/// View 以 `!= null` 決定是否渲染，改成 `''` 會讓畫面出現額外間距。
+/// `rating`／`price`／`address`／`category`／`imageUrl` 刻意維持 nullable：
+/// View 以 `!= null` 決定是否渲染，補 `0.0` 會變成編造評分，補 `''` 會出現額外間距。
 class ComparisonItemModel extends Equatable {
   const ComparisonItemModel({
     required this.id,
     required this.name,
-    required this.rating,
+    this.rating,
     this.price,
     required this.highlights,
     this.address,
@@ -132,7 +132,7 @@ class ComparisonItemModel extends Equatable {
     return ComparisonItemModel(
       id: entity.id ?? '',
       name: entity.name ?? S.current.a2ui_comparison_item_name,
-      rating: entity.rating ?? 0.0,
+      rating: entity.rating,
       price: entity.price,
       highlights: entity.highlights ?? const [],
       address: entity.address,
@@ -143,7 +143,7 @@ class ComparisonItemModel extends Equatable {
 
   final String id;
   final String name;
-  final double rating;
+  final double? rating;
   final String? price;
   final List<String> highlights;
   final String? address;

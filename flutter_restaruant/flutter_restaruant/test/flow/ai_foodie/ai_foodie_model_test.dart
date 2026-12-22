@@ -82,14 +82,18 @@ void main() {
       );
     });
 
-    test('item 缺值 price／address／category／imageUrl 維持 null（刻意 nullable）', () {
-      const item = RestaurantComparisonItem(id: '', name: 'A', rating: 0.0);
-      final m = ComparisonItemModel.fromEntity(item);
-      expect(m.price, isNull);
-      expect(m.address, isNull);
-      expect(m.category, isNull);
-      expect(m.imageUrl, isNull);
-    });
+    test(
+      'item 缺值 rating／price／address／category／imageUrl 維持 null（刻意 nullable）',
+      () {
+        const item = RestaurantComparisonItem(id: '', name: 'A');
+        final m = ComparisonItemModel.fromEntity(item);
+        expect(m.rating, isNull);
+        expect(m.price, isNull);
+        expect(m.address, isNull);
+        expect(m.category, isNull);
+        expect(m.imageUrl, isNull);
+      },
+    );
   });
 
   group('ActionChipGroupModel.fromEntity', () {
@@ -147,7 +151,6 @@ void main() {
         ComparisonItemModel(
           id: '',
           name: S.current.a2ui_comparison_item_name,
-          rating: 0.0,
           highlights: const [],
         ),
       );

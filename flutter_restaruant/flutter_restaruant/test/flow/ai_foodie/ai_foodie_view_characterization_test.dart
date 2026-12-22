@@ -276,7 +276,7 @@ void main() {
       await _pump(tester, _Data.missing);
       expect(find.text(S.current.a2ui_comparison_matrix_title), findsOneWidget);
       expect(find.text(S.current.a2ui_comparison_item_name), findsOneWidget);
-      expect(find.text('0.0'), findsOneWidget);
+      expect(find.text('0.0'), findsNothing);
       expect(find.text('只有標籤'), findsOneWidget);
       expect(
         find.text(S.current.ai_foodie_roulette_default_title),
