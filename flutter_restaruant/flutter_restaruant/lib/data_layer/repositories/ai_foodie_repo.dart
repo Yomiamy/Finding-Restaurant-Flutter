@@ -7,6 +7,7 @@ import 'package:meta/meta.dart';
 import '../../domain/entities/entities_barrel.dart';
 import '../../domain/repositories/ai_foodie_repository.dart';
 import '../../api/dto/ai_model_config.dart';
+import '../../generated/l10n.dart';
 import '../models/ai_foodie_schema.dart';
 
 /// AI 推論執行函式簽章（便於測試與無網路/離線打樁）
@@ -33,32 +34,32 @@ class AiFoodieRepo implements AiFoodieRepository {
 
   @override
   Future<List<AiFoodieMessage>> getInitialSuggestions() async {
-    // 預設歡迎語與引導標籤
+    // 文案不綁地區：綁死特定地名會誘發 LLM 在候選清單外捏造店家
+    final s = S.current;
     final welcomeMessage = AiFoodieMessage.assistant(
-      text:
-          '嗨！我是你的專屬 AI 覓食助手 🍽️\n不管是 4 人聚餐想找安靜包廂、深夜想來碗熱呼呼的拉麵，或是約會不想踩雷，告訴我你的情境與預算，我來幫你精挑細選！',
+      text: s.ai_foodie_welcome_message,
       components: [
-        const ActionChipGroupComponent(
+        ActionChipGroupComponent(
           chips: [
             ActionChipItem(
-              label: '🍢 4 人中山站居酒屋 (每人 \$600)',
+              label: s.ai_foodie_chip_group_label,
               action: 'query',
-              payload: {'prompt': '4 人在中山站想找適合聊天的居酒屋，每人預算約 600 元'},
+              payload: {'prompt': s.ai_foodie_chip_group_prompt},
             ),
             ActionChipItem(
-              label: '🍷 氣氛佳約會西餐廳 (不限預算)',
+              label: s.ai_foodie_chip_date_label,
               action: 'query',
-              payload: {'prompt': '推薦兩個人約會氣氛好、適合拍照的法義西餐廳'},
+              payload: {'prompt': s.ai_foodie_chip_date_prompt},
             ),
             ActionChipItem(
-              label: '🌙 深夜 12 點後的熱門宵夜',
+              label: s.ai_foodie_chip_late_night_label,
               action: 'query',
-              payload: {'prompt': '深夜食堂推薦，想吃熱炒或拉麵宵夜'},
+              payload: {'prompt': s.ai_foodie_chip_late_night_prompt},
             ),
             ActionChipItem(
-              label: '💰 中午百元高 CP 值排隊小吃',
+              label: s.ai_foodie_chip_budget_label,
               action: 'query',
-              payload: {'prompt': '推薦商業午餐高 CP 值的銅板美食'},
+              payload: {'prompt': s.ai_foodie_chip_budget_prompt},
             ),
           ],
         ),

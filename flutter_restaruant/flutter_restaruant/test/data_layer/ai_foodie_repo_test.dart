@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_restaruant/api/dto/ai_model_config.dart';
 import 'package:flutter_restaruant/data_layer/data_layer_barrel.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
+import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -255,18 +257,48 @@ void main() {
       expect(formatted, contains('地址: 中山北路一段'));
     });
 
-    test('getInitialSuggestions 傳回預設歡迎語與互動標籤', () async {
-      final repo = AiFoodieRepo();
-      final suggestions = await repo.getInitialSuggestions();
+    test('getInitialSuggestions 依當前語系傳回歡迎語與 4 個不綁地區的 query 標籤', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
 
-      expect(suggestions.length, 1);
-      expect(suggestions.first.isUser, isFalse);
-      expect(suggestions.first.text, contains('AI 覓食助手'));
-      expect(suggestions.first.components, hasLength(1));
-      expect(
-        suggestions.first.components?.first,
-        isA<ActionChipGroupComponent>(),
-      );
+      for (final locale in const [Locale('zh', 'TW'), Locale('en')]) {
+        await S.load(locale);
+        final suggestions = await AiFoodieRepo().getInitialSuggestions();
+
+        final message = suggestions.single;
+        expect(message.isUser, isFalse);
+        expect(message.text, S.current.ai_foodie_welcome_message);
+
+        final group = message.components?.single as ActionChipGroupComponent;
+        final chips = group.chips ?? const <ActionChipItem>[];
+        expect(chips.map((c) => (c.label, c.payload?['prompt'])), [
+          (
+            S.current.ai_foodie_chip_group_label,
+            S.current.ai_foodie_chip_group_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_date_label,
+            S.current.ai_foodie_chip_date_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_late_night_label,
+            S.current.ai_foodie_chip_late_night_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_budget_label,
+            S.current.ai_foodie_chip_budget_prompt,
+          ),
+        ]);
+        expect(chips.map((c) => c.action), everyElement('query'));
+
+        final allText = [
+          message.text,
+          for (final c in chips) ...[c.label, c.payload?['prompt']],
+        ].join();
+        expect(allText, isNot(contains('中山站')));
+        if (locale.languageCode == 'en') {
+          expect(allText, isNot(matches(RegExp(r'[\u4e00-\u9fff]'))));
+        }
+      }
     });
 
     test(

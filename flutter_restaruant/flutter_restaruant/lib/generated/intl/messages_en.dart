@@ -87,9 +87,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "ai_foodie_assistant_tooltip": MessageLookupByLibrary.simpleMessage(
       "AI Foodie Assistant",
     ),
+    "ai_foodie_chip_budget_label": MessageLookupByLibrary.simpleMessage(
+      "💰 Great value for money",
+    ),
+    "ai_foodie_chip_budget_prompt": MessageLookupByLibrary.simpleMessage(
+      "Recommend nearby restaurants that are affordable and great value",
+    ),
+    "ai_foodie_chip_date_label": MessageLookupByLibrary.simpleMessage(
+      "🍷 Romantic date night",
+    ),
+    "ai_foodie_chip_date_prompt": MessageLookupByLibrary.simpleMessage(
+      "Recommend nearby restaurants with a great atmosphere for a date for two",
+    ),
+    "ai_foodie_chip_group_label": MessageLookupByLibrary.simpleMessage(
+      "🍻 Group dinner, easy to chat",
+    ),
+    "ai_foodie_chip_group_prompt": MessageLookupByLibrary.simpleMessage(
+      "Recommend nearby restaurants where a group of 4 can eat and chat comfortably",
+    ),
+    "ai_foodie_chip_late_night_label": MessageLookupByLibrary.simpleMessage(
+      "🌙 Late-night eats",
+    ),
+    "ai_foodie_chip_late_night_prompt": MessageLookupByLibrary.simpleMessage(
+      "Recommend nearby places for a late-night meal",
+    ),
     "ai_foodie_close_tooltip": MessageLookupByLibrary.simpleMessage("Close"),
     "ai_foodie_error_connect_assistant": m0,
     "ai_foodie_error_load_suggestions": m1,
+    "ai_foodie_fallback_no_candidates": MessageLookupByLibrary.simpleMessage(
+      "I don\'t have enough nearby restaurants to compare right now. Load some restaurants on the home screen first, then ask me again!",
+    ),
     "ai_foodie_input_hint": MessageLookupByLibrary.simpleMessage(
       "Enter scenario, e.g. 4 people wanting izakaya to chat...",
     ),
@@ -127,6 +154,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ai_foodie_sheet_title": MessageLookupByLibrary.simpleMessage(
       "AI Foodie Assistant",
+    ),
+    "ai_foodie_welcome_message": MessageLookupByLibrary.simpleMessage(
+      "Hi! I\'m your AI foodie assistant 🍽️\nWhether it\'s a group dinner, a late-night craving or a date you want to get right, tell me the occasion and your budget and I\'ll help you pick from restaurants nearby!",
     ),
     "allergen_risk_contains": MessageLookupByLibrary.simpleMessage("Contains"),
     "allergen_risk_may_contain": MessageLookupByLibrary.simpleMessage(

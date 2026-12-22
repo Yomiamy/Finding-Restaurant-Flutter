@@ -82,9 +82,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "ai_foodie_assistant_tooltip": MessageLookupByLibrary.simpleMessage(
       "AI 覓食助理",
     ),
+    "ai_foodie_chip_budget_label": MessageLookupByLibrary.simpleMessage(
+      "💰 高 CP 值平價美食",
+    ),
+    "ai_foodie_chip_budget_prompt": MessageLookupByLibrary.simpleMessage(
+      "推薦附近平價又高 CP 值的餐廳",
+    ),
+    "ai_foodie_chip_date_label": MessageLookupByLibrary.simpleMessage(
+      "🍷 氣氛佳的約會餐廳",
+    ),
+    "ai_foodie_chip_date_prompt": MessageLookupByLibrary.simpleMessage(
+      "推薦附近氣氛好、適合兩人約會的餐廳",
+    ),
+    "ai_foodie_chip_group_label": MessageLookupByLibrary.simpleMessage(
+      "🍻 適合多人聚餐聊天",
+    ),
+    "ai_foodie_chip_group_prompt": MessageLookupByLibrary.simpleMessage(
+      "推薦附近適合 4 人聚餐、可以好好聊天的餐廳",
+    ),
+    "ai_foodie_chip_late_night_label": MessageLookupByLibrary.simpleMessage(
+      "🌙 深夜宵夜",
+    ),
+    "ai_foodie_chip_late_night_prompt": MessageLookupByLibrary.simpleMessage(
+      "推薦附近適合深夜吃宵夜的店家",
+    ),
     "ai_foodie_close_tooltip": MessageLookupByLibrary.simpleMessage("關閉"),
     "ai_foodie_error_connect_assistant": m0,
     "ai_foodie_error_load_suggestions": m1,
+    "ai_foodie_fallback_no_candidates": MessageLookupByLibrary.simpleMessage(
+      "目前附近的餐廳資料不足，還無法為您比較推薦。請先在主頁載入附近餐廳，再來問我一次！",
+    ),
     "ai_foodie_input_hint": MessageLookupByLibrary.simpleMessage(
       "輸入情境，例如：4人想吃居酒屋聊聊天...",
     ),
@@ -119,6 +146,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "生活化情境推薦 · 菜單對比 · 命運抽籤",
     ),
     "ai_foodie_sheet_title": MessageLookupByLibrary.simpleMessage("AI 智能覓食助理"),
+    "ai_foodie_welcome_message": MessageLookupByLibrary.simpleMessage(
+      "嗨！我是你的專屬 AI 覓食助手 🍽️\n不管是多人聚餐、深夜嘴饞，或是約會不想踩雷，告訴我你的情境與預算，我來幫你從附近餐廳精挑細選！",
+    ),
     "allergen_risk_contains": MessageLookupByLibrary.simpleMessage("含"),
     "allergen_risk_may_contain": MessageLookupByLibrary.simpleMessage("可能含有"),
     "allergen_risk_none": MessageLookupByLibrary.simpleMessage("無"),
