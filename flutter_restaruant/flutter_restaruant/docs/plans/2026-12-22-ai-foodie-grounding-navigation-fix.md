@@ -3,7 +3,8 @@
 - **日期**：2026-12-22（Rev 1：依 Plan-Verifier 初審修正單一資料來源與邊界規則）
 - **對應規格**：`docs/features/2026-12-22-ai-foodie-grounding-navigation-fix.md`（✅ STAGE 0a 已確認）
 - **基線**：`main` @ `5bf1dd45`
-- **執行方式建議**：序列逐任務（Task 1 → Task 2 → Task 3；Task 1 與 Task 2 共用 `ai_foodie_repo.dart` 與 `ai_foodie_repo_test.dart`，Task 3 調整 `AiFoodieState`／`AiFoodieBloc`／`AiFoodieSheet`／`ComparisonMatrixCard` 與對應測試）
+- **實作差異**：`_indexCandidates` 改為共用的 `RestaurantEntityListX.indexById()`（`restaurant_entity.dart`），Repo 與 BLoC 不再各寫一份；`_reconcileComparisonItem`、`_filterRouletteOptions` 對應實作為 `_groundMatrix`、`_groundOptions`
+- **執行方式建議**：序列逐任務（Task 1 → Task 2 → Task 3，審查後追加 Task 4 → Task 5；Task 1 與 Task 2 共用 `ai_foodie_repo.dart` 與 `ai_foodie_repo_test.dart`，Task 3 調整 `AiFoodieState`／`AiFoodieBloc`／`AiFoodieSheet`／`ComparisonMatrixCard` 與對應測試）
 
 ---
 
@@ -100,6 +101,10 @@ MainPage (candidateRestaurants: List<RestaurantEntity>?)
 | `lib/flow/ai_foodie/bloc/ai_foodie_bloc.dart` | 修改 | 建構時建立不可變 `candidateById` 存入初始 state；`_onResetAiFoodie` 保留 `state.candidateById` |
 | `lib/flow/ai_foodie/view/comparison_matrix_card.dart` | 修改 | 新增可選參數 `isNavigable`；統一 `item.id.trim()` 判定；`_ComparisonItemCard.onTap` 改為 `VoidCallback?` |
 | `lib/flow/ai_foodie/view/ai_foodie_sheet.dart` | 修改 | 直接讀取 `state.candidateById` 透傳 `isNavigable` 與真實實體導航 `_navigateToRestaurantDetail`，不新增本地狀態 |
+| `lib/domain/entities/restaurant_entity.dart` | 修改 | 新增共用索引 `RestaurantEntityListX.indexById()` |
+| `lib/flow/main/view/main_page.dart` | 修改 | 候選清單改讀 `_contentTracker.summaryInfos`（Task 4） |
+| `lib/api/dto/ai_model_config.dart` | 修改 | 預設 instruction 移除特定地名與輸出語言限制（Task 5） |
+| `test/flow/main/view/main_page_test.dart` | 修改 | 驗證各狀態下傳給助理的候選清單（Task 4） |
 | `test/data_layer/ai_foodie_repo_test.dart` | 修改 | 新增中／英 `getInitialSuggestions`（切 `en` 時加 `addTearDown` 還原 `zh_TW`）、幻覺 ID 過濾、真假混雜且真實欄位為 `null` 不回退假值、大小寫正規化轉盤過濾、同名重複候選 fallback、無候選／單候選純文字 fallback 測試 |
 | `test/flow/ai_foodie/ai_foodie_bloc_test.dart` | 修改 | 新增建構 `candidateRestaurants` 建立 `state.candidateById`（含去重／去空白）與 `ResetAiFoodie` 保留 `candidateById` 測試 |
 | `test/flow/ai_foodie/comparison_matrix_card_test.dart` | 修改 | 新增 `isNavigable` 與純空白／含前後空白 ID 點擊防線測試 |
@@ -213,4 +218,4 @@ MainPage (candidateRestaurants: List<RestaurantEntity>?)
 - **刻意行為變更（須註明於 PR）**：
   - 未對應 `candidateRestaurants` 的卡片不再產出（Repo 層）且不可點擊跳轉（UI 層），反映於 `ai_foodie_view_characterization_test.dart` 與 `ai_foodie_repo_test.dart`。
   - LLM 回應格式不符時不再顯示原文，改走降級流程（`ai_foodie_repo_test.dart` 對應測試的期望值因此改變）。
-- **回滾方式**：所有變更集中於 5 個業務檔案與 l10n／測試檔，單一 `git revert` 即可完整回滾，無資料庫 schema 或遠端設定遷移。
+- **回滾方式**：所有變更集中於 8 個業務檔案與 l10n／測試檔，revert 合併 commit 即可完整回滾，無資料庫 schema 或遠端設定遷移。

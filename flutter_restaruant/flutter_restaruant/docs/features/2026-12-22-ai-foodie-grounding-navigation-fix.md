@@ -85,7 +85,7 @@ Google AdMob 政策中心針對已審查版本 `2.6.0` 回報政策問題 **「�
 
 ### 3.5 審查後追加（使用者於 2026-12-23 確認納入）
 
-- **AC-12**：`MainPage` 傳給 `AiFoodieSheet` 的候選店家一律等於畫面上的清單（`MainContentTracker.summaryInfos`），包含載入更多成功（`LoadMoreSuccess`）與載入更多失敗之後。
+- **AC-12**：`MainPage` 傳給 `AiFoodieSheet` 的候選店家一律等於畫面上的清單（`MainContentTracker.summaryInfos`），包含載入更多成功（`LoadMoreSuccess`）與載入更多失敗之後。重新載入期間（畫面為骨架）沿用上一份清單，仍是真實店家，重開助理即更新。
 - **AC-13**：LLM 回應格式不符時走與推論異常相同的降級流程，不把原始 JSON 顯示給使用者。
 - **AC-14**：降級推薦的文案全數走 l10n；店家沒有評分時不編造分數（取代 AC-3 中的既有預設 4.5 分與中文文案）。
 - **AC-15**：送給 LLM 的 system instruction 結尾依 App 語系指定輸出語言，Remote Config 覆寫 instruction 時同樣生效；程式碼預設 instruction 不含特定地名與輸出語言限制。
@@ -100,6 +100,7 @@ Google AdMob 政策中心針對已審查版本 `2.6.0` 回報政策問題 **「�
 2. `AiFoodieSheet` 與 `ComparisonMatrixCard` 實作點擊防線，僅對已驗證真實 `RestaurantEntity` 開放跳轉詳情頁。
 3. `getInitialSuggestions()` 歡迎語與預設引導標籤（含 `label` 與 `prompt`）改為不綁地區並接入 l10n（`intl_en.arb` / `intl_zh_TW.arb` + 重新產生 `lib/generated/`）。
 4. 對應測試更新與新增。
+5. 審查後追加的 AC-12 ～ AC-15（見 §3.5）。
 
 ### 4.2 不做（使用者已確認；2026-12-23 依 §3.5 調整）
 
@@ -121,6 +122,9 @@ Google AdMob 政策中心針對已審查版本 `2.6.0` 回報政策問題 **「�
 2. **`test/data_layer/ai_foodie_repo_test.dart`**：
    - 原本測試 `askAssistant 當推論異常且無候選餐廳時能平滑降級為本地靜態智慧推薦` 斷言無候選時回傳 `ComparisonMatrixComponent`；依 AC-2 改為驗證回傳純文字引導、不含 `ComparisonMatrixComponent`。
    - 原本測試 `askAssistant 正確解析包含對比與行動標籤之合法 JSON 回應` 未傳入 `candidateRestaurants` 卻期望保留 `ComparisonMatrixComponent`；依 AC-1 需補入對應的 `candidateRestaurants` 並新增「無候選／假 ID 過濾」測試案例。
+
+3. **`test/data_layer/ai_foodie_repo_test.dart`（AC-13）**：
+   - 原本測試斷言回應 JSON 型別不符時顯示原文；改為驗證走降級流程、不顯示原始 JSON。
 
 ### 5.2 l10n 在單元測試中的載入
 
