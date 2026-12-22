@@ -787,7 +787,7 @@ void main() {
       expect((args[2] as GenerationConfig).temperature, 0.2);
     });
 
-    test('不論 instruction 來自預設或遠端，結尾都依 App 語系指定輸出語言', () async {
+    test('遠端覆寫 instruction 時，結尾仍依 App 語系指定輸出語言', () async {
       addTearDown(() => S.load(const Locale('zh', 'TW')));
       when(
         () => rc.getString('ai_foodie_system_instruction'),
