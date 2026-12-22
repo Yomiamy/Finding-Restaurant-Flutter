@@ -84,5 +84,46 @@ void main() {
         isFalse,
       );
     });
+
+    testWidgets('只有可導航且 id 非空白的卡片能點擊', (tester) async {
+      final tapped = <String>[];
+      Future<VoidCallback?> pumpWithId(
+        String id, {
+        bool Function(ComparisonItemModel item)? isNavigable,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ComparisonMatrixCard(
+                component: ComparisonMatrixModel(
+                  title: 't',
+                  items: [
+                    ComparisonItemModel(
+                      id: id,
+                      name: 'Restaurant',
+                      rating: 4.5,
+                      highlights: const [],
+                    ),
+                  ],
+                ),
+                isNavigable: isNavigable,
+                onRestaurantTap: (item) => tapped.add(item.id),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Restaurant'));
+        return tester.widget<InkWell>(find.byType(InkWell)).onTap;
+      }
+
+      expect(await pumpWithId(''), isNull);
+      expect(await pumpWithId('   '), isNull);
+      expect(await pumpWithId('1', isNavigable: (_) => false), isNull);
+      expect(tapped, isEmpty);
+
+      expect(await pumpWithId('1', isNavigable: (_) => true), isNotNull);
+      expect(await pumpWithId('2'), isNotNull);
+      expect(tapped, ['1', '2']);
+    });
   });
 }

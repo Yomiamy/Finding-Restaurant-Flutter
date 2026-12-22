@@ -6,8 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
-import '../../../domain/entities/entities_barrel.dart'
-    show RestaurantEntity, RestaurantLocationEntity;
+import '../../../domain/entities/entities_barrel.dart' show RestaurantEntity;
 import '../../../domain/repositories/ai_foodie_repository.dart';
 import '../../../features/component/component_barrel.dart';
 import '../../../features/foundation/foundation_barrel.dart';
@@ -86,16 +85,8 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
   }
 
   void _navigateToRestaurantDetail(ComparisonItemModel item) {
-    final entity = RestaurantEntity(
-      id: item.id,
-      name: item.name,
-      rating: item.rating,
-      price: item.price,
-      imageUrl: item.imageUrl,
-      location: item.address != null
-          ? RestaurantLocationEntity(address1: item.address)
-          : null,
-    );
+    final entity = _bloc.state.candidateById[item.id.trim()];
+    if (entity == null) return;
     final arguments = Tuple2<RestaurantEntity, dynamic>(entity, null);
     Navigator.of(
       context,
@@ -246,6 +237,8 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
                               _scrollToBottom();
                             },
                             onRestaurantTap: _navigateToRestaurantDetail,
+                            isRestaurantNavigable: (item) =>
+                                state.candidateById.containsKey(item.id.trim()),
                           );
                         },
                       ),
@@ -390,12 +383,14 @@ class _MessageItem extends StatelessWidget {
   const _MessageItem({
     required this.message,
     required this.onChipTap,
-    this.onRestaurantTap,
+    required this.onRestaurantTap,
+    required this.isRestaurantNavigable,
   });
 
   final AiFoodieMessageModel message;
   final void Function(ActionChipModel chip) onChipTap;
-  final void Function(ComparisonItemModel item)? onRestaurantTap;
+  final void Function(ComparisonItemModel item) onRestaurantTap;
+  final bool Function(ComparisonItemModel item) isRestaurantNavigable;
 
   @override
   Widget build(BuildContext context) {
@@ -461,6 +456,7 @@ class _MessageItem extends StatelessWidget {
                         ComparisonMatrixModel() => ComparisonMatrixCard(
                           component: comp,
                           onRestaurantTap: onRestaurantTap,
+                          isNavigable: isRestaurantNavigable,
                         ),
                         ActionChipGroupModel() => ActionChipGroupWidget(
                           component: comp,

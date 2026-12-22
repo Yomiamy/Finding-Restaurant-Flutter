@@ -13,7 +13,13 @@ class AiFoodieBloc extends Bloc<AiFoodieEvent, AiFoodieState> {
     List<RestaurantEntity>? candidateRestaurants,
   }) : _repository = repository,
        _candidateRestaurants = candidateRestaurants,
-       super(AiFoodieState.initial()) {
+       super(
+         AiFoodieState.initial(
+           candidateById: Map.unmodifiable(
+             (candidateRestaurants ?? const []).indexById(),
+           ),
+         ),
+       ) {
     on<LoadInitialSuggestions>(_onLoadInitialSuggestions);
     on<SendUserPrompt>(_onSendUserPrompt);
     on<TriggerActionChip>(_onTriggerActionChip);
@@ -168,7 +174,7 @@ class AiFoodieBloc extends Bloc<AiFoodieEvent, AiFoodieState> {
 
   void _onResetAiFoodie(ResetAiFoodie event, Emitter<AiFoodieState> emit) {
     _requestToken++;
-    emit(AiFoodieState.initial());
+    emit(AiFoodieState.initial(candidateById: state.candidateById));
     add(const LoadInitialSuggestions());
   }
 }
