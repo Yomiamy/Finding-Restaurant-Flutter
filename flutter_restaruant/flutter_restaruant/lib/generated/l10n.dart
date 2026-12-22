@@ -890,6 +890,166 @@ class S {
     );
   }
 
+  /// `Hi! I'm your AI foodie assistant 🍽️\nWhether it's a group dinner, a late-night craving or a date you want to get right, tell me the occasion and your budget and I'll help you pick from restaurants nearby!`
+  String get ai_foodie_welcome_message {
+    return Intl.message(
+      'Hi! I\'m your AI foodie assistant 🍽️\nWhether it\'s a group dinner, a late-night craving or a date you want to get right, tell me the occasion and your budget and I\'ll help you pick from restaurants nearby!',
+      name: 'ai_foodie_welcome_message',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `🍻 Group dinner, easy to chat`
+  String get ai_foodie_chip_group_label {
+    return Intl.message(
+      '🍻 Group dinner, easy to chat',
+      name: 'ai_foodie_chip_group_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommend nearby restaurants where a group of 4 can eat and chat comfortably`
+  String get ai_foodie_chip_group_prompt {
+    return Intl.message(
+      'Recommend nearby restaurants where a group of 4 can eat and chat comfortably',
+      name: 'ai_foodie_chip_group_prompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `🍷 Romantic date night`
+  String get ai_foodie_chip_date_label {
+    return Intl.message(
+      '🍷 Romantic date night',
+      name: 'ai_foodie_chip_date_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommend nearby restaurants with a great atmosphere for a date for two`
+  String get ai_foodie_chip_date_prompt {
+    return Intl.message(
+      'Recommend nearby restaurants with a great atmosphere for a date for two',
+      name: 'ai_foodie_chip_date_prompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `🌙 Late-night eats`
+  String get ai_foodie_chip_late_night_label {
+    return Intl.message(
+      '🌙 Late-night eats',
+      name: 'ai_foodie_chip_late_night_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommend nearby places for a late-night meal`
+  String get ai_foodie_chip_late_night_prompt {
+    return Intl.message(
+      'Recommend nearby places for a late-night meal',
+      name: 'ai_foodie_chip_late_night_prompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `💰 Great value for money`
+  String get ai_foodie_chip_budget_label {
+    return Intl.message(
+      '💰 Great value for money',
+      name: 'ai_foodie_chip_budget_label',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommend nearby restaurants that are affordable and great value`
+  String get ai_foodie_chip_budget_prompt {
+    return Intl.message(
+      'Recommend nearby restaurants that are affordable and great value',
+      name: 'ai_foodie_chip_budget_prompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `I don't have enough nearby restaurants to compare right now. Load some restaurants on the home screen first, then ask me again!`
+  String get ai_foodie_fallback_no_candidates {
+    return Intl.message(
+      'I don\'t have enough nearby restaurants to compare right now. Load some restaurants on the home screen first, then ask me again!',
+      name: 'ai_foodie_fallback_no_candidates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `English`
+  String get ai_foodie_response_language {
+    return Intl.message(
+      'English',
+      name: 'ai_foodie_response_language',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Here are some recommendations for you:`
+  String get ai_foodie_default_intro {
+    return Intl.message(
+      'Here are some recommendations for you:',
+      name: 'ai_foodie_default_intro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Here are some picks from the restaurants loaded nearby:`
+  String get ai_foodie_fallback_intro {
+    return Intl.message(
+      'Here are some picks from the restaurants loaded nearby:',
+      name: 'ai_foodie_fallback_intro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nearby picks compared`
+  String get ai_foodie_fallback_matrix_title {
+    return Intl.message(
+      'Nearby picks compared',
+      name: 'ai_foodie_fallback_matrix_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Top pick`
+  String get ai_foodie_fallback_highlight {
+    return Intl.message(
+      'Top pick',
+      name: 'ai_foodie_fallback_highlight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `🎲 Spin to decide where to eat`
+  String get ai_foodie_fallback_roulette_label {
+    return Intl.message(
+      '🎲 Spin to decide where to eat',
+      name: 'ai_foodie_fallback_roulette_label',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Unrecognized GenUI component structure`
   String get a2ui_error_unknown_component {
     return Intl.message(

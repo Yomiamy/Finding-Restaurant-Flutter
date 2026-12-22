@@ -9,16 +9,21 @@ class ComparisonMatrixCard extends StatelessWidget {
     super.key,
     required this.component,
     this.onRestaurantTap,
+    this.isNavigable,
   });
 
   final ComparisonMatrixModel component;
   final void Function(ComparisonItemModel item)? onRestaurantTap;
+
+  /// 判斷卡片是否有可前往的詳情頁；未提供時只要求 id 非空白。
+  final bool Function(ComparisonItemModel item)? isNavigable;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final items = component.items;
+    final onRestaurantTap = this.onRestaurantTap;
 
     if (items.isEmpty) return const SizedBox.shrink();
 
@@ -60,9 +65,13 @@ class ComparisonMatrixCard extends StatelessWidget {
                 const SizedBox(width: ThemeSize.space12),
             itemBuilder: (context, index) {
               final item = items[index];
+              final canTap =
+                  onRestaurantTap != null &&
+                  item.id.trim().isNotEmpty &&
+                  (isNavigable?.call(item) ?? true);
               return _ComparisonItemCard(
                 item: item,
-                onTap: () => onRestaurantTap?.call(item),
+                onTap: canTap ? () => onRestaurantTap(item) : null,
               );
             },
           ),
@@ -76,7 +85,7 @@ class _ComparisonItemCard extends StatelessWidget {
   const _ComparisonItemCard({required this.item, required this.onTap});
 
   final ComparisonItemModel item;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -118,23 +127,24 @@ class _ComparisonItemCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 16,
-                              color: Colors.amber,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              item.rating.toStringAsFixed(1),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
+                        if (item.rating case final rating?)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: Colors.amber,
                               ),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 2),
+                              Text(
+                                rating.toStringAsFixed(1),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                     const SizedBox(height: ThemeSize.space4),

@@ -104,6 +104,30 @@ void main() {
       bloc.close();
     });
 
+    test('candidateRestaurants 建立 candidateById，重置對話後仍保留', () async {
+      const r1 = RestaurantEntity(id: ' r1 ', name: 'A');
+      const r2 = RestaurantEntity(id: 'r2', name: 'B');
+      final bloc = AiFoodieBloc(
+        repository: repository,
+        candidateRestaurants: const [
+          r1,
+          RestaurantEntity(id: 'r1', name: '重複'),
+          RestaurantEntity(id: '  ', name: '空白 ID'),
+          RestaurantEntity(name: '無 ID'),
+          r2,
+        ],
+      );
+      addTearDown(bloc.close);
+      expect(bloc.state.candidateById, {'r1': r1, 'r2': r2});
+
+      bloc
+        ..add(const SendUserPrompt('hi'))
+        ..add(const ResetAiFoodie());
+      await pumpEventQueue();
+      expect(bloc.state.messages, _Data.welcome);
+      expect(bloc.state.candidateById, {'r1': r1, 'r2': r2});
+    });
+
     blocTest<AiFoodieBloc, AiFoodieState>(
       'LoadInitialSuggestions 成功載入歡迎訊息',
       build: () => AiFoodieBloc(repository: repository),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_restaruant/domain/entities/entities_barrel.dart';
 import 'package:flutter_restaruant/flow/ai_foodie/models/ai_foodie_model.dart';
 import 'package:flutter_restaruant/flow/ai_foodie/view/comparison_matrix_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +84,74 @@ void main() {
             .didExceedMaxLines,
         isFalse,
       );
+    });
+
+    testWidgets('沒有評分的店家不顯示星等，有評分則照實顯示', (tester) async {
+      Future<void> pumpWithRating(double? rating) => _pumpCard(
+        tester,
+        ComparisonMatrixModel(
+          title: 't',
+          items: [
+            ComparisonItemModel.fromEntity(
+              RestaurantComparisonItem(
+                id: '1',
+                name: 'Restaurant',
+                rating: rating,
+              ),
+            ),
+          ],
+        ),
+      );
+
+      await pumpWithRating(null);
+      expect(find.text('Restaurant'), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
+      expect(find.text('0.0'), findsNothing);
+
+      await pumpWithRating(4.5);
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+      expect(find.text('4.5'), findsOneWidget);
+    });
+
+    testWidgets('只有可導航且 id 非空白的卡片能點擊', (tester) async {
+      final tapped = <String>[];
+      Future<VoidCallback?> pumpWithId(
+        String id, {
+        bool Function(ComparisonItemModel item)? isNavigable,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ComparisonMatrixCard(
+                component: ComparisonMatrixModel(
+                  title: 't',
+                  items: [
+                    ComparisonItemModel(
+                      id: id,
+                      name: 'Restaurant',
+                      rating: 4.5,
+                      highlights: const [],
+                    ),
+                  ],
+                ),
+                isNavigable: isNavigable,
+                onRestaurantTap: (item) => tapped.add(item.id),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Restaurant'));
+        return tester.widget<InkWell>(find.byType(InkWell)).onTap;
+      }
+
+      expect(await pumpWithId(''), isNull);
+      expect(await pumpWithId('   '), isNull);
+      expect(await pumpWithId('1', isNavigable: (_) => false), isNull);
+      expect(tapped, isEmpty);
+
+      expect(await pumpWithId('1', isNavigable: (_) => true), isNotNull);
+      expect(await pumpWithId('2'), isNotNull);
+      expect(tapped, ['1', '2']);
     });
   });
 }

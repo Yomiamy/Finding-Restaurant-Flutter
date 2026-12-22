@@ -4,11 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_restaruant/domain/entities/entities_barrel.dart';
+import 'package:flutter_restaruant/domain/domain_barrel.dart';
 import 'package:flutter_restaruant/features/component/component_barrel.dart';
 import 'package:flutter_restaruant/app/di/di_barrel.dart';
 import 'package:flutter_restaruant/data_layer/models/model_barrel.dart';
 import 'package:flutter_restaruant/features/manager/manager_barrel.dart';
+import 'package:flutter_restaruant/flow/ai_foodie/ai_foodie_barrel.dart';
 import 'package:flutter_restaruant/flow/food_maps/food_maps_barrel.dart';
 import 'package:flutter_restaruant/flow/main/bloc/bloc_barrel.dart';
 import 'package:flutter_restaruant/flow/main/view/view_barrel.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_restaruant/flow/signinup/view/view_barrel.dart';
 import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:mocktail/mocktail.dart';
 
 /// 只記錄派發事件、不執行任何邏輯的 MainBloc。
 ///
@@ -37,6 +39,8 @@ class _RecordingMainBloc extends Bloc<MainEvent, MainState>
     dispatched.add(event.runtimeType);
   }
 }
+
+class _MockAiFoodieRepository extends Mock implements AiFoodieRepository {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -145,6 +149,60 @@ void main() {
     expect(find.byType(BannerAD), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('AI 覓食助理拿到的候選店家與畫面上的清單一致，含載入更多成功與失敗後', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    const page1 = [RestaurantEntity(id: '1', name: 'A')];
+    const page2 = [...page1, RestaurantEntity(id: '2', name: 'B')];
+    final repository = _MockAiFoodieRepository();
+    when(repository.getInitialSuggestions).thenAnswer((_) async => []);
+    getIt.registerSingleton<AiFoodieRepository>(repository);
+    addTearDown(getIt.reset);
+
+    try {
+      for (final (states, expected)
+          in <(List<MainState>, List<RestaurantEntity>)>[
+            ([const Success(summaryInfos: page1)], page1),
+            ([const LoadMoreInProgress(summaryInfos: page1)], page1),
+            ([LoadMoreSuccess(summaryInfos: page2)], page2),
+            (
+              [const LoadMoreInProgress(summaryInfos: page1), const Failure()],
+              page1,
+            ),
+          ]) {
+        final bloc = _RecordingMainBloc(initialState: states.first);
+        addTearDown(bloc.close);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: const [S.delegate],
+            supportedLocales: S.delegate.supportedLocales,
+            home: BlocProvider<MainBloc>.value(
+              value: bloc,
+              child: const MainPage(),
+            ),
+          ),
+        );
+        for (final state in states.skip(1)) {
+          bloc.emit(state);
+          await tester.pump();
+        }
+
+        await tester.tap(find.byKey(const Key('ai_foodie_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          tester
+              .widget<AiFoodieSheet>(find.byType(AiFoodieSheet))
+              .candidateRestaurants,
+          expected,
+          reason: '$states',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('MainPage AppBar renders search button with search icon', (

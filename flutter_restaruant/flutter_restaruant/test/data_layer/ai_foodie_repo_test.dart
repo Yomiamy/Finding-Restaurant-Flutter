@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_restaruant/api/dto/ai_model_config.dart';
 import 'package:flutter_restaruant/data_layer/data_layer_barrel.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
+import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -81,7 +83,13 @@ void main() {
             sampleJson,
       );
 
-      final message = await repo.askAssistant('4人居酒屋');
+      final message = await repo.askAssistant(
+        '4人居酒屋',
+        candidateRestaurants: const [
+          RestaurantEntity(id: 'rest_1', name: '頂級居酒屋'),
+          RestaurantEntity(id: 'rest_2', name: '狸御殿'),
+        ],
+      );
       expect(message.isUser, isFalse);
       expect(message.text, '已為您找到 2 間優質聚餐推薦：');
       expect(message.components, hasLength(2));
@@ -187,7 +195,7 @@ void main() {
         candidateRestaurants: candidates,
       );
       expect(message.isUser, isFalse);
-      expect(message.text, contains('周邊店家'));
+      expect(message.text, S.current.ai_foodie_fallback_intro);
       expect(message.components, isNotEmpty);
 
       final matrix = message.components?.first as ComparisonMatrixComponent;
@@ -198,34 +206,120 @@ void main() {
       expect(matrix.items?[1].name, '鼎泰豐信義店');
     });
 
-    test('askAssistant 當推論異常且無候選餐廳時能平滑降級為本地靜態智慧推薦，保證零崩潰', () async {
+    test('askAssistant 推論異常且有效候選不足 2 家時只回純文字引導，不產出假店家', () async {
+      final repo = AiFoodieRepo(
+        promptExecutor: (prompt, history, {candidateRestaurants}) async =>
+            throw Exception('網路連線逾時'),
+      );
+      const real = RestaurantEntity(id: 'r1', name: '真實店家');
+
+      for (final candidates in const <List<RestaurantEntity>?>[
+        null,
+        [],
+        [real],
+        [real, RestaurantEntity(id: ' r1 ', name: '重複 ID')],
+        [real, RestaurantEntity(id: '  ', name: '空白 ID')],
+        [real, RestaurantEntity(id: 'r2', name: '  ')],
+      ]) {
+        for (final prompt in ['想找居酒屋', '約會餐廳', '隨便吃']) {
+          final message = await repo.askAssistant(
+            prompt,
+            candidateRestaurants: candidates,
+          );
+          expect(message.isUser, isFalse);
+          expect(message.text, S.current.ai_foodie_fallback_no_candidates);
+          expect(message.components ?? const [], isEmpty);
+        }
+      }
+    });
+
+    test('askAssistant 推論異常且候選為同名連鎖店時，保留對比卡片但不產出轉盤', () async {
       final repo = AiFoodieRepo(
         promptExecutor: (prompt, history, {candidateRestaurants}) async =>
             throw Exception('網路連線逾時'),
       );
 
-      final message = await repo.askAssistant('我想找居酒屋喝一杯');
-      expect(message.isUser, isFalse);
-      expect(message.text, contains('居酒屋'));
-      expect(message.components, isNotEmpty);
-      expect(message.components?.first, isA<ComparisonMatrixComponent>());
+      final message = await repo.askAssistant(
+        '隨便吃',
+        candidateRestaurants: const [
+          RestaurantEntity(id: 'r1', name: '連鎖店'),
+          RestaurantEntity(id: 'r2', name: '連鎖店 '),
+        ],
+      );
+
+      final matrix = message.components?.single as ComparisonMatrixComponent;
+      expect(matrix.items?.map((e) => e.id), ['r1', 'r2']);
     });
 
-    test('askAssistant 回應 JSON 結構型別不符時降級為原文且不拋', () async {
+    test('askAssistant 回應格式不符時改用真實候選降級，不把原始 JSON 顯示給使用者', () async {
+      const candidates = [
+        RestaurantEntity(id: 'r1', name: 'Real 1'),
+        RestaurantEntity(id: 'r2', name: 'Real 2'),
+      ];
       for (final raw in [
         '[1, 2]',
         '{"text": 1}',
         '{"text": "hi", "components": "x"}',
+        '{"text": "hi", "components": [{"component_type": "comparison_matrix",',
+        jsonEncode({
+          'text': 'hi',
+          'components': [
+            {
+              'component_type': 'comparison_matrix',
+              'data': {
+                'items': [
+                  {'id': 123, 'name': 'FAKE SHOP'},
+                ],
+              },
+            },
+          ],
+        }),
       ]) {
         final repo = AiFoodieRepo(
           promptExecutor: (prompt, history, {candidateRestaurants}) async =>
               raw,
         );
 
-        final message = await repo.askAssistant('任意');
-        expect(message.text, raw);
-        expect(message.components, [FallbackMarkdownComponent(text: raw)]);
+        final guidance = await repo.askAssistant('任意');
+        expect(guidance.text, S.current.ai_foodie_fallback_no_candidates);
+        expect(guidance.components ?? const [], isEmpty);
+
+        final grounded = await repo.askAssistant(
+          '任意',
+          candidateRestaurants: candidates,
+        );
+        expect(grounded.text, S.current.ai_foodie_fallback_intro);
+        final matrix = grounded.components?.first as ComparisonMatrixComponent;
+        expect(matrix.items?.map((e) => e.name), ['Real 1', 'Real 2']);
       }
+    });
+
+    test('降級推薦的文案跟隨語系，且不替沒有評分的店家編造分數', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
+      await S.load(const Locale('en'));
+      final repo = AiFoodieRepo(
+        promptExecutor: (prompt, history, {candidateRestaurants}) async =>
+            throw Exception('offline'),
+      );
+
+      final message = await repo.askAssistant(
+        'any',
+        candidateRestaurants: const [
+          RestaurantEntity(id: 'r1', name: 'Unrated'),
+          RestaurantEntity(id: 'r2', name: 'Rated', rating: 3.5),
+        ],
+      );
+
+      final matrix = message.components?.first as ComparisonMatrixComponent;
+      expect(matrix.items?.map((e) => e.rating), [null, 3.5]);
+      expect(
+        jsonEncode([
+          message.text,
+          for (final c in message.components ?? const <A2UIComponent>[])
+            c.toEnvelopeJson(),
+        ]),
+        isNot(matches(RegExp(r'[\u4e00-\u9fff]'))),
+      );
     });
 
     test('askAssistant 推論拋出 Error 時不再吞掉', () async {
@@ -255,18 +349,48 @@ void main() {
       expect(formatted, contains('地址: 中山北路一段'));
     });
 
-    test('getInitialSuggestions 傳回預設歡迎語與互動標籤', () async {
-      final repo = AiFoodieRepo();
-      final suggestions = await repo.getInitialSuggestions();
+    test('getInitialSuggestions 依當前語系傳回歡迎語與 4 個不綁地區的 query 標籤', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
 
-      expect(suggestions.length, 1);
-      expect(suggestions.first.isUser, isFalse);
-      expect(suggestions.first.text, contains('AI 覓食助手'));
-      expect(suggestions.first.components, hasLength(1));
-      expect(
-        suggestions.first.components?.first,
-        isA<ActionChipGroupComponent>(),
-      );
+      for (final locale in const [Locale('zh', 'TW'), Locale('en')]) {
+        await S.load(locale);
+        final suggestions = await AiFoodieRepo().getInitialSuggestions();
+
+        final message = suggestions.single;
+        expect(message.isUser, isFalse);
+        expect(message.text, S.current.ai_foodie_welcome_message);
+
+        final group = message.components?.single as ActionChipGroupComponent;
+        final chips = group.chips ?? const <ActionChipItem>[];
+        expect(chips.map((c) => (c.label, c.payload?['prompt'])), [
+          (
+            S.current.ai_foodie_chip_group_label,
+            S.current.ai_foodie_chip_group_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_date_label,
+            S.current.ai_foodie_chip_date_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_late_night_label,
+            S.current.ai_foodie_chip_late_night_prompt,
+          ),
+          (
+            S.current.ai_foodie_chip_budget_label,
+            S.current.ai_foodie_chip_budget_prompt,
+          ),
+        ]);
+        expect(chips.map((c) => c.action), everyElement('query'));
+
+        final allText = [
+          message.text,
+          for (final c in chips) ...[c.label, c.payload?['prompt']],
+        ].join();
+        expect(allText, isNot(contains('中山站')));
+        if (locale.languageCode == 'en') {
+          expect(allText, isNot(matches(RegExp(r'[\u4e00-\u9fff]'))));
+        }
+      }
     });
 
     test(
@@ -379,6 +503,157 @@ void main() {
       expect((contents[0].parts.first as TextPart).text, 'u');
       expect(contents[1].role, 'model');
       expect((contents[2].parts.first as TextPart).text, 'p');
+    });
+  });
+
+  group('AiFoodieRepo 真實候選白名單', () {
+    const candidates = [
+      RestaurantEntity(
+        id: 'r1',
+        name: 'Real Diner',
+        rating: 4.2,
+        price: r'$$',
+        imageUrl: 'https://real/1.jpg',
+        categories: [
+          RestaurantCategoryEntity(title: 'Ramen'),
+          RestaurantCategoryEntity(title: 'Bar'),
+        ],
+        location: RestaurantLocationEntity(address1: '1 Real St'),
+      ),
+      RestaurantEntity(id: 'r2', name: 'Bare Bistro'),
+    ];
+
+    Future<List<A2UIComponent>> ask(
+      List<Map<String, Object?>> components, {
+      List<RestaurantEntity>? candidateRestaurants = candidates,
+    }) async {
+      final repo = AiFoodieRepo(
+        promptExecutor: (prompt, history, {candidateRestaurants}) async =>
+            jsonEncode({'text': 'hi', 'components': components}),
+      );
+      final message = await repo.askAssistant(
+        'any',
+        candidateRestaurants: candidateRestaurants,
+      );
+      expect(message.text, 'hi');
+      return message.components ?? const [];
+    }
+
+    Map<String, Object?> matrix(List<Map<String, Object?>> items) => {
+      'component_type': 'comparison_matrix',
+      'data': {'title': 't', 'items': items},
+    };
+    Map<String, Object?> fakeItem(String id) => {
+      'id': id,
+      'name': 'Fake Name',
+      'rating': 5.0,
+      'price': 'fake price',
+      'address': 'fake address',
+      'category': 'fake category',
+      'image_url': 'https://fake/x.jpg',
+      'highlights': ['cozy'],
+    };
+    Map<String, Object?> chips(List<Map<String, Object?>> items) => {
+      'component_type': 'action_chip_group',
+      'data': {'chips': items},
+    };
+    const queryChip = {
+      'label': 'more',
+      'action': 'query',
+      'payload': {'prompt': 'more'},
+    };
+    Map<String, Object?> rouletteChip(List<String> options) => {
+      'label': 'spin',
+      'action': 'open_roulette',
+      'payload': {'title': 'Tonight', 'options': options},
+    };
+
+    test('全為假 ID 或沒有候選時移除對比卡片，保留文字與 query 標籤', () async {
+      final response = [
+        matrix([fakeItem('izakaya_1'), fakeItem('')]),
+        chips([queryChip]),
+      ];
+      for (final list in const [candidates, <RestaurantEntity>[], null]) {
+        final components = await ask(response, candidateRestaurants: list);
+        final group = components.single as ActionChipGroupComponent;
+        expect(group.chips?.single.label, 'more');
+      }
+    });
+
+    test('真假與重複 ID 混雜時只留唯一真實項目，欄位以真實店家為準且 null 不回退 AI 值', () async {
+      final components = await ask([
+        matrix([
+          fakeItem(' r1 '),
+          fakeItem('fake'),
+          fakeItem('r1'),
+          fakeItem('r2'),
+        ]),
+      ]);
+
+      expect((components.single as ComparisonMatrixComponent).items, const [
+        RestaurantComparisonItem(
+          id: 'r1',
+          name: 'Real Diner',
+          rating: 4.2,
+          price: r'$$',
+          highlights: ['cozy'],
+          address: '1 Real St',
+          category: 'Ramen/Bar',
+          imageUrl: 'https://real/1.jpg',
+        ),
+        // Yelp 沒有分類時才沿用 AI 的分類，其餘真實欄位維持 null
+        RestaurantComparisonItem(
+          id: 'r2',
+          name: 'Bare Bistro',
+          highlights: ['cozy'],
+          category: 'fake category',
+        ),
+      ]);
+    });
+
+    test('轉盤選項正規化比對後回寫真實店名、去重並保留其他 payload 欄位', () async {
+      const options = [' real diner', 'REAL DINER', 'Fake', 'bare bistro '];
+      final components = await ask([
+        {
+          'component_type': 'decision_roulette',
+          'data': {'title': 'Spin', 'options': options},
+        },
+        chips([rouletteChip(options)]),
+      ]);
+
+      expect(components, const [
+        DecisionRouletteComponent(
+          title: 'Spin',
+          options: ['Real Diner', 'Bare Bistro'],
+        ),
+        ActionChipGroupComponent(
+          chips: [
+            ActionChipItem(
+              label: 'spin',
+              action: 'open_roulette',
+              payload: {
+                'title': 'Tonight',
+                'options': ['Real Diner', 'Bare Bistro'],
+              },
+            ),
+          ],
+        ),
+      ]);
+    });
+
+    test('有效轉盤選項不足 2 個時移除轉盤，不影響同群組的 query 標籤', () async {
+      const options = ['Real Diner', 'Fake'];
+      final components = await ask([
+        {
+          'component_type': 'decision_roulette',
+          'data': {'title': 'Spin', 'options': options},
+        },
+        chips([rouletteChip(options)]),
+        chips([rouletteChip(options), queryChip]),
+      ]);
+
+      final group = components.single as ActionChipGroupComponent;
+      expect(group.chips?.single.label, 'more');
     });
   });
 
@@ -507,9 +782,35 @@ void main() {
       expect(args[0], 'gemini-3.5-flash-lite');
       expect(
         ((args[1] as Content).parts.single as TextPart).text,
-        AiModelConfig.defaultAiFoodieSystemInstruction,
+        startsWith(AiModelConfig.defaultAiFoodieSystemInstruction),
       );
       expect((args[2] as GenerationConfig).temperature, 0.2);
+    });
+
+    test('遠端覆寫 instruction 時，結尾仍依 App 語系指定輸出語言', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
+      when(
+        () => rc.getString('ai_foodie_system_instruction'),
+      ).thenReturn('遠端指示：繁體中文');
+
+      await repo.askAssistant('任意');
+      await S.load(const Locale('en'));
+      await repo.askAssistant('any');
+
+      final args = captureModelArgs();
+      String lastLine(Object? content) =>
+          ((content as Content).parts.single as TextPart).text
+              .trim()
+              .split('\n')
+              .last;
+      expect(lastLine(args[1]), contains('一律使用 繁體中文'));
+      expect(lastLine(args[4]), contains('一律使用 English'));
+    });
+
+    test('預設 instruction 不綁地區也不限定輸出語言', () {
+      const instruction = AiModelConfig.defaultAiFoodieSystemInstruction;
+      expect(instruction, isNot(contains('中山站')));
+      expect(instruction, isNot(contains('繁體中文')));
     });
 
     test('同一個 repo 實例，遠端值改變後下一次請求就使用新值', () async {
@@ -526,7 +827,7 @@ void main() {
       expect([args[0], args[3]], ['model-a', 'model-b']);
       expect(
         ((args[4] as Content).parts.single as TextPart).text,
-        'instruction-b',
+        startsWith('instruction-b'),
       );
       expect((args[5] as GenerationConfig).temperature, 0.9);
     });

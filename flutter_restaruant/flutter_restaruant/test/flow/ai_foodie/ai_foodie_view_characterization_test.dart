@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_restaruant/data_layer/data_layer_barrel.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
 import 'package:flutter_restaruant/features/utils/utils_barrel.dart';
 import 'package:flutter_restaruant/flow/ai_foodie/ai_foodie_barrel.dart';
@@ -19,8 +20,9 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  Map<String, Object?> messageJson,
-) async {
+  Map<String, Object?> messageJson, {
+  List<RestaurantEntity>? candidateRestaurants,
+}) async {
   await tester.binding.setSurfaceSize(const Size(800, 2000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final repo = _MockRepo();
@@ -38,7 +40,23 @@ Future<_Harness> _pump(
         AiFoodieMessage.assistant(text: '回覆：${inv.positionalArguments.first}'),
   );
   final h = _Harness(repo);
-  final bloc = AiFoodieBloc(repository: h.repo);
+  await _pumpSheet(
+    tester,
+    AiFoodieBloc(
+      repository: h.repo,
+      candidateRestaurants: candidateRestaurants,
+    ),
+    routeArgs: h.routeArgs,
+  );
+  return h;
+}
+
+Future<void> _pumpSheet(
+  WidgetTester tester,
+  AiFoodieBloc bloc, {
+  required List<Object?> routeArgs,
+  Locale locale = const Locale('zh', 'TW'),
+}) async {
   addTearDown(bloc.close);
   await tester.pumpWidget(
     MaterialApp(
@@ -49,9 +67,9 @@ Future<_Harness> _pump(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
-      locale: const Locale('zh', 'TW'),
+      locale: locale,
       onGenerateRoute: (settings) {
-        h.routeArgs.add(settings.arguments);
+        routeArgs.add(settings.arguments);
         return MaterialPageRoute<void>(builder: (_) => const SizedBox());
       },
       home: Scaffold(body: AiFoodieSheet(bloc: bloc)),
@@ -59,13 +77,21 @@ Future<_Harness> _pump(
   );
   await tester.pump();
   await tester.pump();
-  return h;
 }
 
 RestaurantEntity _navigated(_Harness h) =>
     (h.routeArgs.last as Tuple2<RestaurantEntity, dynamic>).item1;
 
 class _Data {
+  /// 欄位刻意與卡片 JSON 不同，用來確認導航帶的是真實店家而非卡片內容。
+  static const RestaurantEntity realR1 = RestaurantEntity(
+    id: 'r1',
+    name: '野武士本店',
+    rating: 4.3,
+    phone: '02-1234-5678',
+    favor: true,
+  );
+
   static const Map<String, Object?> full = {
     'id': 'm1',
     'is_user': false,
@@ -143,6 +169,30 @@ class _Data {
 void main() {
   setUpAll(() async => S.load(const Locale('zh', 'TW')));
 
+  testWidgets('英文語系下歡迎語與預設標籤皆為英文', (tester) async {
+    addTearDown(() => S.load(const Locale('zh', 'TW')));
+    await tester.binding.setSurfaceSize(const Size(800, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await S.load(const Locale('en'));
+
+    await _pumpSheet(
+      tester,
+      AiFoodieBloc(repository: AiFoodieRepo()),
+      routeArgs: [],
+      locale: const Locale('en'),
+    );
+
+    expect(find.textContaining("I'm your AI foodie assistant"), findsOneWidget);
+    for (final label in [
+      '🍻 Group dinner, easy to chat',
+      '🍷 Romantic date night',
+      '🌙 Late-night eats',
+      '💰 Great value for money',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
   group('全欄位有值', () {
     testWidgets('顯示', (tester) async {
       await _pump(tester, _Data.full);
@@ -162,16 +212,37 @@ void main() {
     });
 
     testWidgets('點比較卡片 → 導航參數', (tester) async {
-      final h = await _pump(tester, _Data.full);
+      final h = await _pump(
+        tester,
+        _Data.full,
+        candidateRestaurants: const [_Data.realR1],
+      );
       await tester.tap(find.text('野武士'));
       await tester.pump();
-      final e = _navigated(h);
-      expect(e.id, 'r1');
-      expect(e.name, '野武士');
-      expect(e.rating, 4.0);
-      expect(e.price, '\$550');
-      expect(e.imageUrl, 'https://img/1.jpg');
-      expect(e.location?.address1, '台北市中山區');
+      expect(_navigated(h), same(_Data.realR1));
+    });
+
+    testWidgets('點不在候選清單的比較卡片 → 不導航', (tester) async {
+      for (final candidates in const <List<RestaurantEntity>?>[
+        null,
+        [],
+        [RestaurantEntity(id: 'other', name: '別家')],
+      ]) {
+        final h = await _pump(
+          tester,
+          _Data.full,
+          candidateRestaurants: candidates,
+        );
+        final card = find.ancestor(
+          of: find.text('野武士'),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.widget<InkWell>(card.first).onTap, isNull);
+        await tester.tap(find.text('野武士'));
+        await tester.pump();
+        expect(h.routeArgs, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('點 query chip → 送出 prompt，history 為 entity', (tester) async {
@@ -205,7 +276,7 @@ void main() {
       await _pump(tester, _Data.missing);
       expect(find.text(S.current.a2ui_comparison_matrix_title), findsOneWidget);
       expect(find.text(S.current.a2ui_comparison_item_name), findsOneWidget);
-      expect(find.text('0.0'), findsOneWidget);
+      expect(find.text('0.0'), findsNothing);
       expect(find.text('只有標籤'), findsOneWidget);
       expect(
         find.text(S.current.ai_foodie_roulette_default_title),
@@ -216,17 +287,15 @@ void main() {
       expect(find.byIcon(Icons.auto_awesome), findsNWidgets(2));
     });
 
-    testWidgets('點比較卡片 → 導航參數', (tester) async {
-      final h = await _pump(tester, _Data.missing);
+    testWidgets('點比較卡片 → 不導航', (tester) async {
+      final h = await _pump(
+        tester,
+        _Data.missing,
+        candidateRestaurants: const [_Data.realR1],
+      );
       await tester.tap(find.text(S.current.a2ui_comparison_item_name));
       await tester.pump();
-      final e = _navigated(h);
-      expect(e.id, '');
-      expect(e.name, S.current.a2ui_comparison_item_name);
-      expect(e.rating, 0.0);
-      expect(e.price, isNull);
-      expect(e.imageUrl, isNull);
-      expect(e.location, isNull);
+      expect(h.routeArgs, isEmpty);
     });
 
     testWidgets('點轉盤按鈕 → 轉盤標題為預設', (tester) async {

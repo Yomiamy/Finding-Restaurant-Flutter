@@ -5,6 +5,7 @@ import '../models/ai_foodie_model.dart';
 /// AI 覓食助理狀態類別
 final class AiFoodieState extends Equatable {
   const AiFoodieState({
+    this.candidateById = const {},
     this.messages = const [],
     this.isLoading = false,
     this.errorMessage,
@@ -14,7 +15,12 @@ final class AiFoodieState extends Equatable {
     this.selectedRouletteWinner,
   });
 
-  factory AiFoodieState.initial() => const AiFoodieState();
+  factory AiFoodieState.initial({
+    Map<String, RestaurantEntity> candidateById = const {},
+  }) => AiFoodieState(candidateById: candidateById);
+
+  /// 已載入的真實店家索引；只有對應得到的推薦卡片才能導航到詳情頁。
+  final Map<String, RestaurantEntity> candidateById;
 
   /// LLM 對話歷史的唯一來源（`repo.askAssistant(history:)` 需要 entity 才能 `toJson`）
   final List<AiFoodieMessage> messages;
@@ -43,6 +49,7 @@ final class AiFoodieState extends Equatable {
     bool clearWinner = false,
   }) {
     return AiFoodieState(
+      candidateById: candidateById,
       messages: messages ?? this.messages,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -57,6 +64,7 @@ final class AiFoodieState extends Equatable {
 
   @override
   List<Object?> get props => [
+    candidateById,
     messages,
     isLoading,
     errorMessage,

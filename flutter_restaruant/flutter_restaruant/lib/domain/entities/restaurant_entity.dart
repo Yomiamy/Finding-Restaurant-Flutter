@@ -112,3 +112,17 @@ class RestaurantEntity {
   @override
   int get hashCode => id?.hashCode ?? 0;
 }
+
+extension RestaurantEntityListX on List<RestaurantEntity> {
+  /// 以去空白後的 `id` 建立索引：略過沒有 id 的店家，重複 id 保留第一筆。
+  ///
+  /// AI 覓食助理的資料層過濾與 UI 點擊防線共用此索引，兩邊對「真實店家」的認定才會一致。
+  Map<String, RestaurantEntity> indexById() {
+    final index = <String, RestaurantEntity>{};
+    for (final restaurant in this) {
+      final id = restaurant.id?.trim() ?? '';
+      if (id.isNotEmpty) index.putIfAbsent(id, () => restaurant);
+    }
+    return index;
+  }
+}
