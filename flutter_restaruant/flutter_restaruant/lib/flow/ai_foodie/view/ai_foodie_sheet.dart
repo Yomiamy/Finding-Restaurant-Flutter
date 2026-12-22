@@ -118,7 +118,9 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
           if (state.isRouletteVisible && state.rouletteOptions.isNotEmpty) {
             DecisionRouletteDialog.show(
               context,
-              title: state.rouletteTitle ?? '今晚吃什麼？命運大轉盤',
+              title:
+                  state.rouletteTitle ??
+                  S.of(context).ai_foodie_roulette_default_title,
               options: state.rouletteOptions,
               onWinnerSelected: (winner) {
                 _bloc.add(SpinRouletteWinnerSelected(winner));

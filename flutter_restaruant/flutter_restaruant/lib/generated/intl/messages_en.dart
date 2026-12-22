@@ -112,10 +112,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "Recommend nearby places for a late-night meal",
     ),
     "ai_foodie_close_tooltip": MessageLookupByLibrary.simpleMessage("Close"),
+    "ai_foodie_default_intro": MessageLookupByLibrary.simpleMessage(
+      "Here are some recommendations for you:",
+    ),
     "ai_foodie_error_connect_assistant": m0,
     "ai_foodie_error_load_suggestions": m1,
+    "ai_foodie_fallback_highlight": MessageLookupByLibrary.simpleMessage(
+      "Top pick",
+    ),
+    "ai_foodie_fallback_intro": MessageLookupByLibrary.simpleMessage(
+      "Here are some picks from the restaurants loaded nearby:",
+    ),
+    "ai_foodie_fallback_matrix_title": MessageLookupByLibrary.simpleMessage(
+      "Nearby picks compared",
+    ),
     "ai_foodie_fallback_no_candidates": MessageLookupByLibrary.simpleMessage(
       "I don\'t have enough nearby restaurants to compare right now. Load some restaurants on the home screen first, then ask me again!",
+    ),
+    "ai_foodie_fallback_roulette_label": MessageLookupByLibrary.simpleMessage(
+      "🎲 Spin to decide where to eat",
     ),
     "ai_foodie_input_hint": MessageLookupByLibrary.simpleMessage(
       "Enter scenario, e.g. 4 people wanting izakaya to chat...",
@@ -124,6 +139,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "AI is curating and comparing culinary gems for you...",
     ),
     "ai_foodie_reset_tooltip": MessageLookupByLibrary.simpleMessage("Reset"),
+    "ai_foodie_response_language": MessageLookupByLibrary.simpleMessage(
+      "English",
+    ),
     "ai_foodie_roulette_awesome": MessageLookupByLibrary.simpleMessage(
       "Awesome!",
     ),

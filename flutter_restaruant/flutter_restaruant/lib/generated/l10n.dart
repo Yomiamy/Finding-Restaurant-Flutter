@@ -990,6 +990,66 @@ class S {
     );
   }
 
+  /// `English`
+  String get ai_foodie_response_language {
+    return Intl.message(
+      'English',
+      name: 'ai_foodie_response_language',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Here are some recommendations for you:`
+  String get ai_foodie_default_intro {
+    return Intl.message(
+      'Here are some recommendations for you:',
+      name: 'ai_foodie_default_intro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Here are some picks from the restaurants loaded nearby:`
+  String get ai_foodie_fallback_intro {
+    return Intl.message(
+      'Here are some picks from the restaurants loaded nearby:',
+      name: 'ai_foodie_fallback_intro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nearby picks compared`
+  String get ai_foodie_fallback_matrix_title {
+    return Intl.message(
+      'Nearby picks compared',
+      name: 'ai_foodie_fallback_matrix_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Top pick`
+  String get ai_foodie_fallback_highlight {
+    return Intl.message(
+      'Top pick',
+      name: 'ai_foodie_fallback_highlight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `🎲 Spin to decide where to eat`
+  String get ai_foodie_fallback_roulette_label {
+    return Intl.message(
+      '🎲 Spin to decide where to eat',
+      name: 'ai_foodie_fallback_roulette_label',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Unrecognized GenUI component structure`
   String get a2ui_error_unknown_component {
     return Intl.message(

@@ -92,7 +92,7 @@ class AiFoodieRepo implements AiFoodieRepository {
       final model = ai.generativeModel(
         model: _modelConfig.aiFoodieModel,
         systemInstruction: Content.system(
-          _modelConfig.aiFoodieSystemInstruction,
+          '${_modelConfig.aiFoodieSystemInstruction}\n$_languageInstruction',
         ),
         generationConfig: GenerationConfig(
           temperature: _modelConfig.aiFoodieTemperature,
@@ -127,6 +127,13 @@ class AiFoodieRepo implements AiFoodieRepository {
 
     return _generateSmartFallback(candidateRestaurants);
   }
+
+  /// 輸出語言跟隨 App 語系。
+  ///
+  /// 獨立於 [AiModelConfig]：instruction 可被 Remote Config 覆寫，寫在預設值裡不保證生效。
+  static String get _languageInstruction =>
+      '【輸出語言 — 優先於以上所有語言規定】text、title、highlights、category、label、prompt '
+      '一律使用 ${S.current.ai_foodie_response_language}；店名與地址維持原文。';
 
   /// 將已載入的候選餐廳格式化為精簡接地上下文
   @visibleForTesting
@@ -218,7 +225,7 @@ class AiFoodieRepo implements AiFoodieRepository {
         final v => throw FormatException('response must be an object', v),
       };
       final text = switch (decoded['text']) {
-        null => '為您整理出以下推薦：',
+        null => S.current.ai_foodie_default_intro,
         final String s => s,
         final v => throw FormatException('text must be a string', v),
       };
@@ -389,9 +396,10 @@ class AiFoodieRepo implements AiFoodieRepository {
         .where((e) => _nonBlankName(e.value) != null)
         .take(3)
         .toList(growable: false);
+    final s = S.current;
     if (valid.length < 2) {
       return AiFoodieMessage.assistant(
-        text: S.current.ai_foodie_fallback_no_candidates,
+        text: s.ai_foodie_fallback_no_candidates,
       );
     }
 
@@ -402,9 +410,12 @@ class AiFoodieRepo implements AiFoodieRepository {
           return RestaurantComparisonItem(
             id: entry.key,
             name: _nonBlankName(restaurant),
-            rating: restaurant.rating ?? 4.5,
+            rating: restaurant.rating,
             price: restaurant.price,
-            highlights: [if (category.isNotEmpty) category, '精選推薦'],
+            highlights: [
+              if (category.isNotEmpty) category,
+              s.ai_foodie_fallback_highlight,
+            ],
             category: category.isNotEmpty ? category : null,
             address: restaurant.location?.address1,
             imageUrl: restaurant.imageUrl,
@@ -414,17 +425,20 @@ class AiFoodieRepo implements AiFoodieRepository {
     final names = _distinctNames(valid.map((e) => e.value));
 
     return AiFoodieMessage.assistant(
-      text: '已為您從目前加載的周邊店家精選推薦：',
+      text: s.ai_foodie_fallback_intro,
       components: [
-        ComparisonMatrixComponent(title: '周邊推薦餐廳對比', items: items),
+        ComparisonMatrixComponent(
+          title: s.ai_foodie_fallback_matrix_title,
+          items: items,
+        ),
         if (names.length >= 2)
           ActionChipGroupComponent(
             chips: [
               ActionChipItem(
-                label: '🎲 轉盤抽籤：今晚吃哪家？',
+                label: s.ai_foodie_fallback_roulette_label,
                 action: 'open_roulette',
                 payload: {
-                  'title': '今晚吃什麼？命運大轉盤',
+                  'title': s.ai_foodie_roulette_default_title,
                   'options': names.toList(growable: false),
                 },
               ),

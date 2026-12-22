@@ -107,10 +107,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "推薦附近適合深夜吃宵夜的店家",
     ),
     "ai_foodie_close_tooltip": MessageLookupByLibrary.simpleMessage("關閉"),
+    "ai_foodie_default_intro": MessageLookupByLibrary.simpleMessage(
+      "為您整理出以下推薦：",
+    ),
     "ai_foodie_error_connect_assistant": m0,
     "ai_foodie_error_load_suggestions": m1,
+    "ai_foodie_fallback_highlight": MessageLookupByLibrary.simpleMessage(
+      "精選推薦",
+    ),
+    "ai_foodie_fallback_intro": MessageLookupByLibrary.simpleMessage(
+      "已為您從目前加載的周邊店家精選推薦：",
+    ),
+    "ai_foodie_fallback_matrix_title": MessageLookupByLibrary.simpleMessage(
+      "周邊推薦餐廳對比",
+    ),
     "ai_foodie_fallback_no_candidates": MessageLookupByLibrary.simpleMessage(
       "目前附近的餐廳資料不足，還無法為您比較推薦。請先在主頁載入附近餐廳，再來問我一次！",
+    ),
+    "ai_foodie_fallback_roulette_label": MessageLookupByLibrary.simpleMessage(
+      "🎲 轉盤抽籤：今晚吃哪家？",
     ),
     "ai_foodie_input_hint": MessageLookupByLibrary.simpleMessage(
       "輸入情境，例如：4人想吃居酒屋聊聊天...",
@@ -119,6 +134,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "AI 正在為您精挑細選並比對美食中...",
     ),
     "ai_foodie_reset_tooltip": MessageLookupByLibrary.simpleMessage("重新開始"),
+    "ai_foodie_response_language": MessageLookupByLibrary.simpleMessage("繁體中文"),
     "ai_foodie_roulette_awesome": MessageLookupByLibrary.simpleMessage("太棒了！"),
     "ai_foodie_roulette_default_title": MessageLookupByLibrary.simpleMessage(
       "今晚吃什麼？命運大轉盤",

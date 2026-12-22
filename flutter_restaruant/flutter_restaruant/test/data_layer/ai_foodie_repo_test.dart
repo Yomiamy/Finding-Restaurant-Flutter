@@ -195,7 +195,7 @@ void main() {
         candidateRestaurants: candidates,
       );
       expect(message.isUser, isFalse);
-      expect(message.text, contains('周邊店家'));
+      expect(message.text, S.current.ai_foodie_fallback_intro);
       expect(message.components, isNotEmpty);
 
       final matrix = message.components?.first as ComparisonMatrixComponent;
@@ -266,6 +266,34 @@ void main() {
         expect(message.text, raw);
         expect(message.components, [FallbackMarkdownComponent(text: raw)]);
       }
+    });
+
+    test('降級推薦的文案跟隨語系，且不替沒有評分的店家編造分數', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
+      await S.load(const Locale('en'));
+      final repo = AiFoodieRepo(
+        promptExecutor: (prompt, history, {candidateRestaurants}) async =>
+            throw Exception('offline'),
+      );
+
+      final message = await repo.askAssistant(
+        'any',
+        candidateRestaurants: const [
+          RestaurantEntity(id: 'r1', name: 'Unrated'),
+          RestaurantEntity(id: 'r2', name: 'Rated', rating: 3.5),
+        ],
+      );
+
+      final matrix = message.components?.first as ComparisonMatrixComponent;
+      expect(matrix.items?.map((e) => e.rating), [null, 3.5]);
+      expect(
+        jsonEncode([
+          message.text,
+          for (final c in message.components ?? const <A2UIComponent>[])
+            c.toEnvelopeJson(),
+        ]),
+        isNot(matches(RegExp(r'[\u4e00-\u9fff]'))),
+      );
     });
 
     test('askAssistant 推論拋出 Error 時不再吞掉', () async {
@@ -728,9 +756,35 @@ void main() {
       expect(args[0], 'gemini-3.5-flash-lite');
       expect(
         ((args[1] as Content).parts.single as TextPart).text,
-        AiModelConfig.defaultAiFoodieSystemInstruction,
+        startsWith(AiModelConfig.defaultAiFoodieSystemInstruction),
       );
       expect((args[2] as GenerationConfig).temperature, 0.2);
+    });
+
+    test('不論 instruction 來自預設或遠端，結尾都依 App 語系指定輸出語言', () async {
+      addTearDown(() => S.load(const Locale('zh', 'TW')));
+      when(
+        () => rc.getString('ai_foodie_system_instruction'),
+      ).thenReturn('遠端指示：繁體中文');
+
+      await repo.askAssistant('任意');
+      await S.load(const Locale('en'));
+      await repo.askAssistant('any');
+
+      final args = captureModelArgs();
+      String lastLine(Object? content) =>
+          ((content as Content).parts.single as TextPart).text
+              .trim()
+              .split('\n')
+              .last;
+      expect(lastLine(args[1]), contains('一律使用 繁體中文'));
+      expect(lastLine(args[4]), contains('一律使用 English'));
+    });
+
+    test('預設 instruction 不綁地區也不限定輸出語言', () {
+      const instruction = AiModelConfig.defaultAiFoodieSystemInstruction;
+      expect(instruction, isNot(contains('中山站')));
+      expect(instruction, isNot(contains('繁體中文')));
     });
 
     test('同一個 repo 實例，遠端值改變後下一次請求就使用新值', () async {
@@ -747,7 +801,7 @@ void main() {
       expect([args[0], args[3]], ['model-a', 'model-b']);
       expect(
         ((args[4] as Content).parts.single as TextPart).text,
-        'instruction-b',
+        startsWith('instruction-b'),
       );
       expect((args[5] as GenerationConfig).temperature, 0.9);
     });
