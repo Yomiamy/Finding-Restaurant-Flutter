@@ -82,7 +82,10 @@ class AiFoodieRepo implements AiFoodieRepository {
           history,
           candidateRestaurants: candidateRestaurants,
         );
-        return _parseResponse(rawResponse);
+        return _parseResponse(
+          rawResponse,
+          candidateRestaurants: candidateRestaurants,
+        );
       }
 
       final ai = _firebaseAI ?? FirebaseAI.googleAI();
@@ -111,7 +114,7 @@ class AiFoodieRepo implements AiFoodieRepository {
 
       final text = response.text;
       if (text != null && text.isNotEmpty) {
-        return _parseResponse(text);
+        return _parseResponse(text, candidateRestaurants: candidateRestaurants);
       }
     } on Exception catch (e, st) {
       // 網路中斷或 API 異常時優雅降級為本地智慧推薦引擎；Error（程式 bug）不攔截。
@@ -122,10 +125,7 @@ class AiFoodieRepo implements AiFoodieRepository {
       );
     }
 
-    return _generateSmartFallback(
-      prompt,
-      candidateRestaurants: candidateRestaurants,
-    );
+    return _generateSmartFallback(candidateRestaurants);
   }
 
   /// 將已載入的候選餐廳格式化為精簡接地上下文
@@ -148,13 +148,7 @@ class AiFoodieRepo implements AiFoodieRepository {
     for (final res in selected) {
       final rating = res.rating != null ? '${res.rating}★' : '無評分';
       final price = res.price ?? '';
-      final category =
-          res.categories
-              ?.map((c) => c.title)
-              .whereType<String>()
-              .where((s) => s.isNotEmpty)
-              .join('/') ??
-          '';
+      final category = _formatCategories(res);
       final address = res.location?.address1 ?? '';
 
       buffer.write('- [ID: ${res.id}] 名稱: ${res.name} | 評分: $rating');
@@ -214,7 +208,10 @@ class AiFoodieRepo implements AiFoodieRepository {
     return jsonEncode(payload);
   }
 
-  AiFoodieMessage _parseResponse(String rawJson) {
+  AiFoodieMessage _parseResponse(
+    String rawJson, {
+    required List<RestaurantEntity>? candidateRestaurants,
+  }) {
     try {
       final decoded = switch (jsonDecode(rawJson)) {
         final Map<String, Object?> m => m,
@@ -236,7 +233,10 @@ class AiFoodieRepo implements AiFoodieRepository {
           .where((comp) => comp is! FallbackMarkdownComponent)
           .toList(growable: false);
 
-      return AiFoodieMessage.assistant(text: text, components: components);
+      return AiFoodieMessage.assistant(
+        text: text,
+        components: _groundComponents(components, candidateRestaurants),
+      );
     } on Exception catch (e, st) {
       Logger().e(
         'Failed to parse AI response, falling back to raw text',
@@ -250,228 +250,186 @@ class AiFoodieRepo implements AiFoodieRepository {
     }
   }
 
-  /// 本地確定性智慧兜底推論引擎
-  AiFoodieMessage _generateSmartFallback(
-    String prompt, {
+  /// 只留下能對應到真實候選店家的內容。
+  ///
+  /// Prompt 約束擋不住 LLM 捏造店家，而捏造的 id 點進詳情頁必定 404。
+  static List<A2UIComponent> _groundComponents(
+    List<A2UIComponent> components,
     List<RestaurantEntity>? candidateRestaurants,
-  }) {
-    if (candidateRestaurants != null && candidateRestaurants.isNotEmpty) {
-      final valid = candidateRestaurants
-          .where(
-            (r) => (r.id?.isNotEmpty ?? false) && (r.name?.isNotEmpty ?? false),
-          )
-          .take(3)
-          .toList(growable: false);
+  ) {
+    final candidateById = (candidateRestaurants ?? const []).indexById();
+    final nameByLower = <String, String>{
+      for (final name in _distinctNames(candidateById.values))
+        name.toLowerCase(): name,
+    };
 
-      if (valid.length >= 2) {
-        final items = valid
-            .map((r) {
-              final cat =
-                  r.categories
-                      ?.map((c) => c.title)
-                      .whereType<String>()
-                      .join('/') ??
-                  '';
-              return RestaurantComparisonItem(
-                id: r.id,
-                name: r.name,
-                rating: r.rating ?? 4.5,
-                price: r.price,
-                highlights: cat.isNotEmpty ? [cat, '精選推薦'] : const ['精選推薦'],
-                category: cat.isNotEmpty ? cat : null,
-                address: r.location?.address1,
-                imageUrl: r.imageUrl,
-              );
-            })
-            .toList(growable: false);
-
-        return AiFoodieMessage.assistant(
-          text: '已為您從目前加載的周邊店家精選推薦：',
-          components: [
-            ComparisonMatrixComponent(title: '周邊推薦餐廳對比', items: items),
-            ActionChipGroupComponent(
-              chips: [
-                ActionChipItem(
-                  label: '🎲 轉盤抽籤：今晚吃哪家？',
-                  action: 'open_roulette',
-                  payload: {
-                    'title': '今晚吃什麼？命運大轉盤',
-                    'options': items
-                        .map((e) => e.name)
-                        .nonNulls
-                        .toList(growable: false),
-                  },
-                ),
-              ],
+    return components
+        .map(
+          (component) => switch (component) {
+            ComparisonMatrixComponent() => _groundMatrix(
+              component,
+              candidateById,
             ),
-          ],
-        );
+            DecisionRouletteComponent() => _groundRoulette(
+              component,
+              nameByLower,
+            ),
+            ActionChipGroupComponent() => _groundChipGroup(
+              component,
+              nameByLower,
+            ),
+            DishCatalogComponent() || FallbackMarkdownComponent() => component,
+          },
+        )
+        .nonNulls
+        .toList(growable: false);
+  }
+
+  static ComparisonMatrixComponent? _groundMatrix(
+    ComparisonMatrixComponent matrix,
+    Map<String, RestaurantEntity> candidateById,
+  ) {
+    final grounded = <String, RestaurantComparisonItem>{};
+    for (final item in matrix.items ?? const <RestaurantComparisonItem>[]) {
+      final id = item.id?.trim() ?? '';
+      final restaurant = candidateById[id];
+      if (restaurant == null) continue;
+
+      final category = _formatCategories(restaurant);
+      // 真實欄位為 null 時維持 null，不回退 AI 給的值
+      grounded.putIfAbsent(
+        id,
+        () => RestaurantComparisonItem(
+          id: id,
+          name: _nonBlankName(restaurant),
+          rating: restaurant.rating,
+          price: restaurant.price,
+          highlights: item.highlights,
+          address: restaurant.location?.address1,
+          category: category.isNotEmpty ? category : item.category,
+          imageUrl: restaurant.imageUrl,
+        ),
+      );
+    }
+    if (grounded.isEmpty) return null;
+    return ComparisonMatrixComponent(
+      title: matrix.title,
+      items: grounded.values.toList(growable: false),
+    );
+  }
+
+  static DecisionRouletteComponent? _groundRoulette(
+    DecisionRouletteComponent roulette,
+    Map<String, String> nameByLower,
+  ) {
+    final options = _groundOptions(roulette.options, nameByLower);
+    if (options == null) return null;
+    return DecisionRouletteComponent(title: roulette.title, options: options);
+  }
+
+  static ActionChipGroupComponent? _groundChipGroup(
+    ActionChipGroupComponent group,
+    Map<String, String> nameByLower,
+  ) {
+    final chips = <ActionChipItem>[];
+    for (final chip in group.chips ?? const <ActionChipItem>[]) {
+      if (chip.action != 'open_roulette') {
+        chips.add(chip);
+        continue;
       }
+      final options = _groundOptions(chip.payload?['options'], nameByLower);
+      if (options == null) continue;
+      chips.add(
+        ActionChipItem(
+          label: chip.label,
+          action: chip.action,
+          payload: {...?chip.payload, 'options': options},
+        ),
+      );
     }
+    return chips.isEmpty ? null : ActionChipGroupComponent(chips: chips);
+  }
 
-    final lower = prompt.toLowerCase();
+  /// 將轉盤選項換成真實店名並去重；不足 2 個無法成為轉盤，回傳 null。
+  static List<String>? _groundOptions(
+    Object? rawOptions,
+    Map<String, String> nameByLower,
+  ) {
+    if (rawOptions is! List<Object?>) return null;
+    final options = rawOptions
+        .whereType<String>()
+        .map((option) => nameByLower[option.trim().toLowerCase()])
+        .nonNulls
+        .toSet();
+    return options.length < 2 ? null : options.toList(growable: false);
+  }
 
-    if (lower.contains('居酒屋') || lower.contains('酒') || lower.contains('串燒')) {
+  static String? _nonBlankName(RestaurantEntity restaurant) {
+    final name = restaurant.name?.trim() ?? '';
+    return name.isEmpty ? null : name;
+  }
+
+  static Set<String> _distinctNames(Iterable<RestaurantEntity> restaurants) =>
+      restaurants.map(_nonBlankName).nonNulls.toSet();
+
+  static String _formatCategories(RestaurantEntity restaurant) =>
+      (restaurant.categories ?? const [])
+          .map((c) => c.title)
+          .nonNulls
+          .where((title) => title.isNotEmpty)
+          .join('/');
+
+  /// 推論失敗時改用已載入的真實店家推薦；有效店家不足 2 家時只回文字引導。
+  AiFoodieMessage _generateSmartFallback(
+    List<RestaurantEntity>? candidateRestaurants,
+  ) {
+    final valid = (candidateRestaurants ?? const [])
+        .indexById()
+        .entries
+        .where((e) => _nonBlankName(e.value) != null)
+        .take(3)
+        .toList(growable: false);
+    if (valid.length < 2) {
       return AiFoodieMessage.assistant(
-        text: '為您挑選了 3 間最適合聚會暢聊的優質居酒屋：',
-        components: [
-          const ComparisonMatrixComponent(
-            title: '人氣居酒屋精選對比',
-            items: [
-              RestaurantComparisonItem(
-                id: 'izakaya_1',
-                name: '野武士炭火居酒屋',
-                rating: 4.7,
-                price: '\$550/人',
-                highlights: ['串燒炭香十足', '梅酒與清酒種類極多', '半開放包廂適聚餐'],
-                category: '日式居酒屋',
-                address: '台北市中山區南京西路 12 巷 5 號',
-              ),
-              RestaurantComparisonItem(
-                id: 'izakaya_2',
-                name: '狸御殿和食酒場',
-                rating: 4.5,
-                price: '\$650/人',
-                highlights: ['明太子烤山藥必點', '氣氛熱絡好聊天', '近捷運站步行 3 分鐘'],
-                category: '日式料理',
-                address: '台北市中山區中山北路一段 105 巷',
-              ),
-              RestaurantComparisonItem(
-                id: 'izakaya_3',
-                name: '鳥幸本格炭火串燒',
-                rating: 4.6,
-                price: '\$700/人',
-                highlights: ['手作雞肉丸附生蛋黃', '環境靜謐精緻', '無煙燒烤技術'],
-                category: '串燒酒吧',
-                address: '台北市中山區林森北路 119 巷',
-              ),
-            ],
-          ),
-          const ActionChipGroupComponent(
-            chips: [
-              ActionChipItem(
-                label: '🍢 查看必點招牌下酒菜',
-                action: 'query',
-                payload: {'prompt': '推薦這幾家居酒屋最受歡迎的必點招牌下酒菜'},
-              ),
-              ActionChipItem(
-                label: '🎲 選擇困難？轉盤隨機挑一家',
-                action: 'open_roulette',
-                payload: {
-                  'title': '今晚居酒屋命運轉盤',
-                  'options': ['野武士炭火居酒屋', '狸御殿和食酒場', '鳥幸本格炭火串燒'],
-                },
-              ),
-            ],
-          ),
-        ],
+        text: S.current.ai_foodie_fallback_no_candidates,
       );
     }
 
-    if (lower.contains('約會') ||
-        lower.contains('浪漫') ||
-        lower.contains('義') ||
-        lower.contains('法')) {
-      return AiFoodieMessage.assistant(
-        text: '推薦 2 間燈光美、氣氛佳且口碑極高的浪漫約會餐廳：',
-        components: [
-          const ComparisonMatrixComponent(
-            title: '浪漫約會餐廳對比',
-            items: [
-              RestaurantComparisonItem(
-                id: 'date_1',
-                name: 'Bistro 9 燭光小館',
-                rating: 4.8,
-                price: '\$1,200/人',
-                highlights: ['手工黑松露義大利麵', '浪漫燭光花園座', '精選侍酒師餐酒搭配'],
-                category: '義式餐酒館',
-                address: '台北市大安區敦化南路一段 160 巷',
-              ),
-              RestaurantComparisonItem(
-                id: 'date_2',
-                name: 'L\'Atelier 精緻法式小館',
-                rating: 4.6,
-                price: '\$1,500/人',
-                highlights: ['法式油封鴨腿外酥內嫩', '法式舒芙蕾驚艷', '低調隱密適合談心'],
-                category: '法式料理',
-                address: '台北市大安區仁愛路四段 27 巷',
-              ),
-            ],
-          ),
-          const ActionChipGroupComponent(
-            chips: [
-              ActionChipItem(
-                label: '🍷 詢問穿著與訂位注意事項',
-                action: 'query',
-                payload: {'prompt': '這兩家約會餐廳有服儀限制 (Dress Code) 或低消嗎？'},
-              ),
-              ActionChipItem(
-                label: '🎲 轉盤交給命運決定',
-                action: 'open_roulette',
-                payload: {
-                  'title': '約會餐廳命運二選一',
-                  'options': ['Bistro 9 燭光小館', 'L\'Atelier 精緻法式小館'],
-                },
-              ),
-            ],
-          ),
-        ],
-      );
-    }
+    final items = valid
+        .map((entry) {
+          final restaurant = entry.value;
+          final category = _formatCategories(restaurant);
+          return RestaurantComparisonItem(
+            id: entry.key,
+            name: _nonBlankName(restaurant),
+            rating: restaurant.rating ?? 4.5,
+            price: restaurant.price,
+            highlights: [if (category.isNotEmpty) category, '精選推薦'],
+            category: category.isNotEmpty ? category : null,
+            address: restaurant.location?.address1,
+            imageUrl: restaurant.imageUrl,
+          );
+        })
+        .toList(growable: false);
+    final names = _distinctNames(valid.map((e) => e.value));
 
-    // 通用覓食推薦
     return AiFoodieMessage.assistant(
-      text: '已為您精選評分最高且最具特色的熱門代表店家：',
+      text: '已為您從目前加載的周邊店家精選推薦：',
       components: [
-        const ComparisonMatrixComponent(
-          title: '熱門精選餐廳對比',
-          items: [
-            RestaurantComparisonItem(
-              id: 'top_1',
-              name: '鼎泰豐 (信義旗艦店)',
-              rating: 4.8,
-              price: '\$450/人',
-              highlights: ['黃金 18 摺小籠包', '排骨蛋炒飯粒粒分明', '極致貼心服務'],
-              category: '台灣小吃點心',
-              address: '台北市信義區市府路 45 號 B1',
-            ),
-            RestaurantComparisonItem(
-              id: 'top_2',
-              name: '阿城鵝肉 (吉林店)',
-              rating: 4.6,
-              price: '\$280/人',
-              highlights: ['米其林必比登推薦', '煙燻鵝肉鮮甜多汁', '鵝油拌飯香氣濃郁'],
-              category: '台菜小吃',
-              address: '台北市中山區吉林路 105 號',
-            ),
-            RestaurantComparisonItem(
-              id: 'top_3',
-              name: '一蘭拉麵 (台灣台北本店)',
-              rating: 4.5,
-              price: '\$350/人',
-              highlights: ['24 小時營業不打烊', '獨立味集中座位', '濃郁天然豚骨湯頭'],
-              category: '日式拉麵',
-              address: '台北市信義區松仁路 97 號',
-            ),
-          ],
-        ),
-        const ActionChipGroupComponent(
-          chips: [
-            ActionChipItem(
-              label: '🥢 推薦排隊小吃與熱門時段',
-              action: 'query',
-              payload: {'prompt': '這些人氣餐廳哪些時段比較不用排隊？'},
-            ),
-            ActionChipItem(
-              label: '🎲 轉盤抽籤：今晚吃哪家？',
-              action: 'open_roulette',
-              payload: {
-                'title': '今晚吃什麼？命運大轉盤',
-                'options': ['鼎泰豐 (信義旗艦店)', '阿城鵝肉 (吉林店)', '一蘭拉麵 (台灣台北本店)'],
-              },
-            ),
-          ],
-        ),
+        ComparisonMatrixComponent(title: '周邊推薦餐廳對比', items: items),
+        if (names.length >= 2)
+          ActionChipGroupComponent(
+            chips: [
+              ActionChipItem(
+                label: '🎲 轉盤抽籤：今晚吃哪家？',
+                action: 'open_roulette',
+                payload: {
+                  'title': '今晚吃什麼？命運大轉盤',
+                  'options': names.toList(growable: false),
+                },
+              ),
+            ],
+          ),
       ],
     );
   }
