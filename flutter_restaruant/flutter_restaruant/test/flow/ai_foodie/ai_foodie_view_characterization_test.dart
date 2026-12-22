@@ -233,6 +233,11 @@ void main() {
           _Data.full,
           candidateRestaurants: candidates,
         );
+        final card = find.ancestor(
+          of: find.text('野武士'),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.widget<InkWell>(card.first).onTap, isNull);
         await tester.tap(find.text('野武士'));
         await tester.pump();
         expect(h.routeArgs, isEmpty);
