@@ -77,7 +77,7 @@
 | **RatingStars 評分星等元件 (取代 11 張 PNG)** | ✅ 實查 `rating_stars.dart` 已實作並接線，PNG 與 `RatingHelper` 已移除 (PR #73 驗證) |
 | **iOS UIScene Lifecycle 支援遷移** | ✅ **已於 2026-08-23 完成**，正確掛載 `FlutterSceneDelegate` 並保留原生推播委派 |
 | **AI 多模態 Vision 菜單翻譯 (F-3.1)** | ✅ **已於 2026-09-12 完成 (Issue #115 / PR #116)**：以 `firebase_ai` + `gemini-3.5-flash-lite` 實現結構化 JSON 菜單辨識與過敏原標註，架構落地於 `lib/domain/`、`lib/data_layer/` 與 `lib/flow/menu_vision/`（34 測試全過零警告，獲 Linus 🟢 好品味與 Production-Ready 裁決；揭露 2 項架構微調 Action Items） |
-| **AI 智能覓食助理與 GenUI 決策畫布 (§2.3 F-3.3 / §7.4 情境 1 / M4)** | ✅ **已於 2026-09-22 完成 (Issue #123 / PR #124)**：以 `firebase_ai` + `gemini-3.5-flash-lite` 實現自然語言覓食對話、候選店家 Grounding、動態卡片（`comparison_matrix`、`decision_roulette`、`action_chips`）與轉盤隨機挑選抽籤，架構落地於 `lib/domain/`、`lib/data_layer/` 與 `lib/flow/ai_foodie/`；連帶重構多語系 ARB 抽取與認證錯誤解耦（`AuthFailureReason`）。*（註：§2.3 `F-3.2` 實指 0-100% 個人味蕾配對度，尚未實作）* |
+| **AI 智能覓食助理與 GenUI 決策畫布 (§2.3 F-3.3 / §7.4 情境 1 / M4)** | ✅ **已於 2026-09-22 完成 (Issue #123 / PR #124)**：以 `firebase_ai` + `gemini-3.5-flash-lite` 實現自然語言覓食對話、候選店家 Grounding、動態卡片（`comparison_matrix`、`decision_roulette`、`action_chips`）與轉盤隨機挑選抽籤，架構落地於 `lib/domain/`、`lib/data_layer/` 與 `lib/flow/ai_foodie/`；連帶重構多語系 ARB 抽取與認證錯誤解耦（`AuthFailureReason`）。2026-12-23 補強 Grounding（Issue #215 / PR #216）：原本只靠 prompt 約束，模型仍會捏造店家並導向 404 詳情頁；改為以候選清單過濾卡片與轉盤選項、只有真實店家可點擊，並刪除寫死的假店，文案與輸出語言跟隨 App 語系。*（註：§2.3 `F-3.2` 實指 0-100% 個人味蕾配對度，尚未實作）* |
 | **AI 餐廳評論智慧摘要與關鍵亮點 (§7.4 情境 3 部分 / M5-Review)** | ✅ **已於 2026-10-21 完成 (Issue #154 / PR #155)**：以 `firebase_ai` + `gemini-3.8-flash` 實現真實顧客短評之 Pros、Cons、Highlights 與 Summary 結構化提煉，架構落地於 `lib/domain/`、`lib/data_layer/` 與 `lib/flow/restaurant/`；包含防注入安全隔離標籤、零評論短路、獨立 ReviewSummaryBloc 狀態機、ReviewSummaryCard 骨架屏與重試機制（單元與 Widget 測試全數通過）。*（註：同情境下之 0-100% 味蕾相性度 `F-3.2` 仍待實作）* |
 | **Detail 核心欄位補齊與廢棄端點刪除 (A-8.8)** | ✅ **已於 2026-10-27 完成 (Issue #161 / PR #162)**：`YelpRestaurantDetailDto` 補齊 `id`、`price`、`url`、`display_phone` 等；`RestaurantDetailEntity` 補齊對應屬性；UI 改用 `displayPhone` 並加入 Yelp 外跳連結；刪除已廢除之 `APIClz.fetchToken`。 |
 | **測試 Mock 替身命名統一為 `_Mock` (E-8.7)** | ✅ **已於 2026-10-27 完成 (Issue #163 / PR #164)**：全專案單元測試檔內宣告之 mock 類別統一遵循 `_Mock` 前綴私有命名規範，與大型專案測試風格對齊。 |
@@ -96,7 +96,7 @@
 
 | 項目 | 現況 | 風險 / 影響 |
 | :--- | :--- | :--- |
-| 🚨 **修復 AdMob 廣告刊登合規性 (防欺騙性點擊/防版面突跳)** | ✅ **已於 2026-09-04 完成 (Issue #107)**：移至底部常駐、預留 50dp 佔位消除 CLS、加上頂部分隔邊框；2026-12-15 再修「無發布商內容畫面」放送限制（Issue #207 / PR #209）：主頁橫幅只在有餐廳列表或地圖時顯示，詳情頁插頁改為預載、離開已載入內容時才顯示 | **帳號與營收阻擋**：已徹底消除意外點擊與欺騙導入風險 |
+| 🚨 **修復 AdMob 廣告刊登合規性 (防欺騙性點擊/防版面突跳)** | ✅ **已於 2026-09-04 完成 (Issue #107)**：移至底部常駐、預留 50dp 佔位消除 CLS、加上頂部分隔邊框；2026-12-15 再修「無發布商內容畫面」放送限制（Issue #207 / PR #209）：主頁橫幅只在有餐廳列表或地圖時顯示，詳情頁插頁改為預載、離開已載入內容時才顯示；2026-12-23 再修「網站行為：瀏覽」違規（Issue #215 / PR #216）：AI 覓食助理不再推薦或導向不存在的店家，待新版上架後申請複審 | **帳號與營收阻擋**：已徹底消除意外點擊與欺騙導入風險 |
 | ✅ **自動化 CI/CD 發布流水線 (GitHub Actions)** | ✅ **已於 2026-09-08 完成 (Issue #113 / PR #114)**：基於 GitHub Actions 原生建構自動化發布工作流，支援 prod 雙平台/單平台 (Google Play / TestFlight) 與 dev (Firebase App Distribution) 自動化打包與分發 | **基礎設施地基完成**：徹底淘汰人工打包，多平台通道自動化分發 |
 | ✅ **Flutter SDK 版本遷移 (≥ 3.44.1)** | ✅ **已於 2026-08-26 完成**；2026-12-13 下限再提升至 `>=3.47.8`（Issue #206 / PR #208） | 已更新 pubspec.yaml 及 CI 工作流程至 3.44.1；後因 Firestore Apple SDK 須移除已撤銷信任的 eMudhra 中繼 CA，FlutterFire 插件升至修補版、iOS／macOS 釘 `firebase-ios-sdk 12.19.3`，pubspec.yaml 與 CI 隨官方要求改為 3.47.8 |
 | ✅ **iOS Swift Package Manager (SPM) 遷移** | ✅ **已於 2026-08-24 完成 (混合模式)** | 暫時保留 CocoaPods 回退相容，消除建置阻礙 |
