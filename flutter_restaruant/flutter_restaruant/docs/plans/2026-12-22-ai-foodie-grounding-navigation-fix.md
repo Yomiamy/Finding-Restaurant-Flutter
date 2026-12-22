@@ -190,6 +190,16 @@ MainPage (candidateRestaurants: List<RestaurantEntity>?)
    flutter test
    ```
 
+### Task 4：`MainPage` 候選清單修正（對應 AC-12）
+
+- `main_page.dart` 改傳 `_contentTracker.summaryInfos`；`main_page_test.dart` 驗證四種狀態。
+- `ai_foodie_view_characterization_test.dart` 補上假卡片 `InkWell.onTap` 為 `null` 的斷言。
+
+### Task 5：降級流程與輸出語言（對應 AC-13 ～ AC-15）
+
+- `ai_foodie_repo.dart`：`_parseResponse` 不再自行 catch，交由 `askAssistant` 統一降級；降級文案走 l10n、移除預設 4.5 分；system instruction 結尾附加輸出語言。
+- `ai_model_config.dart`：預設 instruction 移除「中山站」範例與繁體中文限制。
+
 ---
 
 ## 5. 破壞性與回滾邊界
@@ -199,9 +209,8 @@ MainPage (candidateRestaurants: List<RestaurantEntity>?)
   - `AiFoodieState()` 與 `AiFoodieState.initial()` 預設 `candidateById: const {}`，既有測試與呼叫端 100% 向後相容。
   - `ComparisonMatrixCard` 僅新增選填參數 `isNavigable`，既有呼叫點無須改動。
   - `AiFoodieSheet` 既有建構式參數不變，且修復 `AiFoodieSheet(bloc: customBloc)` 與 `AiFoodieSheet(candidateRestaurants:)` 的一致行為。
-  - `MainPage`、`RestaurantDetailPage`、`AdMob` 元件、`AiModelConfig` 零改動。
+  - `RestaurantDetailPage`、`AdMob` 元件零改動；`MainPage`、`AiModelConfig` 僅依 Task 4／5 調整。
 - **刻意行為變更（須註明於 PR）**：
   - 未對應 `candidateRestaurants` 的卡片不再產出（Repo 層）且不可點擊跳轉（UI 層），反映於 `ai_foodie_view_characterization_test.dart` 與 `ai_foodie_repo_test.dart`。
-- **已知保留範圍（非本次目標）**：
-  - `_generateSmartFallback` 在有效真實候選 `≥ 2` 家時的提示文字仍維持既有中文文案（符合 AC-3 既有行為且不造成 404），不於本次擴張修改。
+  - LLM 回應格式不符時不再顯示原文，改走降級流程（`ai_foodie_repo_test.dart` 對應測試的期望值因此改變）。
 - **回滾方式**：所有變更集中於 5 個業務檔案與 l10n／測試檔，單一 `git revert` 即可完整回滾，無資料庫 schema 或遠端設定遷移。

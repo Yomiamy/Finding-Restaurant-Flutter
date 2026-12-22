@@ -83,6 +83,13 @@ Google AdMob 政策中心針對已審查版本 `2.6.0` 回報政策問題 **「�
 - **AC-10**：`flutter analyze` 維持 `No issues found!`，`flutter test` 全數通過。
 - **AC-11**：遵守 `.claude/rules/flutter-styles.md` 編碼規範（含 const、null 安全、型別安全與 Widget 拆分類別原則）。
 
+### 3.5 審查後追加（使用者於 2026-12-23 確認納入）
+
+- **AC-12**：`MainPage` 傳給 `AiFoodieSheet` 的候選店家一律等於畫面上的清單（`MainContentTracker.summaryInfos`），包含載入更多成功（`LoadMoreSuccess`）與載入更多失敗之後。
+- **AC-13**：LLM 回應格式不符時走與推論異常相同的降級流程，不把原始 JSON 顯示給使用者。
+- **AC-14**：降級推薦的文案全數走 l10n；店家沒有評分時不編造分數（取代 AC-3 中的既有預設 4.5 分與中文文案）。
+- **AC-15**：送給 LLM 的 system instruction 結尾依 App 語系指定輸出語言，Remote Config 覆寫 instruction 時同樣生效；程式碼預設 instruction 不含特定地名與輸出語言限制。
+
 ---
 
 ## 4. 範圍
@@ -94,11 +101,11 @@ Google AdMob 政策中心針對已審查版本 `2.6.0` 回報政策問題 **「�
 3. `getInitialSuggestions()` 歡迎語與預設引導標籤（含 `label` 與 `prompt`）改為不綁地區並接入 l10n（`intl_en.arb` / `intl_zh_TW.arb` + 重新產生 `lib/generated/`）。
 4. 對應測試更新與新增。
 
-### 4.2 不做（使用者已確認）
+### 4.2 不做（使用者已確認；2026-12-23 依 §3.5 調整）
 
-- **不動 `MainPage` 的 AI Foodie 按鈕**：維持隨時可開啟，無附近餐廳時改為純文字建議與引導，不停用或隱藏入口。
+- **不動 `MainPage` 的 AI Foodie 按鈕**：維持隨時可開啟，無附近餐廳時改為純文字建議與引導，不停用或隱藏入口；僅修正傳入的候選清單（AC-12）。
 - **不動任何 AdMob 程式碼與版位**：`MainBannerSlot`、`BannerAD`、`InterstitialAD` 維持原狀。
-- **不動 `AiModelConfig.defaultAiFoodieSystemInstruction` 與 Firebase Remote Config**：不更動既有 prompt 內容或遠端設定鍵值。
+- **不動 Firebase Remote Config 的線上設定值**：程式碼內的預設 instruction 依 AC-15 調整，遠端值由使用者另行決定。
 - **不動 `RestaurantDetailPage`**：詳情頁對真正失效之 Yelp ID 顯示「找不到餐廳」屬正常錯誤處理，不在本次修改範圍。
 - **不包含發版、版號調整與 AdMob 後台送審操作**。
 
