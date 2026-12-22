@@ -56,7 +56,7 @@
 | [`lib/domain/entities/auth_failure_reason.dart`](../../lib/domain/entities/auth_failure_reason.dart) | `AuthFailureReason` | 登入與認證失敗領域列舉（Domain Enum），消滅 Manager 與 Repository 硬編碼字串。 |
 | [`lib/domain/entities/a2ui_component.dart`](../../lib/domain/entities/a2ui_component.dart) | `A2UIComponent`<br>`DishCatalogComponent`<br>`ComparisonMatrixComponent`<br>`DecisionRouletteComponent`<br>`ActionChipGroupComponent`<br>`FallbackMarkdownComponent` | GenUI / A2UI 宣告式動態元件 Sealed Class 階層。子類別以 `@JsonSerializable` 產生欄位序列化；基底類別的 `fromJson` 分派器與 `toEnvelopeJson()` 處理協定外殼。 |
 | [`lib/domain/entities/entity_json_converters.dart`](../../lib/domain/entities/entity_json_converters.dart) | `stringListFromJson`<br>`mapListFromJson` | entity 共用的 JSON 清單轉換函式（過濾非預期元素）。 |
-| [`lib/domain/entities/restaurant_entity.dart`](../../lib/domain/entities/restaurant_entity.dart) | `RestaurantEntity` | 餐廳摘要業務模型。持有 `fromDto` 具名建構式與 `copyWith`，欄位全 nullable 以容忍 Yelp 回傳缺漏。 |
+| [`lib/domain/entities/restaurant_entity.dart`](../../lib/domain/entities/restaurant_entity.dart) | `RestaurantEntity` | 餐廳摘要業務模型。持有 `fromDto` 具名建構式與 `copyWith`，欄位全 nullable 以容忍 Yelp 回傳缺漏。`RestaurantEntityListX.indexById()` 以去空白的 id 建立索引，為 AI 覓食助理認定「真實店家」的共用依據。 |
 | [`lib/domain/entities/restaurant_detail_entity.dart`](../../lib/domain/entities/restaurant_detail_entity.dart) | `RestaurantDetailEntity` | 餐廳詳情業務模型（含營業時間、座標、照片集）。 |
 | [`lib/domain/entities/review_entity.dart`](../../lib/domain/entities/review_entity.dart) | `ReviewEntity` | 評論集合業務模型。 |
 | [`lib/domain/entities/review_detail_entity.dart`](../../lib/domain/entities/review_detail_entity.dart) | `ReviewDetailEntity` | 單筆評論內容。 |
@@ -79,7 +79,7 @@
 | [`lib/data_layer/repositories/sign_in_repo.dart`](../../lib/data_layer/repositories/sign_in_repo.dart) | `SignInRepo` | `SignInRepository` 實作，串接各登入 Manager 並轉出 `UserEntity`。 |
 | [`lib/data_layer/repositories/settings_repo.dart`](../../lib/data_layer/repositories/settings_repo.dart) | `SettingsRepo` | `SettingsRepository` 實作（`const` 建構式，無狀態）。 |
 | [`lib/data_layer/repositories/menu_vision_repo.dart`](../../lib/data_layer/repositories/menu_vision_repo.dart) | `MenuVisionRepo` | `MenuVisionRepository` 實作。串接 `FirebaseAI` 進行結構化菜單視覺辨識與過敏原解析，模型與 system instruction 由 `AiModelConfig` 提供。解析失敗直接拋出例外，由 `MenuVisionBloc` 處理。 |
-| [`lib/data_layer/repositories/ai_foodie_repo.dart`](../../lib/data_layer/repositories/ai_foodie_repo.dart) | `AiFoodieRepo` | `AiFoodieRepository` 實作。串接 `FirebaseAI` 進行自然語言意圖理解、真實候選店家比對與 GenUI 元件生成，模型、temperature 與 system instruction 由 `AiModelConfig` 提供。 |
+| [`lib/data_layer/repositories/ai_foodie_repo.dart`](../../lib/data_layer/repositories/ai_foodie_repo.dart) | `AiFoodieRepo` | `AiFoodieRepository` 實作。串接 `FirebaseAI` 進行自然語言意圖理解、真實候選店家比對與 GenUI 元件生成，模型、temperature 與 system instruction 由 `AiModelConfig` 提供，結尾另依 App 語系附加輸出語言。回傳前以候選清單過濾比對卡片與轉盤選項，對應不到真實店家的一律移除；推論失敗或格式不符時改用真實候選降級，不足 2 家只回文字引導。 |
 | [`lib/data_layer/repositories/review_summary_repo.dart`](../../lib/data_layer/repositories/review_summary_repo.dart) | `ReviewSummaryRepo` | `ReviewSummaryRepository` 實作。串接 `FirebaseAI` 提煉餐廳真實顧客短評之 Pros、Cons、Highlights 與 Summary。 |
 | [`lib/data_layer/repositories/yelp_business_repo.dart`](../../lib/data_layer/repositories/yelp_business_repo.dart) | `YelpBusinessRepo` | `YelpBusinessRepository` 實作。轉發至 `APIClz`，固定帶 `Constants.locale`、陣列參數以逗號串接、`transaction_type` 固定為 `delivery`；不 catch，`DioException` 原樣拋出。 |
 | [`lib/data_layer/repositories/yelp_event_repo.dart`](../../lib/data_layer/repositories/yelp_event_repo.dart) | `YelpEventRepo` | `YelpEventRepository` 實作，轉發至 `APIClz`（同上慣例）。 |
@@ -138,7 +138,7 @@
 | [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget`<br>`mainNavItems` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）；`mainNavItems` 是 Drawer 與 `MainNavRail` 共用的導覽項目唯一來源。 |
 | [`lib/flow/main/view/main_nav_rail.dart`](../../lib/flow/main/view/main_nav_rail.dart) | `MainNavRail` | expanded（寬 ≥ 840）主頁的常駐 `NavigationRail`，項目與 Drawer 共用、全為動作、無選取態。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
-| [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致。 |
+| [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致；AI 覓食助理的候選店家也取自此清單。 |
 | [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）。 |
 | [`lib/flow/main/view/map_widget.dart`](../../lib/flow/main/view/map_widget.dart) | `MapWidget` | Google Maps 地圖與 Marker 呈現，右上角自訂定位按鈕與底部橫向餐廳卡片預覽。 |
 | [`lib/flow/main/view/restaurant_info_list_widget.dart`](../../lib/flow/main/view/restaurant_info_list_widget.dart) | `RestaurantInfoListWidget` | 餐廳列表（已移除內嵌廣告，含載入更多指示器）。 |
@@ -191,10 +191,10 @@
 | [`lib/flow/menu_vision/view/menu_vision_sheet.dart`](../../lib/flow/menu_vision/view/menu_vision_sheet.dart) | `MenuVisionSheet` | 底部動態彈出式菜單看板（包含拍照/選圖、類別 Tab、點餐試算與重試）。 |
 | [`lib/flow/menu_vision/view/dish_card.dart`](../../lib/flow/menu_vision/view/dish_card.dart) | `DishCard` | 單道菜色卡片元件（雙語菜名、價格格式化、點餐數量控制）。 |
 | [`lib/flow/menu_vision/view/allergen_badge.dart`](../../lib/flow/menu_vision/view/allergen_badge.dart) | `AllergenBadge` | 食材過敏原與辣度警示膠囊標籤（色彩語意化）。 |
-| [`lib/flow/ai_foodie/bloc/ai_foodie_bloc.dart`](../../lib/flow/ai_foodie/bloc/ai_foodie_bloc.dart) | `AiFoodieBloc` | AI 智能覓食助理業務邏輯（管理對話歷程、請求 Token 版本控制與樂觀更新）。 |
+| [`lib/flow/ai_foodie/bloc/ai_foodie_bloc.dart`](../../lib/flow/ai_foodie/bloc/ai_foodie_bloc.dart) | `AiFoodieBloc` | AI 智能覓食助理業務邏輯（管理對話歷程、請求 Token 版本控制與樂觀更新）。`AiFoodieState.candidateById` 保存真實店家索引，供 View 判斷卡片能否導航。 |
 | [`lib/flow/ai_foodie/models/ai_foodie_model.dart`](../../lib/flow/ai_foodie/models/ai_foodie_model.dart) | `AiFoodieMessageModel`<br>`A2UIComponentModel`（sealed） | AI 覓食 UI model（欄位 non-null），`AiFoodieState.messageModels` 由 entity 即時轉換。 |
 | [`lib/flow/ai_foodie/view/ai_foodie_sheet.dart`](../../lib/flow/ai_foodie/view/ai_foodie_sheet.dart) | `AiFoodieSheet` | 底部對話畫布視窗（包含對話串流、GenUI 動態元件容器與輸入欄；輸入欄以 Enter／numpadEnter 送出，IME 組字中或載入中不送出）。 |
-| [`lib/flow/ai_foodie/view/comparison_matrix_card.dart`](../../lib/flow/ai_foodie/view/comparison_matrix_card.dart) | `ComparisonMatrixCard` | 橫向滑動餐廳比對卡片（支援特色標籤、評分、價格及點擊導航至詳情頁）。 |
+| [`lib/flow/ai_foodie/view/comparison_matrix_card.dart`](../../lib/flow/ai_foodie/view/comparison_matrix_card.dart) | `ComparisonMatrixCard` | 橫向滑動餐廳比對卡片（支援特色標籤、評分、價格及點擊導航至詳情頁）。只有對應到真實店家的卡片可點擊；沒有評分時不顯示星等。 |
 | [`lib/flow/ai_foodie/view/decision_roulette_dialog.dart`](../../lib/flow/ai_foodie/view/decision_roulette_dialog.dart) | `DecisionRouletteDialog` | 轉盤隨機挑選對話框（視覺化動態指針、勝選呈現與再轉一次控制）。 |
 | [`lib/flow/signinup/view/auth_failure_l10n_extension.dart`](../../lib/flow/signinup/view/auth_failure_l10n_extension.dart) | `AuthFailureL10n` | 將 `AuthFailureReason` 領域錯誤列舉映射為本地化 SnackBar 錯誤文字的擴充。 |
 

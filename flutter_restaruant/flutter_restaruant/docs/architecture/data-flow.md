@@ -550,7 +550,7 @@ Inspector 的 pending→complete 機制靠 `options.extra` 傳遞：`onRequest` 
 [使用者] (點擊首頁搜尋列 ✨ AI 按鈕或 Action Chip)
    │
    ▼
-[MainPage] ──► showModalBottomSheet ──► AiFoodieSheet
+[MainPage] ──► showModalBottomSheet ──► AiFoodieSheet(candidateRestaurants: MainContentTracker.summaryInfos)
    │
    ▼
 AiFoodieBloc (BlocProvider)
@@ -586,6 +586,8 @@ AiFoodieBloc (BlocProvider)
    │        │         ▼
    │        │   返回 Structured JSON
    │        │         │ 解析至 AiFoodieMessage & A2UIComponent
+   │        │         │ 白名單過濾：比對卡片、轉盤選項只留候選清單內的店家，欄位以真實資料覆蓋
+   │        │         │ 推論失敗／格式不符 → 以真實候選降級（不足 2 家只回文字引導）
    │        │         ▼
    │        │   AiFoodieMessage.assistant(text, components: [
    │        │     ComparisonMatrixComponent,
@@ -599,7 +601,7 @@ AiFoodieBloc (BlocProvider)
    │        │           AiFoodieSheet (動態畫布渲染)
    │        │             ├─ 對話氣泡 (User / Assistant)
    │        │             ├─ ComparisonMatrixCard (橫向滾動餐廳比較卡)
-   │        │             │    └─ 點擊跳轉至 RestaurantDetailPage
+   │        │             │    └─ id 存在於 state.candidateById 才可點擊，以真實 entity 跳轉至 RestaurantDetailPage
    │        │             ├─ DecisionRouletteCard / Dialog (命運轉盤隨機挑選)
    │        │             └─ ActionChipGroup (點擊快捷發送 query)
    │        │
