@@ -251,20 +251,46 @@ void main() {
       expect(matrix.items?.map((e) => e.id), ['r1', 'r2']);
     });
 
-    test('askAssistant 回應 JSON 結構型別不符時降級為原文且不拋', () async {
+    test('askAssistant 回應格式不符時改用真實候選降級，不把原始 JSON 顯示給使用者', () async {
+      const candidates = [
+        RestaurantEntity(id: 'r1', name: 'Real 1'),
+        RestaurantEntity(id: 'r2', name: 'Real 2'),
+      ];
       for (final raw in [
         '[1, 2]',
         '{"text": 1}',
         '{"text": "hi", "components": "x"}',
+        '{"text": "hi", "components": [{"component_type": "comparison_matrix",',
+        jsonEncode({
+          'text': 'hi',
+          'components': [
+            {
+              'component_type': 'comparison_matrix',
+              'data': {
+                'items': [
+                  {'id': 123, 'name': 'FAKE SHOP'},
+                ],
+              },
+            },
+          ],
+        }),
       ]) {
         final repo = AiFoodieRepo(
           promptExecutor: (prompt, history, {candidateRestaurants}) async =>
               raw,
         );
 
-        final message = await repo.askAssistant('任意');
-        expect(message.text, raw);
-        expect(message.components, [FallbackMarkdownComponent(text: raw)]);
+        final guidance = await repo.askAssistant('任意');
+        expect(guidance.text, S.current.ai_foodie_fallback_no_candidates);
+        expect(guidance.components ?? const [], isEmpty);
+
+        final grounded = await repo.askAssistant(
+          '任意',
+          candidateRestaurants: candidates,
+        );
+        expect(grounded.text, S.current.ai_foodie_fallback_intro);
+        final matrix = grounded.components?.first as ComparisonMatrixComponent;
+        expect(matrix.items?.map((e) => e.name), ['Real 1', 'Real 2']);
       }
     });
 

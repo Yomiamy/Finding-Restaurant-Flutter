@@ -117,7 +117,7 @@ class AiFoodieRepo implements AiFoodieRepository {
         return _parseResponse(text, candidateRestaurants: candidateRestaurants);
       }
     } on Exception catch (e, st) {
-      // 網路中斷或 API 異常時優雅降級為本地智慧推薦引擎；Error（程式 bug）不攔截。
+      // 網路中斷、API 異常或回應格式不符時優雅降級為本地智慧推薦引擎；Error（程式 bug）不攔截。
       Logger().e(
         'AI assistant request failed, falling back to local recommendations',
         error: e,
@@ -215,46 +215,36 @@ class AiFoodieRepo implements AiFoodieRepository {
     return jsonEncode(payload);
   }
 
+  /// 格式不符時拋出例外，由 [askAssistant] 統一降級：
+  /// 原始 JSON 可能含未經白名單過濾的店家，不可直接顯示。
   AiFoodieMessage _parseResponse(
     String rawJson, {
     required List<RestaurantEntity>? candidateRestaurants,
   }) {
-    try {
-      final decoded = switch (jsonDecode(rawJson)) {
-        final Map<String, Object?> m => m,
-        final v => throw FormatException('response must be an object', v),
-      };
-      final text = switch (decoded['text']) {
-        null => S.current.ai_foodie_default_intro,
-        final String s => s,
-        final v => throw FormatException('text must be a string', v),
-      };
-      final rawComponents = switch (decoded['components']) {
-        null => const <Object?>[],
-        final List<Object?> l => l,
-        final v => throw FormatException('components must be an array', v),
-      };
-      final components = rawComponents
-          .whereType<Map<String, Object?>>()
-          .map(A2UIComponent.fromJson)
-          .where((comp) => comp is! FallbackMarkdownComponent)
-          .toList(growable: false);
+    final decoded = switch (jsonDecode(rawJson)) {
+      final Map<String, Object?> m => m,
+      final v => throw FormatException('response must be an object', v),
+    };
+    final text = switch (decoded['text']) {
+      null => S.current.ai_foodie_default_intro,
+      final String s => s,
+      final v => throw FormatException('text must be a string', v),
+    };
+    final rawComponents = switch (decoded['components']) {
+      null => const <Object?>[],
+      final List<Object?> l => l,
+      final v => throw FormatException('components must be an array', v),
+    };
+    final components = rawComponents
+        .whereType<Map<String, Object?>>()
+        .map(A2UIComponent.fromJson)
+        .where((comp) => comp is! FallbackMarkdownComponent)
+        .toList(growable: false);
 
-      return AiFoodieMessage.assistant(
-        text: text,
-        components: _groundComponents(components, candidateRestaurants),
-      );
-    } on Exception catch (e, st) {
-      Logger().e(
-        'Failed to parse AI response, falling back to raw text',
-        error: e,
-        stackTrace: st,
-      );
-      return AiFoodieMessage.assistant(
-        text: rawJson,
-        components: [FallbackMarkdownComponent(text: rawJson)],
-      );
-    }
+    return AiFoodieMessage.assistant(
+      text: text,
+      components: _groundComponents(components, candidateRestaurants),
+    );
   }
 
   /// 只留下能對應到真實候選店家的內容。
