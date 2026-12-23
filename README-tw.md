@@ -8,6 +8,10 @@
   <a href="README.md">English</a> | <b>繁體中文</b>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Yomiamy/Finding-Restaurant-Flutter/actions/workflows/release.yml"><img src="https://github.com/Yomiamy/Finding-Restaurant-Flutter/actions/workflows/release.yml/badge.svg" alt="Build and Release" /></a>
+</p>
+
 ---
 
 ## 📖 專案簡介

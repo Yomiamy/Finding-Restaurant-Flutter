@@ -1,5 +1,7 @@
 # flutter_restaruant
 
+[![Build and Release](https://github.com/Yomiamy/Finding-Restaurant-Flutter/actions/workflows/release.yml/badge.svg)](https://github.com/Yomiamy/Finding-Restaurant-Flutter/actions/workflows/release.yml)
+
 Yelp restaurant searching in Flutter
 
 ## Getting Started
