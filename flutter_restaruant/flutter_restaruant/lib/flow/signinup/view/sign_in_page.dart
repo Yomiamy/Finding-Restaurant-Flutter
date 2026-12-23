@@ -147,6 +147,7 @@ class _SignInPageState extends State<SignInPage> {
       Navigator.of(context).pushNamedAndRemoveUntil(
         MainPage.routeName,
         ModalRoute.withName(SplashPage.routeName),
+        arguments: ModalRoute.of(context)?.settings.arguments,
       );
 
   /// 驗證表單並存值，通過才執行 [onValid]。
