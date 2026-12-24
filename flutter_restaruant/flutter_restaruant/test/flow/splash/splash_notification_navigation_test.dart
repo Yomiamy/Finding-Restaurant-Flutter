@@ -30,6 +30,8 @@ class _MockMainBloc extends MockBloc<MainEvent, MainState>
 
 class _Data {
   static const storeId = 'store-1';
+  static const mail = 'user@example.com';
+  static const passwd = 'passwd';
   static const user = UserEntity(type: AccountTypeModel.google, uid: 'uid-1');
 }
 
@@ -37,7 +39,10 @@ class _Data {
 void main() {
   setUpAll(() => registerFallbackValue(AccountTypeModel.none));
 
+  late _MockSignInRepository signInRepository;
+
   setUp(() {
+    signInRepository = _MockSignInRepository();
     // 永不完成的初始化：廣告停在佔位狀態，不碰 AdMob platform channel。
     getIt.registerSingleton<BannerADState>(
       BannerADState(Completer<InitializationStatus>().future),
@@ -75,7 +80,6 @@ void main() {
             null,
           );
 
-    final signInRepository = _MockSignInRepository();
     when(
       () => signInRepository.signInUp(
         accountType: any(named: 'accountType'),
@@ -83,7 +87,11 @@ void main() {
         mail: any(named: 'mail'),
         passwd: any(named: 'passwd'),
       ),
-    ).thenAnswer((_) async => Tuple2(autoSignInUser, null));
+    ).thenAnswer((invocation) async {
+      final isAuto =
+          invocation.namedArguments[#accountType] == AccountTypeModel.auto;
+      return Tuple2(isAuto ? autoSignInUser : _Data.user, null);
+    });
     final mainBloc = _MockMainBloc();
     whenListen(
       mainBloc,
@@ -157,6 +165,38 @@ void main() {
 
       expect(opened, _Data.storeId);
     });
+
+    for (final (action, isSignUp) in [
+      ('Email 登入', false),
+      ('Email 註冊', true),
+    ]) {
+      testWidgets('自動登入失敗、改以 $action：仍打開推播指定的餐廳', (tester) async {
+        final opened = await launch(
+          tester,
+          pushedStoreId: _Data.storeId,
+          onSignInPage: () async {
+            final fields = find.byType(TextFormField);
+            await tester.enterText(fields.first, _Data.mail);
+            await tester.enterText(fields.last, _Data.passwd);
+            final button = find.text(
+              isSignUp ? S.current.signup_title : S.current.signin_btn_title,
+            );
+            await tester.ensureVisible(button);
+            await tester.tap(button);
+          },
+        );
+
+        expect(opened, _Data.storeId);
+        verify(
+          () => signInRepository.signInUp(
+            accountType: AccountTypeModel.mail,
+            isSignUp: isSignUp,
+            mail: _Data.mail,
+            passwd: _Data.passwd,
+          ),
+        ).called(1);
+      });
+    }
 
     testWidgets('訪客：略過登入頁，直接打開推播指定的餐廳', (tester) async {
       final opened = await launch(
