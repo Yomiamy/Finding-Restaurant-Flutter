@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -5,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_restaruant/app/constants/constants_barrel.dart';
 import 'package:flutter_restaruant/data_layer/models/model_barrel.dart';
@@ -12,11 +14,16 @@ import 'package:flutter_restaruant/domain/domain_barrel.dart';
 import 'package:flutter_restaruant/features/manager/manager_barrel.dart';
 import 'package:flutter_restaruant/features/utils/utils_barrel.dart';
 import 'package:flutter_restaruant/flow/main/view/view_barrel.dart';
+import 'package:flutter_restaruant/flow/signinup/bloc/bloc_barrel.dart';
 import 'package:flutter_restaruant/flow/signinup/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/splash/view/view_barrel.dart';
+import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_restaruant/main.dart' show navigatorKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockSignInRepository extends Mock implements SignInRepository {}
 
 class _Data {
   static const storeId = 'store-1';
@@ -29,6 +36,9 @@ class _Data {
   static const localAuthChannel = MethodChannel(
     'plugins.flutter.io/local_auth',
   );
+  static const user = UserEntity(type: AccountTypeModel.google, uid: 'uid-1');
+  static AccountModel get account =>
+      AccountModel(type: AccountType.google, uid: 'uid-1');
   static const pushData = {Constants.fcmNotificationPayloadKeyStoreId: storeId};
 }
 
@@ -37,6 +47,7 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
 
   setUpAll(() async {
+    registerFallbackValue(AccountTypeModel.none);
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -122,12 +133,26 @@ void main() {
   });
 
   group('從背景點推播', () {
-    /// 停在 [currentPage] 時點推播，回傳點擊後堆疊中唯一頁面收到的餐廳 id。
-    Future<String?> tapPushOn(
-      WidgetTester tester, {
-      required String currentPage,
-      required String expectedPage,
-    }) async {
+    // 每次 init() 都會再註冊一個 listener，所以這裡會連續觸發多次；
+    // 每次的結果都相同，不影響最後的狀態。
+    Future<void> tapPush() => messenger.handlePlatformMessage(
+      _Data.messagingChannel.name,
+      _Data.messagingChannel.codec.encodeMethodCall(
+        const MethodCall('Messaging#onMessageOpenedApp', {
+          'data': _Data.pushData,
+        }),
+      ),
+      (_) {},
+    );
+
+    String? storeIdOf(WidgetTester tester, Finder page) =>
+        (ModalRoute.of(tester.element(page))!.settings.arguments
+                as Tuple2<RestaurantEntity, dynamic>?)
+            ?.item1
+            .id;
+
+    /// 停在主頁時點推播，回傳點擊後堆疊中唯一的主頁收到的餐廳 id。
+    Future<String?> tapPushOnMain(WidgetTester tester) async {
       await initManager();
       await tester.pumpWidget(
         MaterialApp(
@@ -140,29 +165,14 @@ void main() {
         ),
       );
       // ignore: unawaited_futures
-      navigatorKey.currentState!.pushReplacementNamed(currentPage);
+      navigatorKey.currentState!.pushReplacementNamed(MainPage.routeName);
       await tester.pumpAndSettle();
 
-      // 每次 init() 都會再註冊一個 listener，所以這裡會連續觸發多次；
-      // 每次都清空堆疊，不影響最後的結果。
-      await messenger.handlePlatformMessage(
-        _Data.messagingChannel.name,
-        _Data.messagingChannel.codec.encodeMethodCall(
-          const MethodCall('Messaging#onMessageOpenedApp', {
-            'data': _Data.pushData,
-          }),
-        ),
-        (_) {},
-      );
+      await tapPush();
       await tester.pumpAndSettle();
 
-      final page = find.text(expectedPage);
-      expect(page, findsOneWidget);
       expect(find.byType(Text, skipOffstage: false), findsOneWidget);
-      final arguments =
-          ModalRoute.of(tester.element(page))!.settings.arguments
-              as Tuple2<RestaurantEntity, dynamic>?;
-      return arguments?.item1.id;
+      return storeIdOf(tester, find.text(MainPage.routeName));
     }
 
     setUp(() async {
@@ -170,41 +180,88 @@ void main() {
       await SignInManager().loadPrefs();
     });
 
-    testWidgets('停在登入頁：留在登入頁並帶上餐廳，不越過登入進主頁', (tester) async {
-      final storeId = await tapPushOn(
-        tester,
-        currentPage: SignInPage.routeName,
-        expectedPage: SignInPage.routeName,
-      );
+    for (final (moment, delay) in [
+      ('立刻', const Duration(milliseconds: 100)),
+      ('稍後', const Duration(seconds: 2)),
+    ]) {
+      testWidgets('登入進行中點推播、$moment登入成功：進主頁並帶上這次的餐廳', (tester) async {
+        final signIn = Completer<Tuple2<UserEntity?, AuthFailureReason?>>();
+        final repository = _MockSignInRepository();
+        when(
+          () => repository.signInUp(
+            accountType: any(named: 'accountType'),
+            isSignUp: any(named: 'isSignUp'),
+            mail: any(named: 'mail'),
+            passwd: any(named: 'passwd'),
+          ),
+        ).thenAnswer(
+          (invocation) async =>
+              // 沒有既有憑證，自動登入失敗；等待中的是使用者按下的 Google 登入。
+              invocation.namedArguments[#accountType] == AccountTypeModel.auto
+              ? const Tuple2(null, null)
+              : await signIn.future,
+        );
+        await initManager();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigatorKey,
+            localizationsDelegates: const [S.delegate],
+            supportedLocales: S.delegate.supportedLocales,
+            routes: {
+              SplashPage.routeName: (_) => const Scaffold(),
+              SignInPage.routeName: (_) => BlocProvider<SignInBloc>(
+                create: (_) => SignInBloc(repository: repository),
+                child: const SignInPage(),
+              ),
+              MainPage.routeName: (_) => const Text(MainPage.routeName),
+            },
+          ),
+        );
+        // 登入頁帶著較早一則推播的餐廳。
+        // ignore: unawaited_futures
+        navigatorKey.currentState!.pushReplacementNamed(
+          SignInPage.routeName,
+          arguments: const Tuple2<RestaurantEntity, dynamic>(
+            RestaurantEntity(id: 'older-store'),
+            null,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final signInPage = tester.state(find.byType(SignInPage));
+        BlocProvider.of<SignInBloc>(
+          signInPage.context,
+        ).add(GoogleSignInEvent());
+        // 登入中有無限動畫，之後不能用 pumpAndSettle。
+        await tester.pump();
 
-      expect(storeId, _Data.storeId);
-    });
+        await tapPush();
+        await tester.pump();
+        await tester.pump(delay);
+        // 仍是同一個登入頁：使用者輸入到一半的內容不會消失。
+        expect(tester.state(find.byType(SignInPage)), same(signInPage));
+
+        SignInManager().accountDto = _Data.account;
+        signIn.complete(const Tuple2(_Data.user, null));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.byType(SignInPage, skipOffstage: false), findsNothing);
+        expect(storeIdOf(tester, find.text(MainPage.routeName)), _Data.storeId);
+        expect(FcmManager().initialArguments, isNull);
+      });
+    }
 
     testWidgets('已登入：堆疊只留一個帶著餐廳的主頁', (tester) async {
-      SignInManager().accountDto = AccountModel(
-        type: AccountType.google,
-        uid: 'uid-1',
-      );
+      SignInManager().accountDto = _Data.account;
 
-      final storeId = await tapPushOn(
-        tester,
-        currentPage: MainPage.routeName,
-        expectedPage: MainPage.routeName,
-      );
-
-      expect(storeId, _Data.storeId);
+      expect(await tapPushOnMain(tester), _Data.storeId);
     });
 
     testWidgets('訪客：堆疊只留一個帶著餐廳的主頁', (tester) async {
       await SignInManager().markAsGuest();
 
-      final storeId = await tapPushOn(
-        tester,
-        currentPage: MainPage.routeName,
-        expectedPage: MainPage.routeName,
-      );
-
-      expect(storeId, _Data.storeId);
+      expect(await tapPushOnMain(tester), _Data.storeId);
     });
   });
 }

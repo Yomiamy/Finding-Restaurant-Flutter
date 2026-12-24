@@ -11,7 +11,6 @@ import '../../app/constants/constants_barrel.dart';
 import '../utils/utils_barrel.dart';
 import '../../app/firebase_options.dart';
 import '../../flow/main/view/view_barrel.dart';
-import '../../flow/signinup/view/view_barrel.dart';
 import '../../main.dart';
 import 'sign_in_manager.dart';
 
@@ -35,6 +34,7 @@ class FcmManager {
   late final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  /// 尚未打開的推播餐廳，由下一個進主頁的頁面取出並清空。
   Tuple2? initialArguments;
 
   /// 推播資料帶有餐廳時，轉成 [MainPage] 接收的 route arguments，否則為 null。
@@ -50,17 +50,21 @@ class FcmManager {
   void _firebaseMessagingOpenHandler(RemoteMessage message) async {
     debugPrint('Handling a message open: ${message.messageId}');
 
-    // 與冷啟動相同：未登入也不是訪客時先回登入頁，完成後由它把 arguments
-    // 接續傳給主頁。直接進主頁會讓使用者停在兩種身分都不是的狀態。
+    final arguments = _argumentsFrom(message.data);
     final signInManager = SignInManager();
-    final canEnterMain =
-        signInManager.isGuest || signInManager.accountDto != null;
+
+    // 未登入也不是訪客，表示正停在登入頁：留在原頁，完成後由它帶著餐廳進主頁。
+    // 換頁會讓進行中的登入結果沒有頁面接收，使用者登入成功卻停在登入頁。
+    if (!signInManager.isGuest && signInManager.accountDto == null) {
+      initialArguments = arguments;
+      return;
+    }
 
     unawaited(
       navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        canEnterMain ? MainPage.routeName : SignInPage.routeName,
+        MainPage.routeName,
         (route) => false,
-        arguments: _argumentsFrom(message.data),
+        arguments: arguments,
       ),
     );
   }
