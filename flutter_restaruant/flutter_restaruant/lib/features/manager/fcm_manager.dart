@@ -11,7 +11,9 @@ import '../../app/constants/constants_barrel.dart';
 import '../utils/utils_barrel.dart';
 import '../../app/firebase_options.dart';
 import '../../flow/main/view/view_barrel.dart';
+import '../../flow/signinup/view/view_barrel.dart';
 import '../../main.dart';
+import 'sign_in_manager.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -35,22 +37,30 @@ class FcmManager {
 
   Tuple2? initialArguments;
 
+  /// 推播資料帶有餐廳時，轉成 [MainPage] 接收的 route arguments，否則為 null。
+  Tuple2<RestaurantEntity, dynamic>? _argumentsFrom(Map<String, dynamic> data) {
+    final String? storeId = data[Constants.fcmNotificationPayloadKeyStoreId];
+    if (storeId == null || storeId.isEmpty) return null;
+    return Tuple2<RestaurantEntity, dynamic>(
+      RestaurantEntity(id: storeId),
+      null,
+    );
+  }
+
   void _firebaseMessagingOpenHandler(RemoteMessage message) async {
     debugPrint('Handling a message open: ${message.messageId}');
 
-    String? storeId = message.data[Constants.fcmNotificationPayloadKeyStoreId];
-    Tuple2? arguments;
-
-    if (storeId != null && storeId.isNotEmpty) {
-      RestaurantEntity summaryInfo = RestaurantEntity(id: storeId);
-      arguments = Tuple2<RestaurantEntity, dynamic>(summaryInfo, null);
-    }
+    // 與冷啟動相同：未登入也不是訪客時先回登入頁，完成後由它把 arguments
+    // 接續傳給主頁。直接進主頁會讓使用者停在兩種身分都不是的狀態。
+    final signInManager = SignInManager();
+    final canEnterMain =
+        signInManager.isGuest || signInManager.accountDto != null;
 
     unawaited(
       navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        MainPage.routeName,
-        (route) => route.isFirst,
-        arguments: arguments,
+        canEnterMain ? MainPage.routeName : SignInPage.routeName,
+        (route) => false,
+        arguments: _argumentsFrom(message.data),
       ),
     );
   }
@@ -143,12 +153,19 @@ class FcmManager {
     final message = await FirebaseMessaging.instance.getInitialMessage();
     debugPrint('Handling a init message: $message');
     if (message != null) {
-      String? storeId =
-          message.data[Constants.fcmNotificationPayloadKeyStoreId];
-      if (storeId != null && storeId.isNotEmpty) {
-        RestaurantEntity summaryInfo = RestaurantEntity(id: storeId);
-        initialArguments = Tuple2<RestaurantEntity, dynamic>(summaryInfo, null);
-      }
+      initialArguments = _argumentsFrom(message.data);
+      return;
+    }
+
+    // App 在前景時收到的推播以本機通知顯示。關閉 App 後才點它，不會觸發
+    // onDidReceiveNotificationResponse，也不在 getInitialMessage 裡。
+    final launchDetails = await _flutterLocalNotificationsPlugin
+        .getNotificationAppLaunchDetails();
+    final payload = launchDetails?.notificationResponse?.payload;
+    if (payload != null && payload.isNotEmpty) {
+      initialArguments = _argumentsFrom(
+        jsonDecode(payload) as Map<String, dynamic>,
+      );
     }
   }
 
