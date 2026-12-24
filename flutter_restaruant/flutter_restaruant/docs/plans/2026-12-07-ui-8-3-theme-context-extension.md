@@ -483,7 +483,7 @@ rtk proxy flutter test 2>&1 | tail -1      # 預期 +(N+1): All tests passed!（
 - **並行 commit**：T2a、T2b 共用 index，靠 `git commit -- <pathspec>` 隔離；T3 Step 2 的 `git status` 與 `--stat` 會抓出漏提交或誤提交。
 - **回滾**：
   - 合併前：`git reset --hard <T1 之前的 commit>`，或直接捨棄 worktree 分支。
-  - 合併後：依序 `git revert` T2b、T2a、T1 三個 commit（T2 依賴 T1，必須先 revert T2）。T2a／T2b 互相獨立，可以只 revert 其中一個；只留 T1 的 extension 也不會影響任何既有程式。
+  - 合併後：還原 PR #201 的 merge commit（`git revert -m 1 <merge commit>`），一次退回 extension 與全部呼叫端。只想退回部分呼叫端時，可單獨 revert 對應的 commit；只留 T1 的 extension 也不會影響任何既有程式。
   - 不涉及資料、設定、相依套件或產生檔，回滾沒有副作用。
 
 ## 6. 可選執行方式（Execution Options）
