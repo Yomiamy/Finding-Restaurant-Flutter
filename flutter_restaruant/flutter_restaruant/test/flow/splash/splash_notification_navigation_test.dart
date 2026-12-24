@@ -164,6 +164,7 @@ void main() {
       );
 
       expect(opened, _Data.storeId);
+      expect(SignInManager().isGuest, isTrue);
     });
 
     for (final (action, isSignUp) in [
