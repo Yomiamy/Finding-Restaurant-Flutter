@@ -26,7 +26,7 @@ jobs:
   release:
     name: Build and Release
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
@@ -205,7 +205,8 @@ jobs:
 
       - name: Upload to Google Play Internal Testing (prod)
         if: steps.parse_tag.outputs.is_prod_android == 'true'
-        uses: r0adkll/upload-google-play@v1
+        # v1（v1.1.5）會觸發 punycode／url.parse() 棄用警告，上游已修正但尚未發布，先固定在修正後的 commit；新版發布後改回 @v1
+        uses: r0adkll/upload-google-play@a80b0bcdcfdfcc2d026f2bc73f726760b2cbc967
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_JSON }}
           packageName: com.yomi.flutter_restaruant
