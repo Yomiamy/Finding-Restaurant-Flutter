@@ -4,7 +4,7 @@
 - **狀態**：🟡 已實作，待實機驗證與合併（PR #218）
 - **撰寫時機**：以 `quick` 模式先完成實作，本文件於實作後依分支內容補寫
 - **實查基線**：`main` @ `c6772615`
-- **實作分支**：`fix/202612/fcm-cold-start-restaurant` @ `9977f772`
+- **實作分支**：`fix/202612/fcm-cold-start-restaurant`（修正在 `9977f772`，後續 commit 補測試與文件）
 - **對應計畫**：`docs/plans/2026-12-24-fcm-cold-start-restaurant.md`
 
 ---

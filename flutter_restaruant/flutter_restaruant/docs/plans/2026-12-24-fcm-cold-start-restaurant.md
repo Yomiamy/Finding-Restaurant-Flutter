@@ -1,7 +1,7 @@
 # 實作計畫：已登入使用者點推播冷啟動時打開指定餐廳
 
 - **日期**：2026-12-24
-- **狀態**：✅ 已實作（PR #218，commit `9977f772`），本文件於實作後補寫，內容為實際採用的作法
+- **狀態**：✅ 已實作（PR #218，修正在 `9977f772`，後續 commit 補測試與文件），本文件於實作後補寫，內容為實際採用的作法
 - **對應規格**：`docs/features/2026-12-24-fcm-cold-start-restaurant.md`
 - **基線**：`main` @ `c6772615`
 - **執行方式**：`gen-dev-workflow quick`，主對話直接實作，由獨立 `reviewer` 審查 correctness
@@ -63,7 +63,7 @@ SplashPage（讀取後立即清空 initialArguments）
 
 ### Task 2：回歸測試（AC-1 ～ AC-5）
 
-測試使用真正的 `SplashPage`、`SignInPage` 與 `MainPage`，只將 `RestaurantDetailPage` 換成替身，記錄收到的餐廳 id。
+測試使用真正的 `SplashPage`、`SignInPage` 與 `MainPage`，頁面只將 `RestaurantDetailPage` 換成替身，記錄收到的餐廳 id；`SignInRepository` 與 `MainBloc` 使用 mock。
 
 - [x] 新增測試，並以修正前的程式碼確認會失敗：
 
@@ -78,6 +78,7 @@ SplashPage（讀取後立即清空 initialArguments）
 
 - [x] 兩處改動缺一不可：只還原其中任何一個檔案，修正前會失敗的情境就會再次失敗
 - [x] Email 登入與註冊兩個情境依 PR #218 的審查建議追加；單獨破壞註冊成功的跳轉時，只有註冊情境失敗
+- [x] 訪客情境另外驗證已進入訪客模式；訪客按鈕誤接成其他登入方式時，只有這個情境失敗
 
 測試的限制：直接設定 `initialArguments`，不涵蓋 `FcmManager.init()` 的 `getInitialMessage()`；路由表由測試自行組成，不是正式的 `routesTable`。這兩段由 Task 4 的實機驗證補足。
 
@@ -100,7 +101,7 @@ Android 與 iOS 各執行一次：
 ## 5. 破壞性與回滾
 
 - **破壞性**：沒有更動公開介面、路由名稱或資料格式。從其他頁面進入登入頁時 arguments 為 null，行為不變。
-- **回滾**：還原 commit `9977f772` 即可，沒有資料遷移。
+- **回滾**：合併後還原 PR #218 的 merge commit（`git revert -m 1`）即可，沒有資料遷移。
 
 ## 6. 後續（另開修正）
 
