@@ -1,7 +1,7 @@
-# 實作計畫：已登入使用者點推播冷啟動時打開指定餐廳
+# 實作計畫：點推播時打開指定餐廳（冷啟動與背景）
 
 - **日期**：2026-12-24
-- **狀態**：✅ 已實作（PR #218，修正在 `9977f772`，後續 commit 補測試與文件），本文件於實作後補寫，內容為實際採用的作法
+- **狀態**：✅ 已實作（PR #218），本文件於實作後補寫，內容為實際採用的作法
 - **對應規格**：`docs/features/2026-12-24-fcm-cold-start-restaurant.md`
 - **基線**：`main` @ `c6772615`
 - **執行方式**：`gen-dev-workflow quick`，主對話直接實作，由獨立 `reviewer` 審查 correctness
@@ -22,7 +22,8 @@
 
 ```text
 main()
-  └─ FcmManager.init()：getInitialMessage() 帶有 store_id
+  └─ FcmManager.init()：getInitialMessage() 帶有 store_id；
+       沒有系統推播時，改讀 getNotificationAppLaunchDetails() 的 payload（Android 本機通知）
        └─ initialArguments = Tuple2(RestaurantEntity(id: store_id), null)
 
 SplashPage（讀取後立即清空 initialArguments）
@@ -32,12 +33,16 @@ SplashPage（讀取後立即清空 initialArguments）
                                                                   │
                         handleNotificationData：arguments 為 null ├─▶ 停在主頁
                                                 arguments 有餐廳  └─▶ RestaurantDetailPage
+
+從背景點推播（FcmManager，一律清空堆疊）
+  ├─ 已登入或訪客 ── arguments ──▶ MainPage（同上）
+  └─ 其他         ── arguments ──▶ SignInPage（同上）
 ```
 
 **不變量**
 
 1. 沒有推播時 `initialArguments` 為 null。傳入 `arguments: null` 等同不傳，一般啟動的行為不變。
-2. 執行期型別固定為 `Tuple2<RestaurantEntity, dynamic>`，與 `MainPage` 的 cast 相符。唯一會帶 arguments 進入 `SignInPage` 的是 `SplashPage`。
+2. 執行期型別固定為 `Tuple2<RestaurantEntity, dynamic>`，與 `MainPage` 的 cast 相符。會帶 arguments 進入 `SignInPage` 的只有 `SplashPage` 與 `FcmManager`。
 3. `ModalRoute.of(context)` 只在 `_goToMainPage` 執行時讀取，此時頁面仍掛載：`BlocConsumer` 的 listener 在呼叫前會檢查 `mounted`，`_continueAsGuest` 在 `await` 之後也有 `if (!mounted) return`。
 
 ---
@@ -48,7 +53,9 @@ SplashPage（讀取後立即清空 initialArguments）
 | --- | --- |
 | `lib/flow/splash/view/splash_page.dart` | 合併 if/else，`pushReplacementNamed` 一律帶 `arguments: initialArguments` |
 | `lib/flow/signinup/view/sign_in_page.dart` | `_goToMainPage` 加上 `arguments: ModalRoute.of(context)?.settings.arguments` |
+| `lib/features/manager/fcm_manager.dart` | `init()` 補讀本機通知的啟動資料；從背景打開推播時依登入狀態選擇頁面並清空堆疊；三處重複的 `store_id` 轉換合併成 `_argumentsFrom` |
 | `test/flow/splash/splash_notification_navigation_test.dart` | 新增，6 個 Widget 測試 |
+| `test/features/manager/fcm_manager_test.dart` | 新增，7 個測試 |
 
 不涉及 Domain、Data、DI、路由表、l10n 與相依套件。
 
@@ -80,15 +87,15 @@ SplashPage（讀取後立即清空 initialArguments）
 - [x] Email 登入與註冊兩個情境依 PR #218 的審查建議追加；單獨破壞註冊成功的跳轉時，只有註冊情境失敗
 - [x] 訪客情境另外驗證已進入訪客模式；訪客按鈕誤接成其他登入方式時，只有這個情境失敗
 
-測試的限制：直接設定 `initialArguments`，不涵蓋 `FcmManager.init()` 的 `getInitialMessage()`；路由表由測試自行組成，不是正式的 `routesTable`。這兩段由 Task 4 的實機驗證補足。
+測試的限制：直接設定 `initialArguments`，`FcmManager.init()` 改由 Task 5 的測試以模擬 channel 涵蓋；路由表由測試自行組成，不是正式的 `routesTable`，由 Task 4 的實機驗證補足。
 
 ### Task 3：驗證與審查（AC-7）
 
 - [x] `flutter analyze`：零 issue
-- [x] `flutter test`：931 個全數通過
-- [x] 獨立 `reviewer` 審查 correctness：通過，沒有阻擋問題
+- [x] `flutter test`：938 個全數通過
+- [x] 獨立 `reviewer` 審查 correctness：通過，沒有阻擋問題（審查範圍為 Task 1、2，不含 Task 5）
 
-### Task 4：實機驗證（AC-8）
+### Task 4：實機驗證（AC-8、AC-12）
 
 Android 與 iOS 各執行一次：
 
@@ -96,16 +103,31 @@ Android 與 iOS 各執行一次：
 - [ ] 從 Firebase Console 發送測試推播，自訂資料加上 `store_id`，值為有效的 Yelp 餐廳 ID
 - [ ] 點擊通知，確認自動登入後打開該餐廳，按返回回到主頁
 
+僅 Android：
+
+- [ ] App 在前景時收到推播，關閉 App 後才點那則通知，確認打開該餐廳
+- [ ] 停在登入頁、退到背景後點推播，選擇訪客，確認打開該餐廳，從主頁按返回不會回到登入頁
+
+### Task 5：`FcmManager` 的兩個既有問題（AC-9 ～ AC-11）
+
+- [x] `init()`：`getInitialMessage()` 沒有資料時，讀取 `getNotificationAppLaunchDetails()`
+- [x] `_firebaseMessagingOpenHandler`：已登入或訪客進 `MainPage`，否則進 `SignInPage`，並清空堆疊
+- [x] 測試以模擬 channel 執行真正的 `init()` 與 `onMessageOpenedApp`，並以修正前的程式碼確認會失敗：
+
+| 情境 | 修正前 | 修正後 |
+| --- | --- | --- |
+| 點本機通知冷啟動 | ❌ | ✅ |
+| 點系統推播冷啟動 | ✅ | ✅ |
+| 本機通知沒有帶餐廳 | ✅ | ✅ |
+| 一般啟動 | ✅ | ✅ |
+| 停在登入頁，從背景點推播 | ❌ | ✅ |
+| 已登入，從背景點推播 | ❌ | ✅ |
+| 訪客，從背景點推播 | ❌ | ✅ |
+
 ---
 
 ## 5. 破壞性與回滾
 
-- **破壞性**：沒有更動公開介面、路由名稱或資料格式。從其他頁面進入登入頁時 arguments 為 null，行為不變。
+- **破壞性**：沒有更動公開介面、路由名稱或資料格式。從其他頁面進入登入頁時 arguments 為 null，行為不變。從背景點推播有兩處行為變更，見規格 §5.3。
 - **回滾**：合併後還原 PR #218 的 merge commit（`git revert -m 1`）即可，沒有資料遷移。
 
-## 6. 後續（另開修正）
-
-規格 §5.2 的兩個既有問題：
-
-1. Android 本機通知的冷啟動，需在 `FcmManager.init()` 以 `getNotificationAppLaunchDetails` 補上這條路徑。
-2. `FcmManager` 的 `route.isFirst` 會把登入頁留在堆疊底部。
