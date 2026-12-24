@@ -71,7 +71,7 @@
 
 ## 6. 驗收條件 (Verification)
 
-1. `rtk proxy grep -rn "Theme\.of(" lib` 只剩 1 行：`lib/features/foundation/style/theme_text_style.dart:21` 的 doc comment（遷移前為 103 行）。改用 `Theme\.of(` 才抓得到 3 處多行寫法。若實作時發現必須保留的例外，須逐一列於 PR 說明並附理由。
+1. `rtk proxy grep -rn "Theme\.of(" lib` 只剩 3 行，都是刻意保留（遷移前為 103 行）：`lib/features/foundation/extension/theme_extension.dart:5` 的 doc comment 與 `:8` 的 getter 實作（`Theme.of(this)`）、`lib/features/foundation/style/theme_text_style.dart:21` 的 doc comment。實查之後才併入 `main` 的 `lib/features/component/master_detail_layout.dart:48`（UI-9.3）也已替換。改用 `Theme\.of(` 才抓得到 3 處多行寫法。若實作時發現必須保留的例外，須逐一列於 PR 說明並附理由。
 2. 新增 `test/features/foundation/extension/theme_extension_test.dart`（與既有 `widget_extension_test.dart`、`snackbar_extension_test.dart` 同目錄），在套用非預設 `ThemeData` 的 widget 樹中驗證：`context.theme`、`context.colorScheme`、`context.textTheme` 分別與同一 `context` 的 `Theme.of(context)`、`.colorScheme`、`.textTheme` 為同一物件（`identical`）。
 3. 受影響檔案的 diff 只包含 `Theme.of(context)` 的替換、import 新增，以及 `dart format` 造成的換行調整，不含其他重構。唯一例外：`lib/flow/filter/view/segment_control_widget.dart` 須刪除 `import 'package:flutter/material.dart';`。該檔同時匯入 `cupertino.dart`，替換後 material 已無獨占用途，保留會被 analyzer 判為 `unnecessary_import`。此例外須列於 PR 說明。
 4. `flutter analyze` 無新增 issue。

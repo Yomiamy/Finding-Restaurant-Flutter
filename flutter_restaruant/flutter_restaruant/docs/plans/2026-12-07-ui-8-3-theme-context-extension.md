@@ -26,7 +26,7 @@
 
   位置：`lib/flow/food_maps/view/add_to_food_map_sheet.dart:238`、`:293`，`lib/flow/food_maps/view/import_favorites_sheet.dart:235`。
 - 分類：`.colorScheme` 41 處、`.textTheme` 32 + 3（多行）= 35 處、單獨 `Theme.of(context)` 26 處，合計 102。
-- **驗收 grep 一律用 `Theme\.of(`**：`rtk proxy grep -rn "Theme\.of(" lib` 遷移前 103 行（102 處呼叫 + `theme_text_style.dart:21` 的 doc comment），遷移後只剩 doc comment 1 行。
+- **驗收 grep 一律用 `Theme\.of(`**：`rtk proxy grep -rn "Theme\.of(" lib` 遷移前 103 行（102 處呼叫 + `theme_text_style.dart:21` 的 doc comment），遷移後只剩 3 行：`theme_extension.dart:5`（doc comment）、`:8`（getter 實作），以及 `theme_text_style.dart:21`（doc comment）。
 - `restaurant_info_cell.dart` 與 `decision_roulette_dialog.dart` **目前就不符合 `dart format`**（既有格式漂移，與本案無關）。這 2 檔**不得執行 `dart format`**，否則 diff 會混入無關的格式變更，違反規格 §6-3。2 檔內共 3 處皆為單行宣告（`final theme = ...;`、`final colorScheme = ...;`），替換後不需重新排版。
 - **`lib/flow/filter/view/segment_control_widget.dart` 須刪除 material import**：這個檔案同時匯入 `package:flutter/cupertino.dart` 與 `package:flutter/material.dart`，而第 45 行的 `Theme` 是它唯一只能從 material 取得的符號。替換後其餘用到的符號（`SizedBox`、`MediaQuery`、`Padding`、`Text`、`CupertinoSegmentedControl` 等）都由 `cupertino.dart` 提供，analyzer 會把 material import 判為 `unnecessary_import`。因此該檔額外刪除 `import 'package:flutter/material.dart';`。這是規格 §6-3 明列的唯一例外，須寫進 PR 說明。另一個同時匯入 cupertino 的 `restaurant_info_cell.dart` 仍在用 `Icons`、`InkWell` 等 material 符號，不受影響。
 - 已掃描 `.dart_tool/package_config.json` 解析的全部套件：沒有任何 `BuildContext` extension 提供 `theme`／`colorScheme`／`textTheme` getter，不會產生 extension 衝突。
@@ -443,15 +443,15 @@ T2a、T2b 都完成後才執行（規格 §6 全部驗收條件）：
 - [ ] **Step 1：殘留檢查（§6-1）**
 
 ```bash
-rtk proxy grep -rn "Theme\.of(" lib    # 預期只剩 1 行：lib/features/foundation/style/theme_text_style.dart:21（doc comment）
-rtk proxy grep -rn "Theme\.of(" test   # 預期仍為 2 行：app_theme_platform_test.dart:53、test_app.dart:50
+rtk proxy grep -rn "Theme\.of(" lib    # 預期只剩 3 行：theme_extension.dart:5（doc comment）、:8（getter 實作）、theme_text_style.dart:21（doc comment）
+rtk proxy grep -rn "Theme\.of(" test   # 預期 4 行：既有的 app_theme_platform_test.dart:53、test_app.dart:50，加上新測試 theme_extension_test.dart:7、:22
 ```
 
 - [ ] **Step 2：diff 範圍（§6-3）**
 
 ```bash
 git status --short              # 預期乾淨（確認沒有漏 commit 或被對方 commit 帶走的檔案）
-git diff --stat main...HEAD     # 預期 40 檔：37 呼叫端 + extension_barrel.dart + 2 個新檔
+git diff --stat main...HEAD     # 預期 43 檔：38 呼叫端（含實查後才併入 main 的 master_detail_layout.dart）+ extension_barrel.dart + 2 個新檔 + 2 份文件
 git diff --word-diff main...HEAD -- lib/features/component lib/flow
 ```
 
