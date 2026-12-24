@@ -155,7 +155,7 @@ export interface SiteLocaleData {
 export const SITE_META = {
   baseUrl: 'https://findrestaurant-c80ea.web.app',
   projectId: 'findrestaurant-c80ea',
-  appVersion: '2.7.1+44',
+  appVersion: '2.7.2+45',
   repoUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter',
   releasesUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/releases',
   appStoreUrl: 'https://apps.apple.com/tw/app/findrestaurant/id1490223710',
@@ -188,7 +188,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: 'Skip to main content',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.7.1+44',
+      brandSub: 'v2.7.2+45',
       links: [
         { label: 'Experience', href: '#experience' },
         { label: 'Multimodal AI', href: '#ai' },
@@ -212,7 +212,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant product preview showcasing AI Assistant, Menu Vision, and Discovery screens',
     },
     hero: {
-      badge: 'Open Source · v2.7.1+44 · Flutter + Firebase AI',
+      badge: 'Open Source · v2.7.2+45 · Flutter + Firebase AI',
       title: 'Dining discovery shaped by ',
       titleAccent: 'multimodal AI & clean craft.',
       lead: 'An engineering-first Flutter application pairing real Yelp Fusion spatial search and Cloud Firestore favorites with Gemini-powered GenUI decision canvases, menu allergen vision, and graceful Mobile/macOS capability gating.',
@@ -489,7 +489,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant — Clean Architecture Flutter Showcase',
-      versionText: 'Baseline main @ 5202977a · App v2.7.1+44',
+      versionText: 'Baseline main @ 0f999c23 · App v2.7.2+45',
       licenseNote: 'Static showcase hosted on Firebase Hosting (Spark). Source code available on GitHub.',
       trademarkNote:
         'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.',
@@ -511,7 +511,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: '跳至主要內容',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.7.1+44',
+      brandSub: 'v2.7.2+45',
       links: [
         { label: '核心體驗', href: '#experience' },
         { label: '多模態 AI', href: '#ai' },
@@ -535,7 +535,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant 產品預覽圖，展示 AI 智能覓食助理、Menu Vision 與首頁探索畫面',
     },
     hero: {
-      badge: '開源專案 · v2.7.1+44 · Flutter + Firebase AI',
+      badge: '開源專案 · v2.7.2+45 · Flutter + Firebase AI',
       title: '以多模態 AI 與簡潔架構，',
       titleAccent: '重新定義日常覓食決策。',
       lead: '將即時 Yelp Fusion 空間搜尋與 Cloud Firestore 收藏清單，結合 Gemini 驅動的 GenUI 決策畫布、菜單視覺過敏原拆解與跨平台能力閘門，打造橫跨行動裝置與 macOS 桌面的工程示範級 Flutter 應用。',
@@ -812,7 +812,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant（尋找餐廳）— Clean Architecture Flutter 產品官網',
-      versionText: '基線 main @ 5202977a · App v2.7.1+44',
+      versionText: '基線 main @ 0f999c23 · App v2.7.2+45',
       licenseNote: '本靜態官網託管於 Firebase Hosting（Spark 方案），完整原始碼公開於 GitHub。',
       trademarkNote:
         'Apple 和 Apple 標誌是 Apple Inc. 在美國及其他國家和地區註冊的商標。App Store 是 Apple Inc. 的服務標誌。Google Play 和 Google Play 標誌是 Google LLC 的商標。',
