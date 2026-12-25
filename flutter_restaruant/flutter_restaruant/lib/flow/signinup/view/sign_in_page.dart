@@ -143,12 +143,17 @@ class _SignInPageState extends State<SignInPage> {
   /// 頂端唯一的一頁。用 `pushReplacementNamed` 只會換掉登入頁本身，把過期的
   /// 詳情頁／設定頁留在下面——那些頁面是在訪客身分下 build 的，返回鍵會回到
   /// 顯示錯誤內容的舊畫面。
-  Future<void> _goToMainPage(BuildContext context) =>
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        MainPage.routeName,
-        ModalRoute.withName(SplashPage.routeName),
-        arguments: ModalRoute.of(context)?.settings.arguments,
-      );
+  ///
+  /// 停在本頁時點的推播（`initialArguments`）比啟動 App 的那則新，優先打開。
+  Future<void> _goToMainPage(BuildContext context) {
+    final pushedArguments = FcmManager().initialArguments;
+    FcmManager().initialArguments = null;
+    return Navigator.of(context).pushNamedAndRemoveUntil(
+      MainPage.routeName,
+      ModalRoute.withName(SplashPage.routeName),
+      arguments: pushedArguments ?? ModalRoute.of(context)?.settings.arguments,
+    );
+  }
 
   /// 驗證表單並存值，通過才執行 [onValid]。
   void _submit(VoidCallback onValid) {
