@@ -129,7 +129,7 @@
 
 | 檔案路徑 | 關鍵類別 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
-| [`lib/flow/splash/view/splash_page.dart`](../../lib/flow/splash/view/splash_page.dart) | `SplashPage` | 啟動頁。延遲後依 `SignInManager().isGuest` 導向主畫面或登入頁；並在 debug 下掛載 Inspector 常駐 FAB。 |
+| [`lib/flow/splash/view/splash_page.dart`](../../lib/flow/splash/view/splash_page.dart) | `SplashPage` | 啟動頁。首幀後依 `SignInManager().isGuest` 導向主畫面或登入頁，並帶上點推播啟動時的餐廳（取自 `FcmManager().initialArguments`，取出即清空）；並在 debug 下掛載 Inspector 常駐 FAB。 |
 | [`lib/flow/splash/view/splash_hero_widget.dart`](../../lib/flow/splash/view/splash_hero_widget.dart) | `SplashHeroWidget` | 啟動頁主視覺區塊。 |
 | [`lib/flow/main/bloc/main_bloc.dart`](../../lib/flow/main/bloc/main_bloc.dart) | `MainBloc` | 主畫面業務邏輯：搜尋、載入更多、關鍵字過濾、最愛切換、推播設定。 |
 | [`lib/flow/main/bloc/main_event.dart`](../../lib/flow/main/bloc/main_event.dart) | `MainEvent`<br>`FetchSearchInfo`<br>`FilterListByKeyword`<br>`ToggleFavor`<br>`Reset`<br>`NotificationSetup` | 主畫面事件定義（`Equatable`）。 |
@@ -171,7 +171,7 @@
 | [`lib/flow/food_crawl/view/itinerary_stop_card.dart`](../../lib/flow/food_crawl/view/itinerary_stop_card.dart) | `ItineraryStopCard` | 單站巡禮行程卡片與站間交通指引顯示元件（支援營業異常警示與點擊跳轉餐廳詳情）。 |
 | [`lib/flow/food_crawl/view/food_crawl_skeleton.dart`](../../lib/flow/food_crawl/view/food_crawl_skeleton.dart) | `FoodCrawlSkeleton` | AI 美食巡禮行程生成期間之骨架屏元件。 |
 | [`lib/flow/signinup/bloc/sign_in_bloc.dart`](../../lib/flow/signinup/bloc/sign_in_bloc.dart) | `SignInBloc` | 登入流程業務邏輯（多種登入方式分派）。 |
-| [`lib/flow/signinup/view/sign_in_page.dart`](../../lib/flow/signinup/view/sign_in_page.dart) | `SignInPage` | 登入頁；組合下列四個區塊 widget。 |
+| [`lib/flow/signinup/view/sign_in_page.dart`](../../lib/flow/signinup/view/sign_in_page.dart) | `SignInPage` | 登入頁；組合下列四個區塊 widget。進主畫面時帶上推播的餐廳，登入期間新點的優先於啟動時帶來的。 |
 | [`lib/flow/signinup/view/sign_in_header_widget.dart`](../../lib/flow/signinup/view/sign_in_header_widget.dart) | `SignInHeaderWidget` | 登入頁頁首視覺（依 MediaQuery 寬度定高）。 |
 | [`lib/flow/signinup/view/sign_in_form_widget.dart`](../../lib/flow/signinup/view/sign_in_form_widget.dart) | `SignInFormWidget` | 帳號／密碼輸入表單。 |
 | [`lib/flow/signinup/view/sign_in_actions_widget.dart`](../../lib/flow/signinup/view/sign_in_actions_widget.dart) | `SignInActionsWidget` | 登入／註冊主要動作按鈕與訪客入口。 |
@@ -229,7 +229,7 @@
 | 檔案路徑 | 關鍵類別 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
 | [`lib/features/manager/sign_in_manager.dart`](../../lib/features/manager/sign_in_manager.dart) | `SignInManager` | 登入狀態的單一真實來源（含 `isGuest` 訪客模式判定），供 UI 同步查詢。 |
-| [`lib/features/manager/fcm_manager.dart`](../../lib/features/manager/fcm_manager.dart) | `FcmManager` | Firebase Cloud Messaging 推播權限申請、token 管理與訊息處理。 |
+| [`lib/features/manager/fcm_manager.dart`](../../lib/features/manager/fcm_manager.dart) | `FcmManager` | Firebase Cloud Messaging 推播權限申請、token 管理與訊息處理。點推播後依登入狀態決定去向：已登入或訪客直接進主畫面打開餐廳，停在登入頁時只記進 `initialArguments`，由 `SignInPage` 於完成後取用。 |
 | [`lib/features/manager/ad_counter_manager.dart`](../../lib/features/manager/ad_counter_manager.dart) | `AdCounterManager` | 廣告展示次數計數，決定何時顯示插頁廣告。 |
 | [`lib/features/manager/google_sign_in_manager.dart`](../../lib/features/manager/google_sign_in_manager.dart) | `GoogleSignInManager` | Google 登入流程。 |
 | [`lib/features/manager/apple_sign_in_manager.dart`](../../lib/features/manager/apple_sign_in_manager.dart) | `AppleSignInManager` | Apple 登入流程（iOS 必備）。 |

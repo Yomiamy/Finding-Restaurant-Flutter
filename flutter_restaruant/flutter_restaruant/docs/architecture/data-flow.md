@@ -112,6 +112,8 @@ Future.wait([
 
 `SplashPage` 的導向判斷是 `SignInManager().isGuest ? MainPage : SignInPage`——這是一次**同步**讀取。若登入狀態改為在 UI 中非同步載入，`SplashPage` 就得先渲染一個不確定狀態、再等結果跳轉，使用者會看到閃爍。**把非同步收斂在 `runApp` 之前，UI 層就只剩同步查詢，特殊情況直接消失。**
 
+點推播啟動時的餐廳走同一條路：`FcmManager().init()` 在 `runApp` 前把它記進 `initialArguments`（先讀系統推播，沒有才讀啟動 App 的本機通知）；`SplashPage` 取出並清空後，不論下一頁是哪一頁都當作 route arguments 帶過去，由 `MainPage` 打開詳情頁。途中經過登入頁時，由 `SignInPage` 接續傳遞（見 §6 登入流程分派）。
+
 ### 關鍵細節：`builder:` 為何必須包一層 `Theme`
 
 `PlatformApp` 在 iOS 走 `CupertinoApp` 分支時，`material:` 提供的 `MaterialAppData` **根本不會被呼叫**，Material widget 會退回 Flutter 預設色票（藍色）。因此 `builder:` 額外包一層 `Theme(data: AppThemeData.materialLight)`：
@@ -409,7 +411,13 @@ App 支援 5 種登入方式，每種各有一個 Manager 封裝其 SDK 差異�
                           ▼
               SignInManager 更新登入狀態
               （後續 isGuest 等查詢的單一真實來源）
+                          │
+                          ▼
+              SignInPage 進 MainPage，帶上推播的餐廳
+              （登入期間新點的優先，其次是啟動時帶來的）
 ```
+
+App 執行中點推播時，`FcmManager` 依登入狀態決定去向：已登入或訪客清空堆疊進 `MainPage` 並帶上餐廳；兩者皆非表示停在登入頁（含登入進行中），只記進 `initialArguments`、不換頁，等登入完成或改用訪客時由 `SignInPage` 取用。換頁會讓進行中的登入結果沒有頁面接收，理由見[推播規格 §5.2](../features/2026-12-24-fcm-cold-start-restaurant.md)。
 
 ### 關鍵細節：Manager 的統一 Singleton 模式
 
