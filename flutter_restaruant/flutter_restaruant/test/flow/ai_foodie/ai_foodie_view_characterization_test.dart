@@ -193,6 +193,15 @@ void main() {
     }
   });
 
+  testWidgets('標題附上 App 版本號，讓截圖能對應到版本', (tester) async {
+    await _pump(tester, _Data.full);
+
+    expect(
+      find.text('${S.current.ai_foodie_sheet_title} (v.1.2.3)'),
+      findsOneWidget,
+    );
+  });
+
   group('全欄位有值', () {
     testWidgets('顯示', (tester) async {
       await _pump(tester, _Data.full);

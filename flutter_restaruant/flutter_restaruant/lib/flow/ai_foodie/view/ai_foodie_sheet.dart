@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../app/constants/constants_barrel.dart';
 import '../../../domain/entities/entities_barrel.dart' show RestaurantEntity;
 import '../../../domain/repositories/ai_foodie_repository.dart';
 import '../../../features/component/component_barrel.dart';
@@ -188,7 +189,8 @@ class _AiFoodieSheetState extends State<AiFoodieSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  S.of(context).ai_foodie_sheet_title,
+                                  // 附版本號，讓政策審查等外部截圖能對應到版本
+                                  '${S.of(context).ai_foodie_sheet_title} (v.${Constants.version})',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
