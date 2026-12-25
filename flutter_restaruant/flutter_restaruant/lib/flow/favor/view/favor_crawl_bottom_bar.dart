@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/repositories/food_crawl_repository.dart'
     show FoodCrawlConstraints;
+import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../../food_crawl/utils/food_crawl_url_builder.dart';
@@ -27,7 +28,7 @@ class FavorCrawlBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
     final canGenerate = selectedCount >= FoodCrawlConstraints.minRestaurants;
     final dateText =
         '${selectedDate.year.toString().padLeft(4, '0')}/'

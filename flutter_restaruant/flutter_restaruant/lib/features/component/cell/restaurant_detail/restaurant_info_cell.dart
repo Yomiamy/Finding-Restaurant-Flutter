@@ -27,7 +27,7 @@ class RestaurantInfoCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
     final String phone = _detailInfo.phone ?? '';
     final String displayPhone = _detailInfo.displayPhone ?? '';
@@ -295,7 +295,7 @@ class _InfoLinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(ThemeSize.radius8),

@@ -126,8 +126,8 @@ class NoteMasonryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
     final restaurantName = note.restaurantName;
 
     return Card(
@@ -273,7 +273,7 @@ class NoteVideoBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final textTheme = context.textTheme;
 
     return Container(
       key: const Key('note_video_badge'),

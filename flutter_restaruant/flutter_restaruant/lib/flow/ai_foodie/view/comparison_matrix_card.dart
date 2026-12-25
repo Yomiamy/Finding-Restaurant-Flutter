@@ -20,7 +20,7 @@ class ComparisonMatrixCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
     final items = component.items;
     final onRestaurantTap = this.onRestaurantTap;
@@ -89,7 +89,7 @@ class _ComparisonItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = context.theme;
     final colorScheme = theme.colorScheme;
 
     return SizedBox(

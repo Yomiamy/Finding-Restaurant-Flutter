@@ -45,7 +45,7 @@ class _MasterDetailLayoutState extends State<MasterDetailLayout> {
                 widget.detail ??
                 Material(
                   // root Scaffold 是透明的，佔位畫面需要自己的底色與文字樣式。
-                  color: Theme.of(context).scaffoldBackgroundColor,
+                  color: context.theme.scaffoldBackgroundColor,
                   child: EmptyDataWidget(
                     icon: Icons.touch_app_outlined,
                     title: S.current.master_detail_placeholder,
