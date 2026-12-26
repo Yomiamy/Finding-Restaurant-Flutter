@@ -17,6 +17,12 @@ class Constants {
   static const prefKeyAccountInfo = 'account_info';
   static const prefKeyBiometricAuthSetting = 'biometric_auth_setting';
   static const prefKeyGuestMode = 'guest_mode';
+  static const prefKeyDismissedAnnouncement = 'dismissed_announcement';
+
+  /// [Store]
+  static const storeAndroidUrl =
+      'https://play.google.com/store/apps/details?id=com.yomi.flutter_restaruant';
+  static const storeIosUrl = 'https://apps.apple.com/app/id1490223710';
 
   /// [AD]
   // PROD AD banner id
