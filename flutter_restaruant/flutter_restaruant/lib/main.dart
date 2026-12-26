@@ -5,6 +5,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_inspector_kit/flutter_inspector_kit.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
@@ -12,7 +13,8 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:logger/logger.dart';
 
 import 'features/component/ad/ad_barrel.dart';
-import 'api/dto/ai_model_config.dart';
+import 'domain/domain_barrel.dart';
+import 'flow/announcement/announcement_barrel.dart';
 import 'app/di/di_barrel.dart';
 import 'app/constants/constants_barrel.dart';
 import 'features/foundation/style/style_barrel.dart';
@@ -63,8 +65,9 @@ void main() async {
       );
     }
 
-    // 不阻塞 runApp：失敗在 fetchAndActivate 內記錄，AI 參數沿用預設值。
-    unawaited(AiModelConfig().fetchAndActivate());
+    // 不阻塞 runApp：這次抓取也帶回 AI 參數與 Yelp token，所以要在此就開始；
+    // 公告結果由 AnnouncementBloc 接收。
+    unawaited(getIt<AnnouncementRepository>().check());
 
     // FCM 推播：註冊前景／背景訊息處理。需在 runApp 前完成，
     // 才能讀到「點推播冷啟動」的店家，供 SplashPage 跳頁。
@@ -125,7 +128,20 @@ class FindingRestaruantApp extends StatelessWidget {
     // 並在此注入全域 ScaffoldMessenger，確保 iOS/macOS 的 CupertinoApp
     // 分支亦具備 ScaffoldMessenger 祖先，可正常彈出 SnackBar（見 UI-9.2）；
     // 以及全域 AppScrollBehavior，啟用全平台與桌面滑鼠拖曳滾動支援。
-    builder: appRootBuilder,
+    // 公告掛在 Navigator 之上（換頁清不掉），並沿用這層的 Theme 與
+    // ScaffoldMessenger。
+    builder: (context, child) => appRootBuilder(
+      context,
+      BlocProvider<AnnouncementBloc>(
+        create: (_) =>
+            AnnouncementBloc(repository: getIt<AnnouncementRepository>())
+              ..add(const AnnouncementCheckRequested()),
+        child: AnnouncementGate(
+          navigatorKey: navigatorKey,
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
+    ),
   );
 }
 
