@@ -1,0 +1,221 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_restaruant/domain/domain_barrel.dart';
+import 'package:flutter_restaruant/flow/announcement/announcement_barrel.dart';
+import 'package:flutter_restaruant/generated/l10n.dart';
+import 'package:flutter_restaruant/main.dart' show appRootBuilder;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/app_root.dart';
+import '../../helpers/window_size.dart';
+
+class _MockAnnouncementBloc
+    extends MockBloc<AnnouncementEvent, AnnouncementState>
+    implements AnnouncementBloc {}
+
+class _Data {
+  static const notice = AnnouncementVisible(
+    AnnouncementEntity(text: '系統維護中', isBlocking: false),
+  );
+  static const blocking = AnnouncementVisible(
+    AnnouncementEntity(text: '請更新到最新版本', isBlocking: true),
+  );
+  static const checking = AnnouncementVisible(
+    AnnouncementEntity(text: '請更新到最新版本', isBlocking: true),
+    isChecking: true,
+  );
+  static final longText = '很長的公告文字，中英文寫在同一則。' * 60;
+}
+
+void main() {
+  late _MockAnnouncementBloc bloc;
+
+  setUp(() => bloc = _MockAnnouncementBloc());
+
+  // 版面取代 builder 的 child（Navigator）：與 App 內的掛載點一致，上方沒有 Overlay。
+  Future<void> pumpView(
+    WidgetTester tester,
+    AnnouncementVisible state, {
+    Future<bool> Function(Uri uri)? onLaunchUri,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      builder: (context, _) => appRootBuilder(
+        context,
+        BlocProvider<AnnouncementBloc>.value(
+          value: bloc,
+          child: AnnouncementView(state: state, onLaunchUri: onLaunchUri),
+        ),
+      ),
+    ),
+  );
+
+  testWidgets(
+    '公告：有關閉、沒有重新檢查；阻擋：有重新檢查、沒有關閉',
+    (tester) => withAppRootHandlers(() async {
+      await pumpView(tester, _Data.notice);
+
+      expect(find.text(_Data.notice.announcement.text), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(S.current.announcement_title)),
+        isSemantics(namesRoute: true, isHeader: true),
+      );
+      expect(find.text(S.current.announcement_recheck), findsNothing);
+      await tester.tap(find.text(S.current.announcement_close));
+      verify(() => bloc.add(const AnnouncementDismissed())).called(1);
+
+      await pumpView(tester, _Data.blocking);
+
+      expect(find.text(_Data.blocking.announcement.text), findsOneWidget);
+      expect(find.text(S.current.announcement_close), findsNothing);
+      await tester.tap(find.text(S.current.announcement_recheck));
+      verify(() => bloc.add(const AnnouncementCheckRequested())).called(1);
+    }),
+  );
+
+  testWidgets(
+    'macOS：沒有商店按鈕',
+    (tester) => withAppRootHandlers(() async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await pumpView(tester, _Data.notice);
+
+        expect(find.text(S.current.announcement_close), findsOneWidget);
+        expect(find.text(S.current.announcement_open_store), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }),
+  );
+
+  for (final (platform, url) in const [
+    (
+      TargetPlatform.android,
+      'https://play.google.com/store/apps/details?id=com.yomi.flutter_restaruant',
+    ),
+    (TargetPlatform.iOS, 'https://apps.apple.com/app/id1490223710'),
+  ]) {
+    testWidgets(
+      '前往商店：${platform.name} 開啟本 App 的商店頁',
+      (tester) => withAppRootHandlers(() async {
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          final launched = <Uri>[];
+          await pumpView(
+            tester,
+            _Data.blocking,
+            onLaunchUri: (uri) async {
+              launched.add(uri);
+              return true;
+            },
+          );
+
+          await tester.tap(find.text(S.current.announcement_open_store));
+          await tester.pump();
+
+          expect(launched, [Uri.parse(url)]);
+          expect(find.byType(SnackBar), findsNothing);
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      }),
+    );
+  }
+
+  testWidgets(
+    '開啟商店回傳 false 或拋 Exception 時顯示提示，畫面維持',
+    (tester) => withAppRootHandlers(() async {
+      var attempts = 0;
+      await pumpView(
+        tester,
+        _Data.notice,
+        onLaunchUri: (_) async {
+          if (++attempts == 1) return false;
+          throw Exception('launcher error');
+        },
+      );
+      final failed = find.text(S.current.announcement_open_store_failed);
+
+      for (final attempt in [1, 2]) {
+        await tester.tap(find.text(S.current.announcement_open_store));
+        await tester.pumpAndSettle();
+
+        expect(attempts, attempt);
+        expect(failed.hitTestable(), findsOneWidget);
+        expect(find.text(_Data.notice.announcement.text), findsOneWidget);
+
+        // 等提示消失，下一輪的斷言才不會撿到上一則。
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(failed, findsNothing);
+      }
+      verifyNever(() => bloc.add(const AnnouncementDismissed()));
+    }),
+  );
+
+  testWidgets(
+    '檢查中時重新檢查按鈕停用',
+    (tester) => withAppRootHandlers(() async {
+      await pumpView(tester, _Data.checking);
+
+      final button = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, S.current.announcement_recheck),
+      );
+      expect(button.enabled, isFalse);
+    }),
+  );
+
+  for (final size in const [Size(320, 480), Size(568, 320)]) {
+    for (final isBlocking in const [false, true]) {
+      testWidgets(
+        '${size.width.toInt()}×${size.height.toInt()}、字級 2 倍、長文字'
+        '（${isBlocking ? '阻擋' : '公告'}）：文字可捲動，所有按鈕可點擊',
+        (tester) => withAppRootHandlers(() async {
+          setWindowSize(tester, size);
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          var launches = 0;
+          await pumpView(
+            tester,
+            AnnouncementVisible(
+              AnnouncementEntity(text: _Data.longText, isBlocking: isBlocking),
+            ),
+            onLaunchUri: (_) async {
+              launches++;
+              return true;
+            },
+          );
+          final view = tester.element(find.byType(AnnouncementView));
+          expect(MediaQuery.textScalerOf(view).scale(10), 20);
+
+          final position = tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position;
+          expect(position.maxScrollExtent, greaterThan(0));
+          await tester.drag(find.byType(Scrollable), const Offset(0, -100));
+          expect(position.pixels, greaterThan(0));
+
+          await tester.tap(find.text(S.current.announcement_open_store));
+          await tester.tap(
+            find.text(
+              isBlocking
+                  ? S.current.announcement_recheck
+                  : S.current.announcement_close,
+            ),
+          );
+
+          expect(launches, 1);
+          verify(
+            () => bloc.add(
+              isBlocking
+                  ? const AnnouncementCheckRequested()
+                  : const AnnouncementDismissed(),
+            ),
+          ).called(1);
+        }),
+      );
+    }
+  }
+}
