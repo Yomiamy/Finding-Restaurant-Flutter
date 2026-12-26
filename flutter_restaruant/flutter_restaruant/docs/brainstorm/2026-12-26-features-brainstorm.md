@@ -9,7 +9,7 @@
 
 本報告整合了架構審計與競品探索報告之事實與推理鏈，產出符合產業界最高標準的產品與技術發展路線圖 (Strategic Product Roadmap) 及 RICE / ICE 雙優先級評估矩陣。
 
-> **2026-09-30 新增第 9 章**：桌面版 (macOS) 與網頁版 (Web) 平台擴展評估。核心結論：Web 版受 Yelp API 不支援 CORS 所限，**以 P0「Server-side Broker」為硬性前置**；同日決議採 **Web 精簡版 (W-B) + 原生 macOS (M-B)**，深層連結以內建 `onGenerateRoute` 實作（不導入 `go_router`）、首版無廣告、升級 Firebase Blaze（見 §9.8）。檔名日期前綴同步更新為 `2026-09-30`（以 `git mv` 改名保留歷史；其他文件內引用的舊檔名屬史實紀錄，不隨之更動）。**2026-10-22 補記**：檔名前綴其後已再更新為 `2026-10-22`，上述 `2026-09-30` 為當時狀態。**2026-10-25 補記**：檔名前綴再更新為 `2026-10-25`。**2026-10-26 補記**：檔名前綴再更新為 `2026-10-26`。**2026-11-01 補記**：檔名前綴再更新為 `2026-11-01`。A-8.7 解除 GPS 強制綁定與價格字串過濾已完成 (Issue #169 / PR #170)。**2026-11-02 補記**：檔名前綴再更新為 `2026-11-02`。A-8.6 根治 Yelp 關鍵字假搜尋缺陷：廢除本地記憶體 50 筆過濾，直通遠端 `term` 查詢已完成 (Issue #171 / PR #172)。**2026-11-04 補記**：A-8.10 擴充 Yelp 搜尋進階篩選（`categories`、`radius`、`open_now` 與 1,000 筆分頁邊界防護）已完成底層 API／Repository／`FilterConfigs` 管線 (Issue #173 / PR #174)；`FilterPage` 僅完成菜系 UI (#178)，尚缺 `radius` 與 `open_now` 控制項（列為 🟡 部分完成）。**2026-11-04 補記 (二)**：E-8.6 BLoC 測試統一改用 `blocTest` 宣告式結構已完成 (Issue #175 / PR #176)。**2026-11-10 補記**：A-8.12 菜系分類篩選與四列橫向滾動已合入主幹 (Issue #177 / PR #178)。**2026-11-11 補記**：檔名前綴更新為 `2026-11-11`。A-8.9 串接 Yelp Autocomplete API 實現搜尋即時補全與聯想已完成 (Issue #180 / PR #181)，落地於 `AutocompleteBloc`、`RestaurantSearchDelegate` 與 `MainPage` AppBar 常駐搜尋按鈕整合。**2026-11-14 補記**：檔名前綴更新為 `2026-11-14`。F-2.3 雙排瀑布流 UGC 食記與 15 秒探店短影片已完成 (Issue #182 / PR #183)，落地於 `UgcNoteDataSource`、`NotesFeedBloc`、`NotesFeedPage`、`NoteDetailPage` 及 `DrawerWidget` 探店筆記入口。**2026-11-15 補記**：檔名前綴更新為 `2026-11-15`；全面校對文件與 `main` 實況：更正 `A-8.10` 為 🟡 部分完成、同步 `F-0.2`／`F-3.3`／`MapWidget`／`§3` `fluster` 狀態標記、修正 `F-3.2`／`F-3.3` 編號對照與 Phase 1 計數（`23/24`）、並更新 `UI-8.3`（48 處）／`UI-8.4`（30 處／15 檔）／`UI-9.3`（8 檔 `MediaQuery`）實查數據與過時路徑說明。**2026-11-19 補記**：檔名前綴更新為 `2026-11-19`。F-2.4 筆記地點打卡 Tag 點擊彈出輕量餐廳摘要 BottomSheet 已完成 (Issue #184 / PR #185)，落地於 `UgcNoteDto`／`UgcNoteEntity`（新增可選標準化 `restaurantId`）、`NoteRestaurantSheetBloc`、`NoteRestaurantSummarySheet`、`NoteDetailPage` 與 `NotesFeedPage` 雙入口串接，以及 `FavorRepository.isFavor`、Yelp 商家 ID 格式校驗與 `RestaurantDetailPage` 空 `hours` 防護；並同步訂定 `BLoC` vs `StatefulWidget`（`setState`）硬性邊界，將 `FilterPage` 菜系載入重構遷入 `FilterCuisineBloc`。**2026-11-21 補記**：檔名前綴更新為 `2026-11-21`。A-8.10 `FilterPage` 搜尋半徑（`radius`）與僅看營業中（`open_now`）UI 控制項已補齊完成 (Issue #186 / PR #187)，落地於 `RadiusChipsWidget`、`FilterPage`（`SwitchListTile` 連動收合 `CupertinoDatePicker` 並保留原 `_openAtDateTime`）、`FilterConfigs.fromUI` 不變量正規化（`_maxRadiusMeters = 40000`）及 `SortBy` 枚舉窮盡式顯示對照；另將除錯工具套件 `flutter_inspector_kit` 由 `^2.9.0` 升級至 `^3.1.0` (Issue #188 / PR #189)。**2026-11-23 補記**：檔名前綴更新為 `2026-11-23`。雙語（`en` `/` 與 `zh-tw` `/zh-tw/`）Astro 靜態產品展示官網（`website/`）與 Firebase Hosting 專屬 CI/CD 工作流（`.github/workflows/website.yml`）已完成 (Issue #190 / PR #191)，於不動更 Flutter App 既有程式碼的前提下提供零後端、符合 Spark 免費方案容量預算（`dist/` 合計約 517 KB）的對外產品與架構展示頁。**2026-11-30 補記**：檔名前綴更新為 `2026-11-30`。E-9.1 移除 4 個零使用相依套件（`camera`、`sqflite`、`path_provider`、`firebase_storage`）已完成 (Issue #192 / PR #193)，自 `pubspec.yaml` 移除直接宣告並透過 `flutter pub get` 同步 `pubspec.lock`（`camera`、`sqflite`、`firebase_storage` 及其平台子套件全數移除，`path_provider` 轉為僅以 `transitive` 保留）。**2026-12-01 補記**：檔名前綴更新為 `2026-12-01`。F-2.2 自訂美食地圖社群共編已完成 (Issue #194 / PR #195)，落地於 Firestore `food_maps/{mapId}`（含 `items` 子集合與防枚舉索引 `food_map_invites/{inviteCode}`）、`FoodMapDataSource`／`FoodMapRepo`、`FoodMapsBloc`／`FoodMapDetailBloc`／`AddToFoodMapBloc`／`ImportFavoritesBloc`、`FoodMapsPage`／`FoodMapDetailPage`／`FoodMapMapView`（8 色成員 Marker 色相＋首字母徽章）、`AddToFoodMapSheet`、`ImportFavoritesSheet`，以及 `DrawerWidget` 與 `RestaurantDetailPage` 雙入口（含訪客登入閘道）。**2026-12-04 補記**：檔名前綴更新為 `2026-12-04`。§7.4 情境 4（M5）AI 一日美食巡禮與行程生成已完成 (Issue #196 / PR #197)，落地於 `FoodCrawlItineraryEntity`／`FoodCrawlStopEntity`／`FoodCrawlTransitEntity`、`foodCrawlSchema`、`FoodCrawlRepository`／`FoodCrawlRepo`、`AiModelConfig`（`food_crawl_*` 參數）、`FoodCrawlBloc`、`FoodCrawlUrlBuilder`（Google Maps 多停靠點路線＋Google Calendar 匯入）、`FoodCrawlSheet`／`ItineraryStopCard`／`FoodCrawlSkeleton`，並整合至 `FavorPage` AppBar 入口與 2～4 間多選模式（`FavorCrawlBottomBar`）。**2026-12-10 補記**：檔名前綴更新為 `2026-12-10`。A-8.1（含 A-8.3 併入結案）餐廳詳情頁錯誤分類與友善提示已完成 (Issue #198 / PR #199)，改以 `AppErrorCode` enum 與 `AppErrorCode.from` 純函式分類例外，搭配 `AppErrorCodeL10n` 多語系對照，落地於 `RestaurantDetailBloc`／`RestaurantDetailPage`（載入失敗顯示原因與重試、收藏失敗以 snackbar 提示並保留詳情）及 `YelpRestaurantDetailDto`／`YelpReviewDto` `checked: true`。**2026-12-19 補記**：檔名前綴更新為 `2026-12-19`。GitHub Actions 升級至 Node 24 runtime（`checkout@v7`／`setup-java@v6`／`upload-artifact@v7`）並將 `release.yml` 的 `track` 改為 `tracks` 已完成 (Issue #211 / PR #212)。**2026-12-20 補記**：檔名前綴更新為 `2026-12-20`。UI-9.3 響應式版面已完成 (Issue #202 / PR #203)，以視窗寬 ≥ 840 為唯一斷點，落地於 `MainNavRail`、`MasterDetailLayout`（主頁／收藏／探店筆記／美食地圖雙欄）、`showAdaptiveSheet`（sheet 改置中 Dialog）與 `mapCarouselFraction`（地圖卡片比例）；內容最大寬度經決議不做。**2026-12-26 補記**：檔名前綴更新為 `2026-12-26`。UI-8.3 `BuildContext` 主題語法糖已完成 (Issue #200 / PR #201)，新增 `ThemeContextExtension` 並將 `lib/` 既有的 `Theme.of(context)` 呼叫全數遷移。
+> **2026-09-30 新增第 9 章**：桌面版 (macOS) 與網頁版 (Web) 平台擴展評估。核心結論：Web 版受 Yelp API 不支援 CORS 所限，**以 P0「Server-side Broker」為硬性前置**；同日決議採 **Web 精簡版 (W-B) + 原生 macOS (M-B)**，深層連結以內建 `onGenerateRoute` 實作（不導入 `go_router`）、首版無廣告、升級 Firebase Blaze（見 §9.8）。檔名日期前綴同步更新為 `2026-09-30`（以 `git mv` 改名保留歷史；其他文件內引用的舊檔名屬史實紀錄，不隨之更動）。**2026-10-22 補記**：檔名前綴其後已再更新為 `2026-10-22`，上述 `2026-09-30` 為當時狀態。**2026-10-25 補記**：檔名前綴再更新為 `2026-10-25`。**2026-10-26 補記**：檔名前綴再更新為 `2026-10-26`。**2026-11-01 補記**：檔名前綴再更新為 `2026-11-01`。A-8.7 解除 GPS 強制綁定與價格字串過濾已完成 (Issue #169 / PR #170)。**2026-11-02 補記**：檔名前綴再更新為 `2026-11-02`。A-8.6 根治 Yelp 關鍵字假搜尋缺陷：廢除本地記憶體 50 筆過濾，直通遠端 `term` 查詢已完成 (Issue #171 / PR #172)。**2026-11-04 補記**：A-8.10 擴充 Yelp 搜尋進階篩選（`categories`、`radius`、`open_now` 與 1,000 筆分頁邊界防護）已完成底層 API／Repository／`FilterConfigs` 管線 (Issue #173 / PR #174)；`FilterPage` 僅完成菜系 UI (#178)，尚缺 `radius` 與 `open_now` 控制項（列為 🟡 部分完成）。**2026-11-04 補記 (二)**：E-8.6 BLoC 測試統一改用 `blocTest` 宣告式結構已完成 (Issue #175 / PR #176)。**2026-11-10 補記**：A-8.12 菜系分類篩選與四列橫向滾動已合入主幹 (Issue #177 / PR #178)。**2026-11-11 補記**：檔名前綴更新為 `2026-11-11`。A-8.9 串接 Yelp Autocomplete API 實現搜尋即時補全與聯想已完成 (Issue #180 / PR #181)，落地於 `AutocompleteBloc`、`RestaurantSearchDelegate` 與 `MainPage` AppBar 常駐搜尋按鈕整合。**2026-11-14 補記**：檔名前綴更新為 `2026-11-14`。F-2.3 雙排瀑布流 UGC 食記與 15 秒探店短影片已完成 (Issue #182 / PR #183)，落地於 `UgcNoteDataSource`、`NotesFeedBloc`、`NotesFeedPage`、`NoteDetailPage` 及 `DrawerWidget` 探店筆記入口。**2026-11-15 補記**：檔名前綴更新為 `2026-11-15`；全面校對文件與 `main` 實況：更正 `A-8.10` 為 🟡 部分完成、同步 `F-0.2`／`F-3.3`／`MapWidget`／`§3` `fluster` 狀態標記、修正 `F-3.2`／`F-3.3` 編號對照與 Phase 1 計數（`23/24`）、並更新 `UI-8.3`（48 處）／`UI-8.4`（30 處／15 檔）／`UI-9.3`（8 檔 `MediaQuery`）實查數據與過時路徑說明。**2026-11-19 補記**：檔名前綴更新為 `2026-11-19`。F-2.4 筆記地點打卡 Tag 點擊彈出輕量餐廳摘要 BottomSheet 已完成 (Issue #184 / PR #185)，落地於 `UgcNoteDto`／`UgcNoteEntity`（新增可選標準化 `restaurantId`）、`NoteRestaurantSheetBloc`、`NoteRestaurantSummarySheet`、`NoteDetailPage` 與 `NotesFeedPage` 雙入口串接，以及 `FavorRepository.isFavor`、Yelp 商家 ID 格式校驗與 `RestaurantDetailPage` 空 `hours` 防護；並同步訂定 `BLoC` vs `StatefulWidget`（`setState`）硬性邊界，將 `FilterPage` 菜系載入重構遷入 `FilterCuisineBloc`。**2026-11-21 補記**：檔名前綴更新為 `2026-11-21`。A-8.10 `FilterPage` 搜尋半徑（`radius`）與僅看營業中（`open_now`）UI 控制項已補齊完成 (Issue #186 / PR #187)，落地於 `RadiusChipsWidget`、`FilterPage`（`SwitchListTile` 連動收合 `CupertinoDatePicker` 並保留原 `_openAtDateTime`）、`FilterConfigs.fromUI` 不變量正規化（`_maxRadiusMeters = 40000`）及 `SortBy` 枚舉窮盡式顯示對照；另將除錯工具套件 `flutter_inspector_kit` 由 `^2.9.0` 升級至 `^3.1.0` (Issue #188 / PR #189)。**2026-11-23 補記**：檔名前綴更新為 `2026-11-23`。雙語（`en` `/` 與 `zh-tw` `/zh-tw/`）Astro 靜態產品展示官網（`website/`）與 Firebase Hosting 專屬 CI/CD 工作流（`.github/workflows/website.yml`）已完成 (Issue #190 / PR #191)，於不動更 Flutter App 既有程式碼的前提下提供零後端、符合 Spark 免費方案容量預算（`dist/` 合計約 517 KB）的對外產品與架構展示頁。**2026-11-30 補記**：檔名前綴更新為 `2026-11-30`。E-9.1 移除 4 個零使用相依套件（`camera`、`sqflite`、`path_provider`、`firebase_storage`）已完成 (Issue #192 / PR #193)，自 `pubspec.yaml` 移除直接宣告並透過 `flutter pub get` 同步 `pubspec.lock`（`camera`、`sqflite`、`firebase_storage` 及其平台子套件全數移除，`path_provider` 轉為僅以 `transitive` 保留）。**2026-12-01 補記**：檔名前綴更新為 `2026-12-01`。F-2.2 自訂美食地圖社群共編已完成 (Issue #194 / PR #195)，落地於 Firestore `food_maps/{mapId}`（含 `items` 子集合與防枚舉索引 `food_map_invites/{inviteCode}`）、`FoodMapDataSource`／`FoodMapRepo`、`FoodMapsBloc`／`FoodMapDetailBloc`／`AddToFoodMapBloc`／`ImportFavoritesBloc`、`FoodMapsPage`／`FoodMapDetailPage`／`FoodMapMapView`（8 色成員 Marker 色相＋首字母徽章）、`AddToFoodMapSheet`、`ImportFavoritesSheet`，以及 `DrawerWidget` 與 `RestaurantDetailPage` 雙入口（含訪客登入閘道）。**2026-12-04 補記**：檔名前綴更新為 `2026-12-04`。§7.4 情境 4（M5）AI 一日美食巡禮與行程生成已完成 (Issue #196 / PR #197)，落地於 `FoodCrawlItineraryEntity`／`FoodCrawlStopEntity`／`FoodCrawlTransitEntity`、`foodCrawlSchema`、`FoodCrawlRepository`／`FoodCrawlRepo`、`AiModelConfig`（`food_crawl_*` 參數）、`FoodCrawlBloc`、`FoodCrawlUrlBuilder`（Google Maps 多停靠點路線＋Google Calendar 匯入）、`FoodCrawlSheet`／`ItineraryStopCard`／`FoodCrawlSkeleton`，並整合至 `FavorPage` AppBar 入口與 2～4 間多選模式（`FavorCrawlBottomBar`）。**2026-12-10 補記**：檔名前綴更新為 `2026-12-10`。A-8.1（含 A-8.3 併入結案）餐廳詳情頁錯誤分類與友善提示已完成 (Issue #198 / PR #199)，改以 `AppErrorCode` enum 與 `AppErrorCode.from` 純函式分類例外，搭配 `AppErrorCodeL10n` 多語系對照，落地於 `RestaurantDetailBloc`／`RestaurantDetailPage`（載入失敗顯示原因與重試、收藏失敗以 snackbar 提示並保留詳情）及 `YelpRestaurantDetailDto`／`YelpReviewDto` `checked: true`。**2026-12-19 補記**：檔名前綴更新為 `2026-12-19`。GitHub Actions 升級至 Node 24 runtime（`checkout@v7`／`setup-java@v6`／`upload-artifact@v7`）並將 `release.yml` 的 `track` 改為 `tracks` 已完成 (Issue #211 / PR #212)。**2026-12-20 補記**：檔名前綴更新為 `2026-12-20`。UI-9.3 響應式版面已完成 (Issue #202 / PR #203)，以視窗寬 ≥ 840 為唯一斷點，落地於 `MainNavRail`、`MasterDetailLayout`（主頁／收藏／探店筆記／美食地圖雙欄）、`showAdaptiveSheet`（sheet 改置中 Dialog）與 `mapCarouselFraction`（地圖卡片比例）；內容最大寬度經決議不做。**2026-12-26 補記**：檔名前綴更新為 `2026-12-26`。UI-8.3 `BuildContext` 主題語法糖已完成 (Issue #200 / PR #201)，新增 `ThemeContextExtension` 並將 `lib/` 既有的 `Theme.of(context)` 呼叫全數遷移。**2026-12-26 補記 (二)**：新增第 10 章「競品對標與實查增補待辦」，依修正、優化、待開發分類，並列出待決策事項與建議順序。
 
 ---
 
@@ -640,6 +640,8 @@ lib/
 ## 4. 建議發展路線圖 (Strategic Product Roadmap)
 
 基於上述 RICE / ICE 優先級與技術相依性，制定三階段落地發展路線圖：
+
+> **2026-12-26 增補**：下圖未含第 10 章的新項目，其優先級與建議順序見 §10.6。
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -1577,6 +1579,8 @@ class ComparisonMatrixComponent extends A2UIComponent {
 
 依據專案編號規範：**A-8.x**（架構類）、**UI-8.x**（介面類）、**E-8.x**（工程測試類）。
 
+> **2026-12-26 增補**：競品對標與實查產生的修正、優化、待開發項目見 [第 10 章](#10-競品對標與實查增補待辦-competitor-driven-backlog-2026-12-26)，排程時請與本節合併檢視；本節項目的補充與更正見 §10.5。
+
 ### 8.3.1 P0 阻擋級 (Blocking / Immediate Corrective Action)
 
 #### [A-8.1] 引入 Dart 3 `sealed class Result<T>` 與 `AppException` 階層 — ✅ 已完成 (Issue #198 / PR #199, 2026-12-10，改採 `AppErrorCode`)
@@ -2237,5 +2241,103 @@ class ComparisonMatrixComponent extends A2UIComponent {
 | ❌ 導入 `go_router` | 深層連結只需解析 `/restaurant/<id>`，內建 `onGenerateRoute` 已足夠；需要路由守衛或巢狀路由時再評估（D-9.3） |
 | ❌ `window_manager` 等視窗管理套件 | 最小視窗尺寸在 `MainFlutterWindow.swift` 設一行即可 |
 | ❌ 為每個平台寫一套 Repository 實作 | 資料層本身無平台差異；差異只在「能力有無」，一處閘門即可（A-9.2） |
+
+---
+
+# 10. 競品對標與實查增補待辦 (Competitor-driven Backlog, 2026-12-26)
+
+> **產出日期**：2026-12-26｜**狀態**：待排程，尚未動工
+>
+> **方法**：讀 `main` 程式碼與本文件既有待辦，對照台灣、全球與亞洲的同類 App 及平台政策，再逐項反駁查證。34 個候選保留 32 個，另 2 個列於 §10.7。
+>
+> **限制**：未在裝置上實測；專案沒有使用數據，優先級依程式碼與競品判斷。行號為 2026-12-26 的 `main`，動工前須重查。
+
+**編號**：沿用章節規則，A-10.x（架構／資料）、UI-10.x（介面）、E-10.x（工程）、F-10.x（功能）、D-10.x（決策）。
+
+**Effort**：S＝單一範圍的小改；M＝跨層，含測試與雙語文案；L＝跨多層、含後端，或會影響舊版使用者。
+
+## 10.1 待決策事項（先決定，會影響後續項目）
+
+| # | 問題 | 影響 |
+| :--- | :--- | :--- |
+| **D-10.1** | Yelp 是否允許本 App 現有與規劃中的用途？ | 需書面詢問：①[API 條款](https://terms.yelp.com/developers/api_terms/) 9.4 對「將 Yelp 內容送入生成式 AI」的限制，涉及評論摘要、覓食助理、美食巡禮；②5(j) 對店家評分與投票的限制，涉及共編地圖；③5(a) 的 24 小時儲存限制，涉及最愛與共編地圖；④含廣告 App 的商業用途。**回覆前**：UI-10.7、UI-10.12、A-10.9 與上述三個 AI 功能的加值不動工 |
+| **D-10.2** | Yelp 在台北的收錄率是否足夠？ | 抽查 30～50 家熟悉的店（另抽台南、新竹、花蓮），記錄查得到的比例，以及價位、營業時間、評論的缺值率。收錄率低則不做 F-10.6，並提高 D-10.3 選項 B 的比重 |
+| **D-10.3** | 下一階段主軸選哪一條？ | **A. 朋友一起決定吃哪家**：UI-10.12、F-10.4、F-10.5、UI-10.11。賣點明確，但投票受 D-10.1 影響。**B. 看懂菜單、放心點餐**：A-10.6、UI-10.5、F-10.2、F-10.3。不使用 Yelp 資料，**建議採 B** |
+
+## 10.2 修正（缺陷、合規與安全）
+
+| 編號 | 項目 | 現況（實查） | 做法與驗收重點 | 優先級 | Effort | 依賴 |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| **A-10.1** | Firestore 安全規則納入版控並補齊最小權限 | repo 內沒有 `firestore.rules`。F-2.2 計畫 §5 有共編地圖草稿，但未涵蓋 `users`、`favors`、`ugc_notes` | 補齊所有集合的規則，含舊版 `favors/{uid}` 主文件與邀請碼加入流程；CI 加 emulator 規則測試；部署前跑過現有每一條讀寫路徑，並保留回復方式 | **P0** | M | 建議先發布 E-10.2 |
+| **E-10.1** | 簽章材料清查與輪替 | repo 為公開，簽章相關檔案與設定需全面清查 | 確認 Play App Signing 狀態，視結果輪替憑證與密碼、更新 CI secrets，並停止追蹤簽章檔。**清查細節不寫入本文件** | **P0** | S | — |
+| **A-10.2** | AI 功能遠端開關 | 評論摘要、覓食助理、美食巡禮沒有遠端開關；評論摘要在詳情頁有評論時自動呼叫（`review_summary_card.dart:45-49`） | 每個功能各加一個 Remote Config 布林值，在送出請求**之前**擋下。不可用模型名稱空值代替，空值會退回預設模型 | **P0** | S | D-10.1 |
+| **A-10.3** | 移除搜尋結果的本地重排 | `main_repo.dart:132-164` 會重排 Yelp 結果；`best_match` 的比較函式恆回 0，而 `List.sort` 不保證穩定，筆數多時順序會被打亂 | 刪除本地重排，保留 Yelp 順序；同時處理 `toggleFavor` 移除再加回造成的位置變動 | **P0** | S | — |
+| **UI-10.1** | 篩選頁價位與時間補上「不限」 | `filter_page.dart:25-26` 預設第一級價位與現在時間，`FilterConfigs.fromUI` 一律寫入，只改菜系也會套用；價位複選有管線但沒有 UI | 價位與時間改可空、預設不限；價位改複選 chip；`priceIndex` 與 `openAtDateTime` 不可再把 null 轉成預設值；標籤補菜系、距離、營業中 | **P0** | S | — |
+| **A-10.4** | 關鍵字與篩選合併為同一組搜尋條件 | 切換列表／地圖、套用篩選、移除標籤都會清掉關鍵字；`FilterListByKeyword` 只帶三個條件（`main_page.dart:274-281`），第二頁卻套用全部條件 | 關鍵字併入 `FilterConfigs`，刪除 `FilterListByKeyword`；切換檢視不重查；條件一變就將 offset 歸零；標籤列在列表與地圖都顯示 | **P1** | M | 建議接在 UI-10.1 之後 |
+| **A-10.5** | 詳情頁資料流修正 | 詳情與評論在同一個 `try`，評論失敗即整頁失敗；切換愛心會重載整頁；從搜尋建議或推播進入時，收藏可能被不完整的資料覆寫（`favor_data_source.dart:114-122`） | 頁首改用詳情 API 回應，寫入收藏前補齊欄位；評論獨立載入；切換愛心保留 `Success`；`isFavor` 改讀單筆文件，查詢失敗時不當成未收藏。愛心補 `Semantics` 標籤 | **P0** | M | 即 **A-9.4 第①步**，由 Web 線提前 |
+| **A-10.6** | 菜單過敏原支援「無法判斷」 | `menu_analysis_schema.dart:41-56` 只有 `contains`／`may_contain`／`none`，且 `dish_card.dart:36-38` 不顯示 `none`，看不出來時畫面沒有任何提示 | **先單獨上線**固定警語「AI 推測，請向店員確認」；再於 schema 與 prompt 加入 `unknown`、顯示目前未帶出的 `note`，過敏原名稱改 enum。Remote Config 若已覆寫 system instruction 須同步更新 | **P0** | M（警語 S） | — |
+| **A-10.7** | 帳號自助：忘記密碼、重寄驗證信、刪除帳號 | 「刪除帳戶」只開啟寄信草稿（`settings_repo.dart:50-62`）；沒有重設密碼與重寄驗證信 | 第一步：登入頁加兩個按鈕（S）。第二步：App 內刪除，順序為重新驗證 → 清資料 → 最後刪 Auth 帳號，中斷後可重跑；Apple 登入另撤銷 token；先決定建立者刪除帳號時共編地圖的去向 | **P1** | M | 第二步依賴 A-10.1 |
+| **UI-10.2** | 營業狀態與照片顯示錯誤 | 缺營業時間的店顯示「已打烊」（`restaurant_info_cell.dart:40-46`）；照片同時指定寬高快取尺寸，可能變形（`restaurant_item_cell.dart:55-56` 等） | 狀態分為營業中、已打烊、未提供、永久歇業；時間改 `HH:mm` 並標示跨日；照片只限制單邊並乘上 `devicePixelRatio` | **P1** | S | — |
+| **UI-10.3** | 隱私權政策、條款連結與 AI 使用告知 | App 與官網都沒有隱私權頁；首次使用 AI 前沒有告知 | 先出官網中英文頁面與設定頁連結；再做一次性告知同意與 AI 內容回報入口。內容須與實際收集項目及商店申報一致 | **P1** | M（首步 S） | 回報入口依賴 A-10.1 |
+| **UI-10.4** | 權限說明與詢問時機 | iOS 相機說明提到不存在的 QR code 掃描（`Info.plist:96`）；權限說明只有中文；首次進主頁就詢問通知 | 改寫文案並補英文 `InfoPlist.strings`，macOS 一併處理；通知延後詢問，且 `fcm_manager.dart:134` 的 `DarwinInitializationSettings` 須關閉自動請求 | **P1** | S | — |
+| **UI-10.5** | 英文介面的資料與 AI 輸出跟隨語言 | Yelp 查詢固定 `zh_TW`；菜單、摘要、巡禮的輸出固定繁中 | 先做菜單翻譯（S），再做 Yelp、靜態地圖與其餘 AI。評論端點改 `en_US` 前先實測評論是否變少 | **P1** | M | A-8.14 遺留項 |
+| **UI-10.7** | Yelp 內容顯示規範 | 評分使用自製星等元件，列表沒有連回 Yelp 頁面 | 第一步：改用 Yelp 官方星等與標誌並連回（S）。第二步：最愛與地圖只存店家 ID（L），會影響舊版成員，須等 Broker | **P1** | S／L | D-10.1；第二步依賴 Broker |
+| **UI-10.6** | AI 對話小修 | `CloseRoulette` 沒有任何送出點，轉盤未轉完就關閉後可能無法再開；對話、菜單、摘要沒有逾時 | 關閉對話框時送出事件；三處補逾時 | **P2** | S | — |
+| **E-10.3** | 確認 iOS 正式版 App Check | 尚未在正式簽章版確認 AI 呼叫正常；助理失敗時會改用本地推薦，容易掩蓋問題 | 檢查 Console 登記與驗證比例，以 TestFlight 版實測菜單或摘要，不用助理驗證 | **P2** | S | — |
+
+## 10.3 優化（既有功能改善）
+
+| 編號 | 項目 | 現況（實查） | 做法與驗收重點 | 優先級 | Effort | 依賴 |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| **E-10.4** | 當機回報與關鍵事件 | 已裝 `firebase_analytics` 但沒有自訂事件，也沒有 Crashlytics | 第一步：Crashlytics，並以 `Logger.addLogListener` 統一轉送，過濾 AI 回應原文（S）。第二步：約 8 個事件（搜尋、開詳情、收藏、撥號或導航、AI 對話、掃菜單、加入地圖、投票） | **P1** | M | UI-10.3 的隱私說明 |
+| **UI-10.8** | 列表失敗、空白與分頁收尾 | 首頁錯誤寫「請重試」但沒有按鈕（`main_page_content_widget.dart:83-89`）；第二頁失敗後再捲動，清單可能變空；分頁上限寫 1,000，Yelp 目前文件為 240 | `Failure` 帶著現有清單並在底部重試；空結果提供「清除篩選」；最愛區分「沒有資料」與「讀取失敗」；更正分頁上限。**第二頁失敗優先單獨修** | **P1** | M | 不可讓廣告出現在錯誤頁 |
+| **A-10.8** | 換地點搜尋與「搜尋此區域」 | 定位失敗時未提示即改用 `'Taipei'`（`main_bloc.dart:140`）；`location` 有管線但沒有 UI；拖動地圖只移動「我的位置」標記（`map_widget.dart:128-144`） | 首頁加地點標籤並可輸入地名，定位失敗時明示；地圖手動拖動後出現「搜尋此區域」；同一次搜尋固定同一座標；移除誤導標記 | **P1** | M | A-10.4 |
+| **UI-10.9** | 詳情頁行動列 | 撥號、導航、Yelp 連結已有但不明顯；缺座標時導航到 0,0（`restaurant_info_cell.dart:247-248`），街景相同；沒有分享 | 四個文字按鈕：撥號、導航、在 Google 地圖查看、分享。缺座標改用店名加地址。不寫「訂位」以免承諾落空 | **P1** | M | 需直接相依 `share_plus`；F-4.1 的可行替代 |
+| **UI-10.10** | 訪客登入後回到原店 | 訪客按愛心會到登入頁，登入後回首頁，原店消失 | 帶入該店並沿用 `MainPage` 既有參數處理，登入後回到詳情頁；最愛頁對訪客顯示登入說明。匿名帳號（L）另案評估 | **P1** | S | — |
+| **UI-10.11** | 共編地圖邀請與管理 | 邀請只複製代碼；沒有改名、移除成員、重設邀請碼、檢舉 | 第一步：分享完整文字（地圖名稱、邀請碼、下載連結）（S）。第二步：暱稱、改名、移除成員並同時換碼（M）。第三步：檢舉、封鎖、條款與過濾，另估 | **P2** | S～L | A-10.1、UI-10.3 |
+| **UI-10.12** | 共編地圖依票數排序與「今晚就這家」 | 只依加入時間排序 | 可切換的淨票數排序、標示領先者、平手用既有轉盤。投票當下不重排；即時同步另案（M） | **P1** | S | **D-10.1 ②** |
+| **A-10.9** | 覓食助理改為「一句話變成搜尋條件」 | 候選只取首頁已載入清單的前 15 家；規劃的 Function Calling 未實作 | Gemini 只收使用者句子並輸出搜尋條件，由 App 查 Yelp；對話歷史須移除店家資料；另開無狀態查詢，不清空首頁清單 | **P1** | M | D-10.1、A-10.4 |
+| **E-10.5** | AI 用量控管 | 摘要每次開啟詳情都重新產生；每人配額可能仍為預設值 | 先在 `ReviewSummaryRepo` 以記憶體重用結果，再於 Console 調低每人配額並設預算警示與支出上限。暫不設輸出長度上限，以免 JSON 被截斷 | **P2** | S | — |
+
+## 10.4 待開發（新功能）
+
+| 編號 | 項目 | 使用者價值與競品 | 首版範圍 | 優先級 | Effort | 依賴 |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| **E-10.2** | 最低版本提示與公告 | 規則收緊或金鑰停用時，舊版使用者需要知道該更新 | Remote Config 下發公告文字與阻擋旗標，以 Console 的版本條件挑選對象；取不到設定時放行；macOS DMG 版只顯示文字。**須先於 A-10.1 與 Broker 發布** | **P0** | S | — |
+| **F-10.1** | 最愛分成「想去／去過」 | 記得哪些店想去、哪些去過。[Yelp My Lists](https://blog.yelp.com/news/fall-product-release-2026)、[Beli](https://apps.apple.com/us/app/beli/id1478375386) 均以此為核心 | 狀態、造訪日期、一行私人筆記、依收藏時間排序、依狀態篩選。紀錄存獨立文件，不與愛心綁定，避免取消收藏時遺失 | **P1** | M | A-10.1；延伸 F-2.1 |
+| **F-10.2** | 菜單點餐清單與大字卡 | 在國外點餐時直接給店員看。[Equal Eats](https://apps.apple.com/us/app/-/id1574293110) 販售過敏溝通卡 | 菜色數量、估算總額（標示無標價道數）、原文大字卡、主頁掃描入口。多張照片與過敏說明另案 | **P1** | M | 補齊 F-3.1 尚未實作的點餐總額 |
+| **F-10.3** | 飲食與過敏設定 | 不必逐道檢查。AllerLens 已有類似功能，差異在與找店整合 | 素別、不吃牛、過敏原存於裝置，結果自動標紅。**不隱藏菜色、不標示「安全」**；登出的 `prefs.clear()` 不可清掉設定 | **P1** | M | **硬性依賴 A-10.6** |
+| **F-10.4** | 可點擊的地圖與店家連結 | 朋友點連結就能加入。[Where2Eat](https://apps.apple.com/us/app/id6757765189) 可免安裝投票 | 先做 `/map/<code>`，登入後接續加入；未安裝時官網顯示邀請碼與下載按鈕。`/restaurant/<id>` 等 A-10.5 | **P2** | M | 即 **A-9.4 第②③步**的行動版延伸 |
+| **F-10.5** | 複製約會文字 | 決定後不必再手動打字到群組 | 選時間後複製店名、時間、地址與連結；加入 Google 行事曆為輔（重用 `buildGoogleCalendarUri`） | **P2** | S | — |
+| **F-10.6** | 從截圖匯入餐廳 | 社群截圖直接變成收藏。[Google Maps](https://support.google.com/maps/answer/16278054) 已有，限部分國家 | 辨識一張截圖中的一或多家店，使用者確認後存入最愛或共編地圖 | **P2** | M | **D-10.2 為停止條件** |
+
+## 10.5 既有待辦的補充與更正
+
+| 既有項目 | 補充 |
+| :--- | :--- |
+| **P0 移除 API Key／Broker** | ①輪替金鑰不必等 Broker，但會影響仍寫死金鑰的舊版。②App 實際使用**五個**端點，§9.3 的三個之外還有 autocomplete 與 categories，都要代理才能停止下發 token。③Static Map 金鑰直接放在圖片網址，Broker 不會自動解決，須另設限制或一併代理 |
+| **A-8.11** Bearer 前綴 | 另補：首次啟動時 token 可能尚未取得，為空時有上限地等待或重抓一次，並共用同一個請求 |
+| **A-8.10** 分頁邊界 | 程式採 1,000 筆，Yelp 目前文件為 240 筆，由 UI-10.8 更正 |
+| **A-8.7** `price` 多選 | 管線已完成，UI 未做，由 UI-10.1 補齊 |
+| **F-3.3／§7.4 情境 1** | 規劃的 Function Calling 未實作，由 A-10.9 接續 |
+| **UI-8.6** 無障礙標籤 | 愛心與星等的標籤併入 A-10.5、UI-10.7 驗收 |
+| **F-4.1、F-4.3** | 未找到可自助申請、有免費額度且能在 App 內完成訂位的 API；建議暫緩，先以 UI-10.9 導向外部頁面 |
+| **F-4.2** 訂金與支付 | 需店家合作與金流責任，建議暫緩 |
+
+## 10.6 建議順序
+
+1. **第一批（止血）**：E-10.1、E-10.2 → A-10.1、A-10.2、A-10.3、UI-10.1、A-10.5、A-10.6 警語；同步送出 D-10.1 詢問、進行 D-10.2 抽查。
+2. **第二批（基本體驗）**：E-10.4 第一步、A-10.4、UI-10.8、A-10.8、A-10.7、UI-10.2、UI-10.3、UI-10.4。
+3. **第三批（主軸）**：依 D-10.3 選定一條線，搭配 F-10.1。
+
+## 10.7 本次評估後不建議排程
+
+| 項目 | 理由 |
+| :--- | :--- |
+| ❌ 詳情頁顯示朋友短評 | 會與 Yelp 評分並列，涉及條款 5(c) |
+| ❌ 以觀光署開放資料補店家 | 4,644 筆中臺北市為 0，且只有中文介紹，部分資料已久未更新 |
+| ❌ 公開發文、按讚留言 | 需要審核、檢舉與圖片儲存，單人難以長期維護 |
+| ❌ 排行榜、連續打卡、優惠點數 | 需要大量使用者或商務團隊 |
+| ❌ 主畫面 widget、Live Activities、語音輸入 | 沒有需求證據，且多數需先有深層連結 |
 
 
