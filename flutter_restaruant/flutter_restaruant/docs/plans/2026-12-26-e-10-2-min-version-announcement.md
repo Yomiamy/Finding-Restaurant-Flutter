@@ -179,7 +179,7 @@ Future<AnnouncementEntity?> _check() async {
 - **不能用 SDK 的回傳值判斷**：SDK 的 `bool` 代表「設定有沒有變」。12 小時內略過抓取時，Android 以成功完成（`ConfigFetchHandler.fetchIfCacheExpiredAndNotThrottled` 走 `forLocalStorageUsed`，反組譯 `firebase-config` 23.1.0），沒有新內容時 `activate` 回傳 `false`；iOS 回報 `Success` 且沒有 error（`RCNConfigFetch.m:149-156`，firebase-ios-sdk 12.19.3）。兩者都不拋錯。
 - **真正的失敗會拋錯**：外掛把原生錯誤轉成 `PlatformException`（`RC/android/.../FirebaseRemoteConfigPlugin.kt:271-279`、iOS `FirebaseRemoteConfigPlugin.swift:89-97`），再轉成 `FirebaseException`。被限流也屬於這一類，結果是放行。
 - **只接 `Exception` 足夠**：已知的失敗都是 `Exception`。程式錯誤（`Error`）依規範不接，由 BLoC 的 `try／finally` 保證狀態仍會更新，避免阻擋畫面停在「檢查中」而按鈕永久停用；`Error` 照常往外拋。
-- **整體逾時 30 秒**：既有的 `fetchTimeout` 10 秒只管設定請求本身，不含 Firebase Installations 取得 token 的時間。`rc.fetchAndActivate()` 加上 `.timeout(30 秒)`，`TimeoutException` 屬於 `Exception`，走同一條失敗路徑。
+- **整體逾時 30 秒**：既有的 `fetchTimeout` 10 秒只管設定請求本身，不含 Firebase Installations 取得 token 的時間。`setConfigSettings()` 與 `rc.fetchAndActivate()` 合在一起加上 `.timeout(30 秒)`，`TimeoutException` 屬於 `Exception`，走同一條失敗路徑。
 - **間隔為 0 的判斷**：可以在 `setConfigSettings` 之前讀值，不需要 `ensureInitialized()`。`Firebase.initializeApp` 期間，原生端就把已生效的參數一起回傳（`FirebaseRemoteConfigPlugin.kt:49-66`；iOS `FirebaseRemoteConfigPlugin.swift:70-77`，讀取前會等資料庫載入，`RCNConfigContent.m:401-406`），Dart 端第一次存取時放進 `_activeParameters`（`RCP/lib/src/method_channel/method_channel_firebase_remote_config.dart:67-86`）。
 - **旗標讀取**：用 `_read(key).trim().toLowerCase() == 'true'`，不用 SDK 的 `getBool`。理由有二：`getBool` 把 `'1'` 也當成 `true`（`RCP/lib/src/remote_config_value.dart:80-89`）；既有測試的 `FirebaseRemoteConfig` mock 只設定了 `getString`。
 

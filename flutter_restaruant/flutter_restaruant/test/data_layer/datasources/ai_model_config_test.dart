@@ -241,6 +241,19 @@ void main() {
       expect(await result, isFalse);
     });
 
+    testWidgets('套用設定卡住時，30 秒後同樣回傳 false', (tester) async {
+      when(
+        () => rc.setConfigSettings(any()),
+      ).thenAnswer((_) => Completer<void>().future);
+
+      var done = false;
+      final result = config.fetchAndActivate().whenComplete(() => done = true);
+
+      await tester.pump(const Duration(seconds: 30));
+      expect(done, isTrue);
+      expect(await result, isFalse);
+    });
+
     test('release：上次的旗標是阻擋時抓取間隔為 0', () async {
       stub('announcement_blocking', 'true');
       when(() => rc.fetchAndActivate()).thenAnswer((_) async => true);

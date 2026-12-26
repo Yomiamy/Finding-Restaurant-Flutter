@@ -213,17 +213,7 @@ components 陣列內的每個物件必須包含 component_type 與 data：
   }) async {
     try {
       final rc = _remoteConfig ?? FirebaseRemoteConfig.instance;
-      await rc.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: _fetchTimeout,
-          // 阻擋中不受 12 小時限制，更新 App 或改回設定後，下次抓取就能解除。
-          minimumFetchInterval: isDebug || announcementBlocking
-              ? Duration.zero
-              : _releaseFetchInterval,
-        ),
-      );
-      // SDK 回傳的 bool 代表設定有沒有變，不是成敗；沒拋錯就算成功。
-      await rc.fetchAndActivate().timeout(_overallTimeout);
+      await _applySettingsAndFetch(rc, isDebug).timeout(_overallTimeout);
       return true;
     } on Exception catch (e, st) {
       Logger().e(
@@ -233,6 +223,23 @@ components 陣列內的每個物件必須包含 component_type 與 data：
       );
       return false;
     }
+  }
+
+  Future<void> _applySettingsAndFetch(
+    FirebaseRemoteConfig rc,
+    bool isDebug,
+  ) async {
+    await rc.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: _fetchTimeout,
+        // 阻擋中不受 12 小時限制，更新 App 或改回設定後，下次抓取就能解除。
+        minimumFetchInterval: isDebug || announcementBlocking
+            ? Duration.zero
+            : _releaseFetchInterval,
+      ),
+    );
+    // SDK 回傳的 bool 代表設定有沒有變，不是成敗；沒拋錯就算成功。
+    await rc.fetchAndActivate();
   }
 
   String _read(String key) {
