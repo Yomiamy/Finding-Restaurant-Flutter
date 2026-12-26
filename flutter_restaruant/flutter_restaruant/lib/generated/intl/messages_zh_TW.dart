@@ -168,6 +168,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "allergen_risk_contains": MessageLookupByLibrary.simpleMessage("含"),
     "allergen_risk_may_contain": MessageLookupByLibrary.simpleMessage("可能含有"),
     "allergen_risk_none": MessageLookupByLibrary.simpleMessage("無"),
+    "announcement_close": MessageLookupByLibrary.simpleMessage("關閉"),
+    "announcement_open_store": MessageLookupByLibrary.simpleMessage("前往商店"),
+    "announcement_open_store_failed": MessageLookupByLibrary.simpleMessage(
+      "無法開啟商店，請自行到商店搜尋本 App",
+    ),
+    "announcement_recheck": MessageLookupByLibrary.simpleMessage("重新檢查"),
+    "announcement_title": MessageLookupByLibrary.simpleMessage("公告"),
     "app_error_network": MessageLookupByLibrary.simpleMessage(
       "網路連線中斷，請檢查網路後再試",
     ),

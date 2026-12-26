@@ -2634,6 +2634,56 @@ class S {
       args: [],
     );
   }
+
+  /// `Announcement`
+  String get announcement_title {
+    return Intl.message(
+      'Announcement',
+      name: 'announcement_title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Go to store`
+  String get announcement_open_store {
+    return Intl.message(
+      'Go to store',
+      name: 'announcement_open_store',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Close`
+  String get announcement_close {
+    return Intl.message(
+      'Close',
+      name: 'announcement_close',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check again`
+  String get announcement_recheck {
+    return Intl.message(
+      'Check again',
+      name: 'announcement_recheck',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unable to open the store. Please search for this app in the store.`
+  String get announcement_open_store_failed {
+    return Intl.message(
+      'Unable to open the store. Please search for this app in the store.',
+      name: 'announcement_open_store_failed',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

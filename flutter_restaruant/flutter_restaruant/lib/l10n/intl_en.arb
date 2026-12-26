@@ -269,5 +269,10 @@
   "app_error_not_found": "This restaurant could not be found.",
   "app_error_server": "The server is temporarily unavailable. Please try again later.",
   "favorite_store_toggle_failed": "Failed to update favorites. Please try again later.",
-  "master_detail_placeholder": "Select an item from the list to view details"
+  "master_detail_placeholder": "Select an item from the list to view details",
+  "announcement_title": "Announcement",
+  "announcement_open_store": "Go to store",
+  "announcement_close": "Close",
+  "announcement_recheck": "Check again",
+  "announcement_open_store_failed": "Unable to open the store. Please search for this app in the store."
 }
