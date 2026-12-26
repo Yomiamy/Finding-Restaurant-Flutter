@@ -27,6 +27,7 @@
     │     │ FavorRepository       → FavorRepo            │
     │     │ SignInRepository      → SignInRepo           │
     │     │ SettingsRepository    → SettingsRepo         │
+    │     │ AnnouncementRepository → AnnouncementRepo    │
     │     └──────────────────────────────────────────────┘
     │     ※ 只註冊工廠函式，尚未建構任何實例（lazy）
     │
@@ -44,30 +45,35 @@
     │     │     （於 runApp 前載入，使 isGuest 可被 UI 同步查詢，
     │     │       SplashPage 才不需要 await 就能決定導向哪一頁）
     │     └─ [debug] registerSharedPreferencesSource()
-    │     （後續依序啟動 FirebaseAppCheck.activate、unawaited(AiModelConfig().fetchAndActivate())、FcmManager().init()；
-    │       任一環節拋錯由 catch 記錄 Logger().e，不阻斷後續 runApp）
+    │     （後續依序啟動 FirebaseAppCheck.activate、unawaited(getIt<AnnouncementRepository>().check())、FcmManager().init()；
+    │       任一環節拋錯由 catch 記錄 Logger().e，不阻斷後續 runApp。
+    │       第一幀由 AnnouncementBloc 再次檢查，進行中則共用同一次抓取）
     │
     └─ 5. runApp(const FindingRestaruantApp())
               │
               ▼
-       ┌────────────────────────────────────────────────┐
-       │  PlatformApp                                   │
-       │   ├─ navigatorKey ─────► 全域 NavigatorState    │
-       │   ├─ navigatorObservers ► [debug] inspector     │
-       │   ├─ routes: routesTable                       │
-       │   ├─ material: → MaterialAppData               │
-       │   ├─ cupertino: → CupertinoAppData             │
-       │   └─ builder: ─┬─ Theme(AppThemeData)          │
-       │                │   └─ ScaffoldMessenger         │
-       │                │       └─ Scaffold（透明根）    │
-       │                │           └─ ScrollConfiguration│
-       │                └─ [debug] MagicalTap (5 連點)   │
-       └────────────────────────────────────────────────┘
+       ┌───────────────────────────────────────────────────────────────────────┐
+       │  PlatformApp                                                          │
+       │   ├─ navigatorKey ─────► 全域 NavigatorState                          │
+       │   ├─ navigatorObservers ► [debug] inspector                           │
+       │   ├─ routes: routesTable                                              │
+       │   ├─ material: → MaterialAppData                                      │
+       │   ├─ cupertino: → CupertinoAppData                                    │
+       │   └─ builder: ─┬─ Theme(AppThemeData)                                 │
+       │                │   └─ ScaffoldMessenger                               │
+       │                │       └─ Scaffold（透明根）                          │
+       │                │           └─ ScrollConfiguration                     │
+       │                │               └─ BlocProvider<AnnouncementBloc>      │
+       │                │                   └─ AnnouncementGate                │
+       │                │                       ├─ Navigator（公告時隱藏）     │
+       │                │                       └─ AnnouncementView（公告時）  │
+       │                └─ [debug] MagicalTap (5 連點)                         │
+       └───────────────────────────────────────────────────────────────────────┘
 ```
 
 ### ~~🔴 關鍵風險：`Future.wait` 無錯誤處理，任一項失敗即白屏~~ ✅ 已修復
 
-> **實查更新**：`lib/main.dart:41-79` 已將原先無防護的 `Future.wait([...]).then(...)` 改為 `try { await Future.wait([...]); ... } catch (e, st)` 完整包覆，並把 `runApp(const FindingRestaruantApp())` 置於 `try/catch` 之後確保必定執行，同時消除了永久白屏風險與 `.then()` 規範違反：
+> **實查更新**：`lib/main.dart:43-82` 已將原先無防護的 `Future.wait([...]).then(...)` 改為 `try { await Future.wait([...]); ... } catch (e, st)` 完整包覆，並把 `runApp(const FindingRestaruantApp())` 置於 `try/catch` 之後確保必定執行，同時消除了永久白屏風險與 `.then()` 規範違反：
 
 ```dart
 try {
@@ -78,7 +84,7 @@ try {
     SignInManager().loadPrefs(),
     if (kDebugMode) registerSharedPreferencesSource(),
   ]);
-  // FirebaseAppCheck.activate / unawaited(AiModelConfig().fetchAndActivate()) / FcmManager().init() ...
+  // FirebaseAppCheck.activate / unawaited(getIt<AnnouncementRepository>().check()) / FcmManager().init() ...
 } catch (e, st) {
   Logger().e('Initialization failed', error: e, stackTrace: st);
 }
@@ -125,7 +131,9 @@ Future.wait([
 
 同一層也注入 `ScaffoldMessenger` 與透明根 `Scaffold`：`CupertinoApp` 不自帶 messenger，Cupertino 頁面也沒有 Material `Scaffold` 可承載 SnackBar。Android 會與 `MaterialApp` 自帶的 messenger 重疊，實際生效的是內層這個。根 `Scaffold` 設 `resizeToAvoidBottomInset: false`，鍵盤開啟時改由 `showAppSnackBar` 依 `viewInsets` 把 SnackBar 改為 floating 並上移。
 
-最內層的 `ScrollConfiguration(AppScrollBehavior)` 包住 Navigator，讓所有捲動元件都能用滑鼠拖曳。它位於 `MaterialApp`／`CupertinoApp` 自帶的 `ScrollConfiguration` 之下，捲動元件取用最近一層，因此兩個分支都生效；不需在 `MaterialAppData.scrollBehavior` 另外指定。
+`appRootBuilder` 最內層的 `ScrollConfiguration(AppScrollBehavior)` 包住公告層與 Navigator，讓所有捲動元件都能用滑鼠拖曳。它位於 `MaterialApp`／`CupertinoApp` 自帶的 `ScrollConfiguration` 之下，捲動元件取用最近一層，因此兩個分支都生效；不需在 `MaterialAppData.scrollBehavior` 另外指定。
+
+公告層（`BlocProvider<AnnouncementBloc>` ＋ `AnnouncementGate`）是 `builder:` 交給 `appRootBuilder` 的 `child`：位置在 Navigator 之上，換頁與清空堆疊都移除不了它，同時仍在 `Theme` 與 `ScaffoldMessenger` 之內。
 
 ---
 
@@ -289,7 +297,7 @@ flutter_bloc 在 `emit` 時會比對新舊 state，**相等則不觸發重建**�
 
 ## 4. 路由與 Bloc 生命週期 (Routing & Bloc Scoping)
 
-`routesTable` 是全 App 唯一的 Composition Root——路由、Bloc、Repository 三者在此接合。
+`routesTable` 是全 App 唯一的 Composition Root——路由、Bloc、Repository 三者在此接合。`AnnouncementBloc` 不屬於任何路由，改由 `main.dart` 的 `builder:` 建立，生命週期跟著 App。
 
 ```text
   Navigator.pushNamed(context, MainPage.routeName)
@@ -487,7 +495,7 @@ Inspector 的 pending→complete 機制靠 `options.extra` 傳遞：`onRequest` 
 
 ### 關鍵細節：`captureUncaughtErrors` 對測試的副作用
 
-`FlutterInspector` 建構式內會立即改寫三個全域 error hook（`FlutterError.onError`、`PlatformDispatcher.instance.onError`、`ErrorWidget.builder`）。由於 `inspector` 是**頂層 lazy final**，首次求值發生在第一次被讀取時——全專案只有 `test/app_theme_platform_test.dart` 會 mount 真實的 `FindingRestaruantApp`，因此該測試必須在 `try/finally` 中自行還原這三個 hook。
+`FlutterInspector` 建構式內會立即改寫三個全域 error hook（`FlutterError.onError`、`PlatformDispatcher.instance.onError`、`ErrorWidget.builder`）。由於 `inspector` 是**頂層 lazy final**，首次求值發生在第一次被讀取時——`test/app_theme_platform_test.dart` 與 `test/app_announcement_test.dart` 會 mount 真實的 `FindingRestaruantApp`，兩者都必須在測試主體內還原這三個 hook（自行 `try/finally`，或用 `test/helpers/app_root.dart` 的 `withAppRootHandlers`）。
 
 > ⚠️ `tearDown()` 來不及救：`flutter_test` 對 `ErrorWidget.builder` 的前後比對發生在測試主體結束時、`tearDown` 執行**之前**。日後若有新測試 mount 真實 App，同樣需要處理。
 

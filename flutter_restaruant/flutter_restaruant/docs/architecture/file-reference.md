@@ -14,7 +14,7 @@
 
 | 檔案路徑 | 關鍵類別/變數 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
-| [`lib/main.dart`](../../lib/main.dart) | `main()`<br>`FindingRestaruantApp`<br>`navigatorKey`<br>`appRootBuilder` | App 入口。初始化 binding、DI、Firebase 與登入狀態後 `runApp`。組裝 `PlatformApp`（iOS/Android 雙分支）、掛載 `navigatorKey`、`navigatorObservers` 與 debug-only 的 5 連點喚起手勢。`appRootBuilder`（`builder:`）注入 `Theme`、全域 `ScaffoldMessenger` 與透明根 `Scaffold`，讓兩個分支都能顯示 SnackBar；並以 `ScrollConfiguration(AppScrollBehavior)` 讓兩個分支都能用滑鼠拖曳捲動。 |
+| [`lib/main.dart`](../../lib/main.dart) | `main()`<br>`FindingRestaruantApp`<br>`navigatorKey`<br>`appRootBuilder` | App 入口。初始化 binding、DI、Firebase 與登入狀態後 `runApp`；`runApp` 前非阻塞呼叫 `AnnouncementRepository.check()`（同一次抓取帶回 AI 參數與 Yelp token）。組裝 `PlatformApp`（iOS/Android 雙分支）、掛載 `navigatorKey`、`navigatorObservers` 與 debug-only 的 5 連點喚起手勢。`builder:` 把公告層（`BlocProvider<AnnouncementBloc>` ＋ `AnnouncementGate`，包住 Navigator）交給 `appRootBuilder`；後者注入 `Theme`、全域 `ScaffoldMessenger` 與透明根 `Scaffold`，讓兩個分支都能顯示 SnackBar，並以 `ScrollConfiguration(AppScrollBehavior)` 讓兩個分支都能用滑鼠拖曳捲動。 |
 | [`lib/app/di/injection.dart`](../../lib/app/di/injection.dart) | `getIt`<br>`setupInjection()` | GetIt 依賴注入註冊中心。以**介面為 key、實作為 value** 註冊全部 Repository、DataSource 與 Manager，全數 `registerLazySingleton`。 |
 | [`lib/features/utils/inspector/inspector.dart`](../../lib/features/utils/inspector/inspector.dart) | `inspector`<br>`registerSharedPreferencesSource()` | Debug-only 除錯工具實例與 SharedPreferences 來源註冊。`kDebugMode` 為 false 時恆為 `null`，release build 中所有引用點成為 dead code 被 tree-shaking 移除。 |
 | [`lib/features/utils/inspector/shared_preferences_source.dart`](../../lib/features/utils/inspector/shared_preferences_source.dart) | `SharedPreferencesSource` | `KeyValueBrowserSource` 介面實作，支援除錯工具之 Key-Value Storage 瀏覽與增刪改查。 |
@@ -68,6 +68,8 @@
 | [`lib/domain/entities/restaurant_coordinates_entity.dart`](../../lib/domain/entities/restaurant_coordinates_entity.dart) | `RestaurantCoordinatesEntity` | 經緯度座標。 |
 | [`lib/domain/entities/restaurant_business_time_entity.dart`](../../lib/domain/entities/restaurant_business_time_entity.dart) | `RestaurantBusinessTimeEntity` | 單段營業時間。 |
 | [`lib/domain/entities/restaurant_hours_entity.dart`](../../lib/domain/entities/restaurant_hours_entity.dart) | `RestaurantHoursEntity` | 營業時間集合與是否營業中。 |
+| [`lib/domain/repositories/announcement_repository.dart`](../../lib/domain/repositories/announcement_repository.dart) | `AnnouncementRepository` | 啟動公告的契約（`abstract interface class`）：`check()` 回傳此刻該顯示的公告（沒有則為 null，進行中重複呼叫共用同一次抓取）、`markDismissed()` 記住最後一次關閉的文字。 |
+| [`lib/domain/entities/announcement_entity.dart`](../../lib/domain/entities/announcement_entity.dart) | `AnnouncementEntity` | 一則要顯示的公告：文字與是否阻擋（`isBlocking` 時不可關閉）。 |
 
 ### 3. 資料層 — 契約實作與外部來源 (`lib/data_layer/`)
 
@@ -88,6 +90,7 @@
 | [`lib/data_layer/repositories/ugc_note_repo.dart`](../../lib/data_layer/repositories/ugc_note_repo.dart) | `UgcNoteRepo` | `UgcNoteRepository` 實作，委派 `UgcNoteDataSource` 讀取 Firestore 探店筆記清單。 |
 | [`lib/data_layer/repositories/food_map_repo.dart`](../../lib/data_layer/repositories/food_map_repo.dart) | `FoodMapRepo` | `FoodMapRepository` 實作，委派 `FoodMapDataSource` 存取 Firestore 共編美食地圖。 |
 | [`lib/data_layer/repositories/food_crawl_repo.dart`](../../lib/data_layer/repositories/food_crawl_repo.dart) | `FoodCrawlRepo` | `FoodCrawlRepository` 實作。並行補拉 Yelp 營業時間、跳脫 XML 並串接 `FirebaseAI` 生成結構化美食巡禮行程（含 60 秒逾時與站點完整性校驗）。 |
+| [`lib/data_layer/repositories/announcement_repo.dart`](../../lib/data_layer/repositories/announcement_repo.dart) | `AnnouncementRepo` | `AnnouncementRepository` 實作。合併進行中的檢查；文字空白不顯示，抓取成功、平台有商店頁（`platformCapabilities().storeUrl`）且旗標為 true 才阻擋，其餘為可關閉公告，已關閉過的同一文字不再顯示（`SharedPreferences` 的 `dismissed_announcement`）。 |
 | [`lib/data_layer/models/menu_analysis_schema.dart`](../../lib/data_layer/models/menu_analysis_schema.dart) | `menuAnalysisSchema` | Gemini API 結構化輸出 JSON Schema 規範（定義菜品清單、價格、過敏原與辣度）。 |
 | [`lib/data_layer/models/ai_foodie_schema.dart`](../../lib/data_layer/models/ai_foodie_schema.dart) | `aiFoodieResponseSchema` | Gemini 結構化輸出 JSON Schema 規範（約束 text 及 components 格式）。 |
 | [`lib/data_layer/models/review_summary_schema.dart`](../../lib/data_layer/models/review_summary_schema.dart) | `reviewSummarySchema` | Gemini 結構化輸出 JSON Schema 規範（約束 pros, cons, highlights, summary 格式）。 |
@@ -98,7 +101,7 @@
 | [`lib/api/dto/ugc_note_dto.dart`](../../lib/api/dto/ugc_note_dto.dart) | `UgcNoteDto` | Firestore `ugc_notes` 文件的傳輸格式鏡射（`@JsonSerializable`），含 `restaurant_id` 容錯反序列化（`_stringOrNullFromJson`）。 |
 | [`lib/api/dto/food_map_dto.dart`](../../lib/api/dto/food_map_dto.dart) | `FoodMapDto` | Firestore `food_maps` 文件的傳輸格式鏡射（`@JsonSerializable`）。 |
 | [`lib/api/dto/food_map_item_dto.dart`](../../lib/api/dto/food_map_item_dto.dart) | `FoodMapItemDto` | Firestore `food_maps/{mapId}/items` 餐廳項目的傳輸格式鏡射（`@JsonSerializable`）。 |
-| [`lib/api/dto/ai_model_config.dart`](../../lib/api/dto/ai_model_config.dart) | `AiModelConfig` | **Firebase Remote Config 的單一存取點**：AI 模型名、temperature、system instruction（非法或未設定時回退程式預設值），以及 Yelp token、Static Map key（必填、無程式預設）。每次讀值即時查詢、建構時不碰 Firebase；`fetchAndActivate()` 由 `main.dart` 於啟動時非阻塞觸發。 |
+| [`lib/api/dto/ai_model_config.dart`](../../lib/api/dto/ai_model_config.dart) | `AiModelConfig` | **Firebase Remote Config 的單一存取點**：AI 模型名、temperature、system instruction（非法或未設定時回退程式預設值），Yelp token、Static Map key（必填、無程式預設），以及公告文字與阻擋旗標（`announcement_text`／`announcement_blocking`，旗標僅 `true` 成立，忽略大小寫與前後空白）。每次讀值即時查詢、建構時不碰 Firebase；`fetchAndActivate()` 由 `AnnouncementRepo` 呼叫，回傳有沒有成功（失敗或 30 秒逾時為 `false`，不外拋）；抓取間隔 12 小時，debug 或上次旗標為阻擋時為 0。 |
 | [`lib/api/dto/yelp_search_dto.dart`](../../lib/api/dto/yelp_search_dto.dart) | `YelpSearchDto` | Yelp 搜尋結果的線上格式鏡射（`@JsonSerializable`）。 |
 | [`lib/api/dto/yelp_restaurant_summary_dto.dart`](../../lib/api/dto/yelp_restaurant_summary_dto.dart) | `YelpRestaurantSummaryDto` | 餐廳摘要 Dto，對應 `RestaurantEntity`。 |
 | [`lib/api/dto/yelp_restaurant_detail_dto.dart`](../../lib/api/dto/yelp_restaurant_detail_dto.dart) | `YelpRestaurantDetailDto` | 餐廳詳情 Dto。 |
@@ -139,7 +142,7 @@
 | [`lib/flow/main/view/main_nav_rail.dart`](../../lib/flow/main/view/main_nav_rail.dart) | `MainNavRail` | expanded（寬 ≥ 840）主頁的常駐 `NavigationRail`，項目與 Drawer 共用、全為動作、無選取態。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
 | [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致；AI 覓食助理的候選店家也取自此清單。 |
-| [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）。 |
+| [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）；整頁被公告／阻擋畫面蓋住（`Visibility.of` 為 false）時同樣移除廣告。 |
 | [`lib/flow/main/view/map_widget.dart`](../../lib/flow/main/view/map_widget.dart) | `MapWidget` | Google Maps 地圖與 Marker 呈現，右上角自訂定位按鈕與底部橫向餐廳卡片預覽。 |
 | [`lib/flow/main/view/restaurant_info_list_widget.dart`](../../lib/flow/main/view/restaurant_info_list_widget.dart) | `RestaurantInfoListWidget` | 餐廳列表（已移除內嵌廣告，含載入更多指示器）。 |
 | [`lib/flow/main/view/filter_tags_widget.dart`](../../lib/flow/main/view/filter_tags_widget.dart) | `FilterTagsWidget` | 已套用篩選條件的標籤列。 |
@@ -197,6 +200,11 @@
 | [`lib/flow/ai_foodie/view/comparison_matrix_card.dart`](../../lib/flow/ai_foodie/view/comparison_matrix_card.dart) | `ComparisonMatrixCard` | 橫向滑動餐廳比對卡片（支援特色標籤、評分、價格及點擊導航至詳情頁）。只有對應到真實店家的卡片可點擊；沒有評分時不顯示星等。 |
 | [`lib/flow/ai_foodie/view/decision_roulette_dialog.dart`](../../lib/flow/ai_foodie/view/decision_roulette_dialog.dart) | `DecisionRouletteDialog` | 轉盤隨機挑選對話框（視覺化動態指針、勝選呈現與再轉一次控制）。 |
 | [`lib/flow/signinup/view/auth_failure_l10n_extension.dart`](../../lib/flow/signinup/view/auth_failure_l10n_extension.dart) | `AuthFailureL10n` | 將 `AuthFailureReason` 領域錯誤列舉映射為本地化 SnackBar 錯誤文字的擴充。 |
+| [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：啟動檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效（先隱藏、再寫入關閉紀錄）。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
+| [`lib/flow/announcement/bloc/announcement_event.dart`](../../lib/flow/announcement/bloc/announcement_event.dart) | `AnnouncementEvent`<br>`AnnouncementCheckRequested`<br>`AnnouncementDismissed` | 公告事件定義（sealed，`Equatable`）。 |
+| [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState`<br>`AnnouncementHidden` / `AnnouncementVisible` | 公告狀態（sealed）；`AnnouncementVisible` 帶公告內容與 `isChecking`（重新檢查中）。 |
+| [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的全螢幕版面：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。祖先沒有 `Overlay`，不可使用依賴它的元件。 |
+| [`lib/flow/announcement/view/announcement_gate.dart`](../../lib/flow/announcement/view/announcement_gate.dart) | `AnnouncementGate` | 掛在 Navigator 之上：有公告時以 `Visibility` 蓋住底下頁面（保留狀態），把 `PopEntry` 註冊到最上層路由以接管返回鍵與手勢，公告移除後復原焦點。 |
 
 ### 6. 共用元件層 (`lib/features/component/`)
 
@@ -248,7 +256,7 @@
 | [`lib/features/foundation/style/theme_size.dart`](../../lib/features/foundation/style/theme_size.dart) | `ThemeSize` | 尺寸與間距 Token 常數。 |
 | [`lib/features/foundation/style/theme_font_size.dart`](../../lib/features/foundation/style/theme_font_size.dart) | `ThemeFontSize` | 字級 Token 常數。 |
 | [`lib/features/foundation/style/theme_text_style.dart`](../../lib/features/foundation/style/theme_text_style.dart) | `ThemeTextStyle` | 文字樣式 Token。 |
-| [`lib/app/constants/constants.dart`](../../lib/app/constants/constants.dart) | `Constants` | 全域常數（API base URL 等）。金鑰已移至 Remote Config（見 `AiModelConfig`）。 |
+| [`lib/app/constants/constants.dart`](../../lib/app/constants/constants.dart) | `Constants` | 全域常數（API base URL、SharedPreferences key、商店頁網址等）。金鑰已移至 Remote Config（見 `AiModelConfig`）。 |
 | [`lib/app/constants/ui_constants.dart`](../../lib/app/constants/ui_constants.dart) | `UIConstants` | UI 專用常數。 |
 | [`lib/features/foundation/extension/future_extension.dart`](../../lib/features/foundation/extension/future_extension.dart) | `FutureExtension` | `Future` 的擴充方法。 |
 | [`lib/features/foundation/extension/widget_extension.dart`](../../lib/features/foundation/extension/widget_extension.dart) | `BuildContextExtension` | 主題以外的 `BuildContext` 擴充集中於此：`isExpandedWidth`（寬 ≥ `ThemeSize.size840` 的響應式斷點）、`isInDialog`、`runAfterFrame`／`waitForFrame`，以及 `showAppSnackBar`（先清除顯示中的 SnackBar 再顯示新訊息；查無 `ScaffoldMessenger` 時安全略過；鍵盤開啟時改 floating 並上移到鍵盤上方）。 |
@@ -257,7 +265,7 @@
 | [`lib/features/utils/tuple.dart`](../../lib/features/utils/tuple.dart) | `Tuple2` … `Tuple7` | 泛型多值容器。<br>⚠️ **Dart 3 已內建 Records**，新程式碼應優先使用 `(a, b)` 語法，本檔屬既有程式碼的相容保留。 |
 | [`lib/features/utils/view_utils.dart`](../../lib/features/utils/view_utils.dart) | `ViewUtils` | 通用 UI 輔助（對話框、提示等）。 |
 | [`lib/features/utils/utils.dart`](../../lib/features/utils/utils.dart) | `Utils` | 泛用工具函式集。 |
-| [`lib/features/utils/platform_capabilities.dart`](../../lib/features/utils/platform_capabilities.dart) | `platformCapabilities()` | 平台能力閘門：回傳 `ads`／`pushNotifications`／`mapMode`／`camera`，呼叫點只讀能力、不判平台。 |
+| [`lib/features/utils/platform_capabilities.dart`](../../lib/features/utils/platform_capabilities.dart) | `platformCapabilities()` | 平台能力閘門：回傳 `ads`／`pushNotifications`／`mapMode`／`camera`／`appleSignIn`／`storeUrl`（本 App 商店頁網址；`null` 代表沒有商店按鈕且公告不得阻擋），呼叫點只讀能力、不判平台。 |
 
 ### 9. 資料傳輸與在地化 (`lib/models/`、`lib/l10n/`、`lib/gen/`)
 
