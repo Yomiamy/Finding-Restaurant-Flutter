@@ -4,7 +4,7 @@
 > 關聯規格：[`docs/features/2026-12-26-e-10-2-min-version-announcement.md`](../features/2026-12-26-e-10-2-min-version-announcement.md)（下稱「規格」，§、AC 編號沿用規格）
 > 實查基線：`main` @ `9c1bdf60`（以下 App 內的 `file:line` 皆以此為準）
 > 狀態：🟡 初審通過（READY），待使用者確認（STAGE 0b）
-> 估值：**M**（規格標 S）。新增與修改共 33 檔，且返回鍵與啟動時序需要框架層級的處理與測試。
+> 估值：**M**（規格標 S）。新增與修改共 34 檔，且返回鍵與啟動時序需要框架層級的處理與測試。
 > 原型驗證：本計畫的設計已在 `main` 的暫存副本（repo 之外）實作並執行過，結果見 §9.1。
 
 ---
@@ -249,7 +249,7 @@ Future<bool> fetchAndActivate({@visibleForTesting bool isDebug = kDebugMode})
 | `test/flow/announcement/announcement_gate_test.dart` | T8 測試 | T8 |
 | `test/app_announcement_test.dart` | `main.dart` 接線測試（mount 真實的 `FindingRestaruantApp`） | T9 |
 
-### 5.2 修改（19）
+### 5.2 修改（20）
 
 | 檔案 | 改動 | 唯一 owner |
 |---|---|---|
@@ -260,6 +260,7 @@ Future<bool> fetchAndActivate({@visibleForTesting bool isDebug = kDebugMode})
 | `lib/flow/main/view/main_banner_slot.dart`、`test/flow/main/view/main_banner_slot_test.dart` | 被蓋住時不放廣告 | T4 |
 | `lib/domain/entities/entities_barrel.dart`、`lib/domain/repositories/repositories_barrel.dart`、`lib/data_layer/repositories/repositories_barrel.dart` | 各加一行 export | T5 |
 | `lib/app/di/injection.dart` | 註冊 `AnnouncementRepository` | T5 |
+| `test/di_test.dart` | 固定 `AnnouncementRepository` 為單一實例 | T5 |
 | `lib/main.dart` | `:67` 改呼叫 `check()`；`builder` 接線 | T9 |
 | `docs/architecture/file-reference.md`、`docs/architecture/data-flow.md` | 文件同步 | T10 |
 
