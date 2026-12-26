@@ -62,6 +62,11 @@ void main() {
         tester.getSemantics(find.text(S.current.announcement_title)),
         isSemantics(namesRoute: true, isHeader: true),
       );
+      // 少了它，螢幕閱讀器不會播報畫面名稱。
+      expect(
+        find.semantics.byPredicate((n) => n.flagsCollection.scopesRoute),
+        findsOne,
+      );
       expect(find.text(S.current.announcement_recheck), findsNothing);
       await tester.tap(find.text(S.current.announcement_close));
       verify(() => bloc.add(const AnnouncementDismissed())).called(1);
