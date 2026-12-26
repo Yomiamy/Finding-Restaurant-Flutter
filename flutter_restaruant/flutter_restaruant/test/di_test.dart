@@ -186,6 +186,11 @@ void main() {
       final foodCrawlRepo1 = GetIt.I<FoodCrawlRepository>();
       final foodCrawlRepo2 = GetIt.I<FoodCrawlRepository>();
       expect(identical(foodCrawlRepo1, foodCrawlRepo2), isTrue);
+
+      // main 與 AnnouncementBloc 靠同一個實例共用進行中的抓取。
+      final announcementRepo1 = GetIt.I<AnnouncementRepository>();
+      final announcementRepo2 = GetIt.I<AnnouncementRepository>();
+      expect(identical(announcementRepo1, announcementRepo2), isTrue);
     });
 
     test(
