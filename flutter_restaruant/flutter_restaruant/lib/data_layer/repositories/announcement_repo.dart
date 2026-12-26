@@ -1,3 +1,4 @@
+import 'package:logger/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/dto/ai_model_config.dart';
@@ -36,8 +37,17 @@ class AnnouncementRepo implements AnnouncementRepository {
         _config.announcementBlocking) {
       return AnnouncementEntity(text: text, isBlocking: true);
     }
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString(Constants.prefKeyDismissedAnnouncement) == text) {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(Constants.prefKeyDismissedAnnouncement) == text) {
+        return null;
+      }
+    } on Exception catch (e, st) {
+      Logger().e(
+        'Failed to read dismissed announcement',
+        error: e,
+        stackTrace: st,
+      );
       return null;
     }
     return AnnouncementEntity(text: text, isBlocking: false);
