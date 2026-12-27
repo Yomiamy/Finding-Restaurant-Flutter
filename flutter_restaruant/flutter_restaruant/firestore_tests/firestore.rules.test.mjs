@@ -10,6 +10,7 @@ import {
 import {
   arrayRemove,
   collection,
+  collectionGroup,
   deleteDoc,
   deleteField,
   doc,
@@ -383,12 +384,14 @@ describe('food_maps/items', () => {
     await assertSucceeds(importItems(db, 'carol', ['ramen', ...range(400).map((i) => `r${i}`)]));
     assert.equal((await getDoc(map(db))).data().item_count, 403);
   });
-  test('AC-8 投票、改票、取消投票、沒投過也能取消', async () => {
-    const ref = item(as('bob'));
-    for (const vote of [1, -1, deleteField(), deleteField()]) {
-      await assertSucceeds(updateDoc(ref, { 'votes.bob': vote }));
-    }
-  });
+  for (const [who, uid] of [['建立者', 'alice'], ['推薦人', 'bob'], ['一般成員', 'carol']]) {
+    test(`AC-8 ${who}投票、改票、取消投票、沒投過也能取消`, async () => {
+      const ref = item(as(uid));
+      for (const vote of [1, -1, deleteField(), deleteField()]) {
+        await assertSucceeds(updateDoc(ref, { [`votes.${uid}`]: vote }));
+      }
+    });
+  }
   for (const [who, uid] of [['推薦人', 'bob'], ['建立者', 'alice']]) {
     test(`AC-8 ${who}改短評並移除餐廳`, async () => {
       const db = as(uid);
@@ -400,7 +403,7 @@ describe('food_maps/items', () => {
       });
       await assertSucceeds(withMap((tx) => tx.update(item(db), { note: '麵'.repeat(140) })));
       await assertSucceeds(withMap((tx) => tx.update(item(db), { note: '🍜'.repeat(70) })));
-      await assertSucceeds(withMap((tx) => tx.delete(item(db)), { item_count: 1 }));
+      await assertSucceeds(withMap((tx) => tx.delete(item(db)), { item_count: 0 }));
     });
   }
   test('R-5 對已移除的餐廳投票得到 not-found', async () => {
@@ -512,7 +515,8 @@ describe('AC-11 未登入', () => {
 });
 
 describe('AC-17 未列出的路徑', () => {
-  for (const path of ['reports/x', 'users/alice/private/x', 'food_maps/m/comments/x']) {
+  denied({ '跨集合列出 items': () => getDocs(collectionGroup(as('alice'), 'items')) });
+  for (const path of ['reports/x', 'users/alice/private/x', 'favors/alice/other/x', 'food_maps/m/comments/x']) {
     denied({
       [`讀 ${path}`]: () => getDoc(doc(as('alice'), path)),
       [`寫 ${path}`]: () => setDoc(doc(as('alice'), path), { a: 1 }),
