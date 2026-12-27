@@ -9,6 +9,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   arrayRemove,
+  arrayUnion,
   collection,
   collectionGroup,
   deleteDoc,
@@ -120,12 +121,27 @@ const createMap = (db, uid, code = CODE) =>
     tx.set(inviteRef, invite(ref.id, uid));
     return ref.id;
   });
+// 舊版 App 的寫法：送出完整名單。已安裝的版本仍在使用，不可移除。
 const joinMap = (db, uid) =>
   runTransaction(db, async (tx) => {
     const uids = (await tx.get(map(db))).data().member_uids;
     if (uids.includes(uid)) return 'already';
     tx.update(map(db), {
       member_uids: [...uids, uid],
+      [`member_names.${uid}`]: uid,
+      updated_at_ms: 2,
+    });
+    return 'joined';
+  });
+// 目前的寫法。afterRead 只在第一次讀取後、提交前執行，用來製造競爭。
+const joinMapUnion = (db, uid, afterRead) =>
+  runTransaction(db, async (tx) => {
+    const uids = (await tx.get(map(db))).data().member_uids;
+    await afterRead?.();
+    afterRead = undefined;
+    if (uids.includes(uid)) return 'already';
+    tx.update(map(db), {
+      member_uids: arrayUnion(uid),
       [`member_names.${uid}`]: uid,
       updated_at_ms: 2,
     });
@@ -252,6 +268,39 @@ describe('food_maps', () => {
     assert.equal(code.data().map_id, 'm');
     assert.equal(await assertSucceeds(joinMap(db, 'eve')), 'joined');
     assert.equal(await assertSucceeds(joinMap(db, 'eve')), 'already');
+  });
+  // AC 編號見 docs/features/2026-12-28-food-map-join-array-union.md。
+  describe('同時加入', () => {
+    const expectMembers = async (added, itemCount = 2) => {
+      const data = (await getDoc(map(as('alice')))).data();
+      const uids = ['alice', 'bob', 'carol', ...added];
+      assert.deepEqual(data.member_uids, uids);
+      assert.deepEqual(data.member_names, Object.fromEntries(uids.map((uid) => [uid, uid])));
+      assert.equal(data.item_count, itemCount);
+    };
+    for (const [ac, joiners] of [
+      ['AC-1', ['eve', 'frank']],
+      ['AC-2', ['eve', 'frank', 'grace', 'heidi', 'ivan']],
+    ]) {
+      test(`${ac} ${joiners.length} 人讀到同一份名單後先後提交`, async () => {
+        const join = async ([uid, ...rest]) => {
+          if (!uid) return;
+          assert.equal(await joinMapUnion(as(uid), uid, () => join(rest)), 'joined');
+        };
+        await join(joiners);
+        await expectMembers(joiners.toReversed());
+      });
+    }
+    test('AC-3 讀取後有成員更新餐廳數', async () => {
+      const addItem = () => updateDoc(map(as('bob')), { item_count: 3, updated_at_ms: 5 });
+      assert.equal(await joinMapUnion(as('eve'), 'eve', addItem), 'joined');
+      await expectMembers(['eve'], 3);
+    });
+    test('AC-4 舊版 App 先加入', async () => {
+      const oldApp = () => joinMap(as('frank'), 'frank');
+      assert.equal(await joinMapUnion(as('eve'), 'eve', oldApp), 'joined');
+      await expectMembers(['frank', 'eve']);
+    });
   });
   test('AC-7 列出自己的地圖、讀取詳情與全部餐廳', async () => {
     const db = as('bob');
