@@ -4,6 +4,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_restaruant/api/dto/ai_model_config.dart';
 import 'package:flutter_restaruant/app/di/di_barrel.dart';
 import 'package:flutter_restaruant/data_layer/repositories/repositories_barrel.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_restaruant/domain/domain_barrel.dart';
 import 'package:flutter_restaruant/flow/announcement/announcement_barrel.dart';
 import 'package:flutter_restaruant/flow/signinup/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/splash/view/view_barrel.dart';
+import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_restaruant/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -127,6 +129,29 @@ void main() {
 
         expect(find.text(_Data.text), findsOneWidget);
         verify(() => rc.fetchAndActivate()).called(1);
+      });
+    });
+
+    testWidgets('開啟商店失敗時看得到提示，按返回會關閉公告', (tester) async {
+      await runOn(TargetPlatform.android, () async {
+        const channel = MethodChannel('plugins.flutter.io/url_launcher');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (_) async => false);
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        await pumpApp(tester, TargetPlatform.android);
+        await pumpFrames(tester);
+
+        await tester.tap(find.text(S.current.announcement_open_store));
+        await pumpFrames(tester);
+        expect(
+          find.text(S.current.announcement_open_store_failed).hitTestable(),
+          findsOneWidget,
+        );
+
+        await tester.binding.handlePopRoute();
+        await pumpFrames(tester);
+        expect(find.byType(AnnouncementView), findsNothing);
+        expect(find.byType(SignInPage), findsOneWidget);
       });
     });
   });
