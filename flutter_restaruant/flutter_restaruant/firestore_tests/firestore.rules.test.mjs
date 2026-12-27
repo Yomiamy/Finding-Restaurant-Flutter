@@ -327,6 +327,7 @@ describe('food_maps', () => {
       退出卻留下名稱: () => update('bob', { member_uids: ['alice', 'carol'] }),
       非成員改item_count: () => update('eve', { item_count: 9 }),
       item_count為負: () => update('bob', { item_count: -1 }),
+      item_count暴增: () => update('bob', { item_count: 1003 }),
       item_count非整數: () => update('bob', { item_count: 1.5 }),
       替他人加入: () => update('eve', {
         member_uids: ['alice', 'bob', 'carol', 'mallory'], 'member_names.mallory': 'x',
@@ -349,6 +350,9 @@ describe('food_maps', () => {
       }),
       加入時名稱非字串: () => update('eve', {
         member_uids: ['alice', 'bob', 'carol', 'eve'], 'member_names.eve': 1,
+      }),
+      加入時名稱過長: () => update('eve', {
+        member_uids: ['alice', 'bob', 'carol', 'eve'], 'member_names.eve': 'x'.repeat(257),
       }),
       加入時改標題: () => update('eve', {
         member_uids: ['alice', 'bob', 'carol', 'eve'], 'member_names.eve': 'x', title: 'x',
@@ -406,6 +410,10 @@ describe('food_maps/items', () => {
       await assertSucceeds(withMap((tx) => tx.delete(item(db)), { item_count: 0 }));
     });
   }
+  test('AC-8 加入沒有評論數的餐廳', () => assertSucceeds(
+    setDoc(item(as('carol'), 'new'), newItem('carol', 'new', {
+      restaurant: { ...restaurant('new'), review_count: null },
+    }))));
   test('R-5 對已移除的餐廳投票得到 not-found', async () => {
     for (const vote of [1, deleteField()]) {
       await assert.rejects(updateDoc(item(as('bob'), 'gone'), { 'votes.bob': vote }), { code: 'not-found' });
@@ -429,6 +437,9 @@ describe('food_maps/items', () => {
       新增時帶額外欄位: () => create('carol', { pinned: true }),
       新增時短評過長: () => create('carol', { note: 'a'.repeat(141) }),
       新增時restaurant型別錯誤: () => create('carol', { restaurant: 'x' }),
+      新增時review_count為NaN: () =>
+        create('carol', { restaurant: { ...restaurant('new'), review_count: NaN } }),
+      新增時餐廳ID與文件ID不同: () => create('carol', { restaurant: restaurant('ramen') }),
       新增時added_by_name型別錯誤: () => create('carol', { added_by_name: 1 }),
       新增時note型別錯誤: () => create('carol', { note: ['x'] }),
       新增時added_at_ms型別錯誤: () => create('carol', { added_at_ms: 'x' }),

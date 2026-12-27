@@ -90,18 +90,20 @@ service cloud.firestore {
         && request.resource.data.created_at_ms is int
         && request.resource.data.updated_at_ms is int;
 
-      // 成員更新餐廳數與更新時間。
+      // 成員更新餐廳數與更新時間。限制單次增幅（App 一次最多匯入 400 間），避免灌到整數上限後無法再加餐廳。
       allow update: if isSignedIn() && isMember()
         && changesOnly(['item_count', 'updated_at_ms'])
         && request.resource.data.item_count is int
-        && request.resource.data.item_count >= 0;
+        && request.resource.data.item_count >= 0
+        && request.resource.data.item_count <= resource.data.item_count + 1000;
 
-      // 非成員加入：名單只能在最後加上自己。
+      // 非成員加入：名單只能在最後加上自己。限制名稱長度，避免塞滿 1 MiB 的主文件。
       allow update: if isSignedIn() && !isMember()
         && changesOnly(['member_uids', 'member_names', 'updated_at_ms'])
         && request.resource.data.member_uids == resource.data.member_uids.concat([request.auth.uid])
         && changesOnlyOwnName()
-        && request.resource.data.member_names[request.auth.uid] is string;
+        && request.resource.data.member_names[request.auth.uid] is string
+        && request.resource.data.member_names[request.auth.uid].size() <= 256;
 
       // 非建立者退出：名單只能移除自己。
       allow update: if isSignedIn() && isMember()
@@ -142,11 +144,14 @@ service cloud.firestore {
 
         allow read: if isMapMember();
         allow delete: if isMapMember() && isOwnerOrAdder();
+        // App 以 restaurant.id 操作餐廳，與文件 ID 不同會改到別人的餐廳；review_count 為 NaN 會讓詳情頁無法開啟。
         allow create: if isMapMember()
           && request.resource.data.keys().hasOnly([
             'restaurant', 'added_by_uid', 'added_by_name', 'note', 'added_at_ms', 'votes',
           ])
-          && request.resource.data.restaurant is map
+          && request.resource.data.restaurant.id == restaurantId
+          && (request.resource.data.restaurant.review_count == null
+            || request.resource.data.restaurant.review_count is int)
           && request.resource.data.added_by_uid == request.auth.uid
           && request.resource.data.added_by_name is string
           && hasValidNote()
