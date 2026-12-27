@@ -369,8 +369,9 @@ class FoodMapDataSource {
           uid: displayName,
         });
 
+        // 送出完整名單時，若有人先加入，規則會回 permission-denied，SDK 不會重試。
         tx.update(mapRef, <String, dynamic>{
-          'member_uids': nextUids,
+          'member_uids': FieldValue.arrayUnion(<String>[uid]),
           'member_names.$uid': displayName,
           'updated_at_ms': now,
         });
