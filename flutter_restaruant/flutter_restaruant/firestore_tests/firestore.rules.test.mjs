@@ -440,6 +440,10 @@ describe('food_maps/items', () => {
       新增時review_count為NaN: () =>
         create('carol', { restaurant: { ...restaurant('new'), review_count: NaN } }),
       新增時餐廳ID與文件ID不同: () => create('carol', { restaurant: restaurant('ramen') }),
+      新增時餐廳ID前有空白: () =>
+        setDoc(item(as('carol'), ' ramen'), newItem('carol', ' ramen')),
+      新增時餐廳ID後有全形空白: () =>
+        setDoc(item(as('carol'), 'ramen\u3000'), newItem('carol', 'ramen\u3000')),
       新增時added_by_name型別錯誤: () => create('carol', { added_by_name: 1 }),
       新增時note型別錯誤: () => create('carol', { note: ['x'] }),
       新增時added_at_ms型別錯誤: () => create('carol', { added_at_ms: 'x' }),

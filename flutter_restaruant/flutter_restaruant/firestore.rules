@@ -144,12 +144,13 @@ service cloud.firestore {
 
         allow read: if isMapMember();
         allow delete: if isMapMember() && isOwnerOrAdder();
-        // App 以 restaurant.id 操作餐廳，與文件 ID 不同會改到別人的餐廳；review_count 為 NaN 會讓詳情頁無法開啟。
+        // App 以 restaurant.id 操作餐廳，讀取時還會 trim，與文件 ID 不同或含空白都會改到別人的餐廳；review_count 為 NaN 會讓詳情頁無法開啟。
         allow create: if isMapMember()
           && request.resource.data.keys().hasOnly([
             'restaurant', 'added_by_uid', 'added_by_name', 'note', 'added_at_ms', 'votes',
           ])
           && request.resource.data.restaurant.id == restaurantId
+          && restaurantId.matches('[^\\s\\p{Z}\\p{C}]+')
           && (request.resource.data.restaurant.review_count == null
             || request.resource.data.restaurant.review_count is int)
           && request.resource.data.added_by_uid == request.auth.uid
