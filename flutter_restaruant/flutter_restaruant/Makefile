@@ -1,4 +1,4 @@
-.PHONY: help get pod clean gen watch build_runner build_watch build_clean assets intl fluttergen launcher_icon format fix analyze analyze_lint test test_coverage run_debug_all run_profile_all run_prod_all
+.PHONY: help get pod clean gen watch build_runner build_watch build_clean assets intl fluttergen launcher_icon format fix analyze analyze_lint test test_coverage test_rules run_debug_all run_profile_all run_prod_all
 
 help:
 	@echo "Usage: make [target]"
@@ -23,6 +23,7 @@ help:
 	@echo "  analyze         Analyze code with flutter analyze"
 	@echo "  test            Run unit and widget tests"
 	@echo "  test_coverage   Run tests and generate coverage report"
+	@echo "  test_rules      Run Firestore rules tests (Node 24.12+, Java 21+)"
 	@echo ""
 	@echo "Run App:"
 	@echo "  run_debug_all   Run debug mode on all devices"
@@ -103,6 +104,9 @@ test:
 test_coverage:
 	@flutter test --coverage
 	@if command -v lcov >/dev/null 2>&1; then lcov --summary coverage/lcov.info; else echo "Coverage report generated at coverage/lcov.info"; fi
+
+test_rules:
+	@cd firestore_tests && npm ci --ignore-scripts && npm test
 
 ## =============================================================================
 ## Run App

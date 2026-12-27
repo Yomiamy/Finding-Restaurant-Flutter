@@ -11,6 +11,8 @@ analyzer:
     - "macos/**"
     - "windows/**"
     - "web/**"
+    # firebase-tools ships a .dart template inside node_modules.
+    - "firestore_tests/**"
   errors:
     unused_import: warning
     deprecated_member_use: info

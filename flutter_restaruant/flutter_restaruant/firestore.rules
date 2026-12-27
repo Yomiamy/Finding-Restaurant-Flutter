@@ -1,0 +1,162 @@
+rules_version = '2';
+
+// 部署方式與「日後新增欄位」的順序見 docs/manuals/firestore-rules-guide.md。
+// 未列出的路徑一律拒絕。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function foodMapPath(mapId) {
+      return /databases/$(database)/documents/food_maps/$(mapId);
+    }
+
+    // 每次登入都會整份覆寫；App 從不讀取。
+    match /users/{uid} {
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'account', 'type'])
+        && request.resource.data.uid == uid;
+    }
+
+    // 主文件不檢查欄位：v1.4.0（含）以前以餐廳 ID 當欄位名稱整份覆寫。
+    match /favors/{uid} {
+      allow get, create, update: if isSelf(uid);
+
+      match /items/{restaurantId} {
+        allow read, write: if isSelf(uid);
+      }
+    }
+
+    // 內容由 Console 人工建立，Console 不受規則限制。
+    match /ugc_notes/{noteId} {
+      allow read: if isSignedIn();
+    }
+
+    // 不可 list，避免列舉邀請碼。地圖與邀請碼在同一次交易建立，因此用 getAfter。
+    match /food_map_invites/{inviteCode} {
+      allow get: if isSignedIn();
+      allow create: if isSelf(request.resource.data.owner_uid)
+        && request.resource.data.keys().hasOnly(['map_id', 'owner_uid'])
+        && getAfter(foodMapPath(request.resource.data.map_id)).data.owner_uid == request.auth.uid
+        && getAfter(foodMapPath(request.resource.data.map_id)).data.invite_code == inviteCode;
+      // 文件已遺失時仍要放行，否則建立者刪不掉地圖。
+      allow delete: if isSignedIn()
+        && (resource == null || resource.data.owner_uid == request.auth.uid);
+    }
+
+    match /food_maps/{mapId} {
+      function isMember() {
+        return request.auth.uid in resource.data.member_uids;
+      }
+
+      function changesOnly(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys)
+          && request.resource.data.updated_at_ms is int;
+      }
+
+      function changesOnlyOwnName() {
+        return request.resource.data.member_names.diff(resource.data.member_names)
+          .affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      // 加入前就會先讀地圖，因此 get 必須開放給非成員。
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && isMember();
+      allow delete: if isSelf(resource.data.owner_uid);
+
+      // 長度上限對應 FoodMapEntity 的 maxTitleLength、maxDescriptionLength、inviteCodeLength。
+      allow create: if isSelf(request.resource.data.owner_uid)
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'owner_uid', 'owner_name', 'invite_code',
+          'member_uids', 'member_names', 'item_count', 'created_at_ms', 'updated_at_ms',
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 40
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 120
+        && request.resource.data.owner_name is string
+        && request.resource.data.invite_code is string
+        && request.resource.data.invite_code.size() == 8
+        && request.resource.data.member_uids == [request.auth.uid]
+        && request.resource.data.member_names.keys().hasOnly([request.auth.uid])
+        && request.resource.data.member_names[request.auth.uid] is string
+        && request.resource.data.item_count == 0
+        && request.resource.data.created_at_ms is int
+        && request.resource.data.updated_at_ms is int;
+
+      // 成員更新餐廳數與更新時間。
+      allow update: if isSignedIn() && isMember()
+        && changesOnly(['item_count', 'updated_at_ms'])
+        && request.resource.data.item_count is int
+        && request.resource.data.item_count >= 0;
+
+      // 非成員加入：名單只能在最後加上自己。
+      allow update: if isSignedIn() && !isMember()
+        && changesOnly(['member_uids', 'member_names', 'updated_at_ms'])
+        && request.resource.data.member_uids == resource.data.member_uids.concat([request.auth.uid])
+        && changesOnlyOwnName()
+        && request.resource.data.member_names[request.auth.uid] is string;
+
+      // 非建立者退出：名單只能移除自己。
+      allow update: if isSignedIn() && isMember()
+        && resource.data.owner_uid != request.auth.uid
+        && changesOnly(['member_uids', 'member_names', 'updated_at_ms'])
+        && request.resource.data.member_uids == resource.data.member_uids.removeAll([request.auth.uid])
+        && changesOnlyOwnName()
+        && !(request.auth.uid in request.resource.data.member_names);
+
+      match /items/{restaurantId} {
+        function foodMap() {
+          return get(foodMapPath(mapId)).data;
+        }
+
+        function isMapMember() {
+          return isSignedIn() && request.auth.uid in foodMap().member_uids;
+        }
+
+        function isOwnerOrAdder() {
+          return foodMap().owner_uid == request.auth.uid
+            || resource.data.added_by_uid == request.auth.uid;
+        }
+
+        // 餐廳剛被移除時 resource 為 null，視為空文件，讓 App 收到 not-found 而不是 permission-denied。
+        function changesOnlyOwnVote() {
+          let before = resource == null ? {} : resource.data;
+          let votes = request.resource.data.get('votes', {});
+          return request.resource.data.diff(before).affectedKeys().hasOnly(['votes'])
+            && votes.diff(before.get('votes', {})).affectedKeys().hasOnly([request.auth.uid])
+            && votes.get(request.auth.uid, 1) in [1, -1];
+        }
+
+        // 長度上限對應 FoodMapItemEntity.maxNoteLength。
+        function hasValidNote() {
+          return request.resource.data.note is string
+            && request.resource.data.note.size() <= 140;
+        }
+
+        allow read: if isMapMember();
+        allow delete: if isMapMember() && isOwnerOrAdder();
+        allow create: if isMapMember()
+          && request.resource.data.keys().hasOnly([
+            'restaurant', 'added_by_uid', 'added_by_name', 'note', 'added_at_ms', 'votes',
+          ])
+          && request.resource.data.restaurant is map
+          && request.resource.data.added_by_uid == request.auth.uid
+          && request.resource.data.added_by_name is string
+          && hasValidNote()
+          && request.resource.data.added_at_ms is int
+          && request.resource.data.votes == {};
+        allow update: if isMapMember() && changesOnlyOwnVote();
+        allow update: if isMapMember() && isOwnerOrAdder()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note'])
+          && hasValidNote();
+      }
+    }
+  }
+}
