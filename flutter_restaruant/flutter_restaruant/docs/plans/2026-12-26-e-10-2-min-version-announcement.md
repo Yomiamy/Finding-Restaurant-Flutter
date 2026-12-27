@@ -4,7 +4,7 @@
 > 關聯規格：[`docs/features/2026-12-26-e-10-2-min-version-announcement.md`](../features/2026-12-26-e-10-2-min-version-announcement.md)（下稱「規格」，§、AC 編號沿用規格）
 > 實查基線：`main` @ `9c1bdf60`（以下 App 內的 `file:line` 皆以此為準）
 > 狀態：🟡 初審通過（READY），待使用者確認（STAGE 0b）
-> 估值：**M**（規格標 S）。新增與修改共 34 檔，且返回鍵與啟動時序需要框架層級的處理與測試。
+> 估值：**M**（規格標 S）。新增與修改共 37 檔，且返回鍵與啟動時序需要框架層級的處理與測試。
 > 原型驗證：本計畫的設計已在 `main` 的暫存副本（repo 之外）實作並執行過，結果見 §9.1。
 
 ---
@@ -230,7 +230,7 @@ Future<bool> fetchAndActivate({@visibleForTesting bool isDebug = kDebugMode})
 
 ## 5. 檔案異動
 
-### 5.1 新增（14）
+### 5.1 新增（15）
 
 | 檔案 | 職責 | 任務 |
 |---|---|---|
@@ -244,12 +244,13 @@ Future<bool> fetchAndActivate({@visibleForTesting bool isDebug = kDebugMode})
 | `lib/flow/announcement/view/announcement_gate.dart` | 蓋住底下頁面、接管返回鍵、復原焦點 | T8 |
 | `lib/flow/announcement/announcement_barrel.dart` | 匯出（全功能只用一個 barrel） | T6 建立，T7、T8 各加一行 |
 | `test/data_layer/announcement_repo_test.dart` | T5 測試 | T5 |
+| `test/data_layer/announcement_repo_prefs_failure_test.dart` | 讀不到關閉紀錄時不外拋（PR review 補上） | T5 |
 | `test/flow/announcement/announcement_bloc_test.dart` | T6 測試 | T6 |
 | `test/flow/announcement/announcement_view_test.dart` | T7 測試 | T7 |
 | `test/flow/announcement/announcement_gate_test.dart` | T8 測試 | T8 |
 | `test/app_announcement_test.dart` | `main.dart` 接線測試（mount 真實的 `FindingRestaruantApp`） | T9 |
 
-### 5.2 修改（20）
+### 5.2 修改（22）
 
 | 檔案 | 改動 | 唯一 owner |
 |---|---|---|
@@ -262,7 +263,8 @@ Future<bool> fetchAndActivate({@visibleForTesting bool isDebug = kDebugMode})
 | `lib/app/di/injection.dart` | 註冊 `AnnouncementRepository` | T5 |
 | `test/di_test.dart` | 固定 `AnnouncementRepository` 為單一實例 | T5 |
 | `lib/main.dart` | `:67` 改呼叫 `check()`；`builder` 接線 | T9 |
-| `docs/architecture/file-reference.md`、`docs/architecture/data-flow.md` | 文件同步 | T10 |
+| `docs/architecture/file-reference.md`、`docs/architecture/data-flow.md`、`docs/architecture/overview.md` | 文件同步 | T10 |
+| `test/helpers/app_root.dart` | 移除註解裡過期的行號 | T10 |
 
 **不動**：`pubspec.yaml`、`pubspec.lock`、`appRootBuilder`、`routes_table.dart`、`fcm_manager.dart`、登入頁、`lib/features/component/ad/`、原生專案設定。
 

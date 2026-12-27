@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// 必須在第一次 `pumpWidget` 之前呼叫：`inspector` 是延遲初始化的頂層 final
 /// （`lib/features/utils/inspector/inspector.dart:23`），在 `appRootBuilder` 首次 build
-/// 時（`main.dart:155`）才改寫 handler，之後才記錄就會把改寫後的值當成原值。
+/// 時才改寫 handler，之後才記錄就會把改寫後的值當成原值。
 ///
 /// 回傳的還原函式應於 `testWidgets` 本體結束前呼叫（例如透過 [withAppRootHandlers]），
 /// 因為 `TestWidgetsFlutterBinding._verifyErrorWidgetBuilderUnset` 會在 `addTearDown`
