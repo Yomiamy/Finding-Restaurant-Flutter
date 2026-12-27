@@ -73,7 +73,7 @@
 | `food_maps` 加入 | 完整的 `member_uids` 陣列、`member_names.<uid>`、`updated_at_ms` | `concat` |
 | `food_maps` 退出 | `arrayRemove`、刪除 `member_names.<uid>`、`updated_at_ms` | `removeAll` |
 | `food_maps` 更新 | 新增、匯入、移除餐廳送 `item_count` 與 `updated_at_ms`；改短評只送 `updated_at_ms` | 允許只改其中一個 |
-| `items` 建立 | `FoodMapItemDto.toJson()`：6 個 key 一定存在，`restaurant` 內可有 null，`votes` 為 `{}` | 逐欄檢查型別，不檢查 `restaurant` 內容 |
+| `items` 建立 | `FoodMapItemDto.toJson()`：6 個 key 一定存在，`restaurant` 內可有 null，`votes` 為 `{}` | 逐欄檢查型別，`restaurant` 只檢查 `id` 與 `review_count` |
 | `items` 投票 | `votes.<uid>` 為 `1`、`-1` 或刪除 | 只能動自己的 key |
 
 ### 3.2 對草稿（共編地圖計畫 §5）的修正
@@ -94,11 +94,11 @@
 
 見 [`firestore.rules`](../../firestore.rules)。計畫階段的草稿已併入該檔，這裡不重複貼，避免兩份不同步。
 
-code review 後補上四個條件，防止單一成員寫入一筆資料就影響整張地圖：
+code review 後補上下列條件，防止單一成員寫入一筆資料就影響整張地圖：
 
 | 條件 | 防止的情況 |
 | --- | --- |
-| `restaurant.id` 必須等於文件 ID | App 以 `restaurant.id` 移除與投票，不一致時會動到別人的餐廳 |
+| `restaurant.id` 必須等於文件 ID，且不得含空白或控制字元 | App 以去除前後空白的 `restaurant.id` 移除與投票，不一致時會動到別人的餐廳。規則的 `trim()` 不處理全形等空白，因此用正規表示式 |
 | `review_count` 必須是整數或 `null` | `NaN` 會讓 App 解析失敗，所有成員都打不開詳情頁 |
 | `item_count` 每次最多增加 1,000 | 灌到整數上限後，再加餐廳會溢位而被拒絕 |
 | 加入時的名稱最長 256 字元 | 過長的名稱會占滿 1 MiB 的地圖主文件 |
