@@ -23,7 +23,7 @@ make test_rules
 
 ## 2. 部署前
 
-1. 確認 E-10.2（公告功能）已發布，且 `main` 最新 commit 的 `Firestore Rules` 檢查通過。
+1. 確認 E-10.2（公告功能）已發布。切到最新且沒有未提交變更的 `main`，確認該 commit 的 `Firestore Rules` 檢查通過，再執行一次 `make test_rules`（後續指令使用它安裝的 Firebase CLI）。
 2. **備份**：Firebase Console → Firestore Database → Rules，將線上規則全文存成 `~/firestore-rules-backup/<日期時間>.rules`。
    > ⚠️ repo 為公開。備份與差異都不得放進 repo、PR 或 issue。
 3. **比對**：
@@ -71,7 +71,7 @@ make test_rules
 | 地圖：加入 | A 建立地圖，B 以邀請碼加入 | B 的清單出現該地圖 |
 | 地圖：編輯 | B 加餐廳、投票、改票、取消投票、改短評 | 都成功，A 重新整理後看得到 |
 | 地圖：已移除的餐廳 | B 停在詳情頁，A 移除一間餐廳，B 再對它投票 | B 看到「該餐廳已不存在於地圖中」 |
-| **大量匯入** | A 從最愛一次匯入**至少 50 間** | 全部匯入。失敗代表正式環境以整批計算運算上限，**立即回復** |
+| **大量匯入** | A 先在 App 內收藏至少 50 間餐廳，再從最愛一次匯入**至少 50 間** | 全部匯入。失敗代表正式環境以整批計算運算上限，**立即回復** |
 | 地圖：離開與刪除 | B 退出，A 刪除剛才匯入 50 間的地圖 | Console 中的地圖與邀請碼都已刪除 |
 | 越權 | Rules Playground：未登入 `get /ugc_notes/x`；以 B 的身分 `get /favors/{A}` | 都拒絕 |
 

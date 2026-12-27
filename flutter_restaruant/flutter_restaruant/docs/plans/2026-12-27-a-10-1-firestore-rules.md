@@ -688,7 +688,7 @@ rtk proxy grep -rnE "firestore:rules|deploy --only" .github/workflows
 | **P-3** | 模擬器與正式環境可能有其他差異，例如 R-5 的 `not-found` | 🟢 | 驗證清單逐項涵蓋 |
 | **P-4** | CI 每次下載約 130 MB 的模擬器，下載失敗會讓檢查失敗 | 🟢 | 重跑即可；經常發生時再加入快取 |
 
-**回滾**：合併本 PR 不會改變線上規則，還原 merge commit 即可。線上規則的回復依手冊第 6 節。
+**回滾**：合併本 PR 不會改變線上規則，還原 merge commit 即可。線上規則的回復依手冊第 5 節。
 
 ---
 
