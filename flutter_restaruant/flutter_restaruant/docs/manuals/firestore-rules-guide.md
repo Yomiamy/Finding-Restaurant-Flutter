@@ -107,4 +107,6 @@ make test_rules
    request.resource.data.get('new_field', '') is string
    ```
 
-3. 修改 `FoodMapEntity` 或 `FoodMapItemEntity` 的長度上限時，規則要一起改；放寬上限時同樣先部署規則。
+3. 欄位建立後若還能編輯，也要修改對應的 `allow update` 條件並補測試。只改建立時的 `hasOnly`，之後的編輯仍會被拒。
+4. `users` 不能直接照第 2 點新增欄位：App 每次登入都會整份覆寫該文件，舊版 App 一登入就會清掉新欄位。新資料請放在另一個文件或集合。
+5. 修改 `FoodMapEntity` 或 `FoodMapItemEntity` 的長度上限時，規則要一起改；放寬上限時同樣先部署規則。
