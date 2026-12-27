@@ -274,3 +274,11 @@
 | [`lib/models/filter_configs.dart`](../../lib/models/filter_configs.dart) | `FilterConfigs`<br>`SortBy` | 搜尋篩選條件 UI 模型（價位、營業中開關、營業時間、搜尋半徑、菜系、排序方式），於 `fromUI` 強制正規化 `openNow`/`openAt` 互斥與 `_maxRadiusMeters`（40,000 公尺）邊界，並以 `SortBy` 窮盡式輸出排序文案。 |
 | [`lib/generated/l10n.dart`](../../lib/generated/l10n.dart) | `S` | `intl_utils` 產生的在地化存取類別（en / zh_TW）。 |
 | [`lib/gen/assets.gen.dart`](../../lib/gen/assets.gen.dart) | `Assets` | `flutter_gen` 產生的型別安全資源路徑。 |
+
+### 10. Firestore 規則與測試（App 目錄根層）
+
+| 檔案路徑 | 關鍵內容 | 單一職責 (Single Responsibility) |
+| :--- | :--- | :--- |
+| [`firestore.rules`](../../firestore.rules) | — | Firestore 安全規則的唯一來源，未列出的路徑一律拒絕。長度上限對應 `FoodMapEntity`、`FoodMapItemEntity` 的常數，修改時須同步。 |
+| [`firestore_tests/firestore.rules.test.mjs`](../../firestore_tests/firestore.rules.test.mjs) | — | 以 Firestore Emulator 測試現有讀寫路徑（允許）與越權操作（拒絕），由 `make test_rules` 與 PR CI 的 `Firestore Rules` job 執行。 |
+| [`docs/manuals/firestore-rules-guide.md`](../manuals/firestore-rules-guide.md) | — | 規則的本機測試、部署、驗證與回復步驟。 |
