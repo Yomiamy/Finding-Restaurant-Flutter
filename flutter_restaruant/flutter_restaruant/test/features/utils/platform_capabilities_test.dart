@@ -14,6 +14,8 @@ class _Data {
     mapMode: true,
     camera: true,
     appleSignIn: false,
+    storeUrl:
+        'https://play.google.com/store/apps/details?id=com.yomi.flutter_restaruant',
   );
   static const ios = (
     ads: true,
@@ -21,6 +23,7 @@ class _Data {
     mapMode: true,
     camera: true,
     appleSignIn: true,
+    storeUrl: 'https://apps.apple.com/app/id1490223710',
   );
   static const macos = (
     ads: false,
@@ -28,6 +31,7 @@ class _Data {
     mapMode: false,
     camera: false,
     appleSignIn: true,
+    storeUrl: null,
   );
   static const none = (
     ads: false,
@@ -35,6 +39,7 @@ class _Data {
     mapMode: false,
     camera: false,
     appleSignIn: false,
+    storeUrl: null,
   );
 
   static const rows = [

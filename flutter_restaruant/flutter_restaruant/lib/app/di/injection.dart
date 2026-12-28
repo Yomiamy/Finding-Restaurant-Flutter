@@ -70,4 +70,5 @@ void setupInjection() {
   getIt.registerLazySingleton<FoodCrawlRepository>(
     () => FoodCrawlRepo(detailRepository: getIt<RestaurantDetailRepository>()),
   );
+  getIt.registerLazySingleton<AnnouncementRepository>(() => AnnouncementRepo());
 }

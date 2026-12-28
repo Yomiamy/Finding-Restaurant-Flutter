@@ -181,6 +181,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "May Contain",
     ),
     "allergen_risk_none": MessageLookupByLibrary.simpleMessage("Free"),
+    "announcement_close": MessageLookupByLibrary.simpleMessage("Close"),
+    "announcement_open_store": MessageLookupByLibrary.simpleMessage(
+      "Go to store",
+    ),
+    "announcement_open_store_failed": MessageLookupByLibrary.simpleMessage(
+      "Unable to open the store. Please search for this app in the store.",
+    ),
+    "announcement_recheck": MessageLookupByLibrary.simpleMessage("Check again"),
+    "announcement_title": MessageLookupByLibrary.simpleMessage("Announcement"),
     "app_error_network": MessageLookupByLibrary.simpleMessage(
       "No network connection. Please check your connection and try again.",
     ),

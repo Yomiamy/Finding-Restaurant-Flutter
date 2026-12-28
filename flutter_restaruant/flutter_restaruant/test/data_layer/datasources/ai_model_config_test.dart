@@ -55,6 +55,8 @@ void main() {
         c.foodCrawlSystemInstruction,
         AiModelConfig.defaultFoodCrawlSystemInstruction,
       );
+      expect(c.announcementText, isEmpty);
+      expect(c.announcementBlocking, isFalse);
     }
 
     test('沒有遠端值（getString 回傳空字串）時全部回傳預設值', () {
@@ -125,6 +127,30 @@ void main() {
       expect(config.yelpAuthToken, 'Bearer yelp');
     });
 
+    test('公告文字：有值逐字回傳；未設定與全空白回傳空字串', () {
+      expect(config.announcementText, isEmpty);
+
+      stub('announcement_text', ' 系統維護中\nUnder maintenance \n');
+      expect(config.announcementText, ' 系統維護中\nUnder maintenance \n');
+
+      stub('announcement_text', ' \n\t ');
+      expect(config.announcementText, isEmpty);
+    });
+
+    test('阻擋旗標：\'true\'、\' TRUE \' 為 true', () {
+      for (final raw in ['true', ' TRUE ']) {
+        stub('announcement_blocking', raw);
+        expect(config.announcementBlocking, isTrue, reason: '"$raw"');
+      }
+    });
+
+    test('阻擋旗標：\'\'、\'false\'、\'1\'、\'yes\' 為 false', () {
+      for (final raw in ['', 'false', '1', 'yes']) {
+        stub('announcement_blocking', raw);
+        expect(config.announcementBlocking, isFalse, reason: '"$raw"');
+      }
+    });
+
     test('字串參數全空白時回退預設值', () {
       stub('ai_foodie_model', '   ');
       stub('menu_vision_system_instruction', '\n\t');
@@ -169,25 +195,80 @@ void main() {
       when(() => rc.setConfigSettings(any())).thenAnswer((_) async {});
     });
 
+    RemoteConfigSettings appliedSettings() =>
+        verify(() => rc.setConfigSettings(captureAny())).captured.single
+            as RemoteConfigSettings;
+
     test('debug 模式使用 0 間隔與 10 秒逾時，並呼叫 fetchAndActivate', () async {
       when(() => rc.fetchAndActivate()).thenAnswer((_) async => true);
 
       await config.fetchAndActivate();
 
-      final settings =
-          verify(() => rc.setConfigSettings(captureAny())).captured.single
-              as RemoteConfigSettings;
+      final settings = appliedSettings();
       expect(settings.minimumFetchInterval, Duration.zero);
       expect(settings.fetchTimeout, const Duration(seconds: 10));
       verify(() => rc.fetchAndActivate()).called(1);
     });
 
-    test('fetch 丟 Exception 時正常完成、不外拋', () async {
+    test('SDK 回傳 true 或 false 都視為成功', () async {
+      // SDK 的回傳值代表設定有沒有變，不是抓取成敗。
+      for (final changed in [true, false]) {
+        when(() => rc.fetchAndActivate()).thenAnswer((_) async => changed);
+        expect(await config.fetchAndActivate(), isTrue, reason: '$changed');
+      }
+    });
+
+    test('SDK 拋 Exception 時回傳 false、不外拋', () async {
       when(
         () => rc.fetchAndActivate(),
       ).thenThrow(FirebaseException(plugin: 'remote_config'));
 
-      await expectLater(config.fetchAndActivate(), completes);
+      expect(await config.fetchAndActivate(), isFalse);
+    });
+
+    testWidgets('30 秒沒有結果時回傳 false', (tester) async {
+      when(
+        () => rc.fetchAndActivate(),
+      ).thenAnswer((_) => Completer<bool>().future);
+
+      var done = false;
+      final result = config.fetchAndActivate().whenComplete(() => done = true);
+
+      await tester.pump(const Duration(seconds: 29));
+      expect(done, isFalse);
+      await tester.pump(const Duration(seconds: 1));
+      expect(done, isTrue);
+      expect(await result, isFalse);
+    });
+
+    testWidgets('套用設定卡住時，30 秒後同樣回傳 false', (tester) async {
+      when(
+        () => rc.setConfigSettings(any()),
+      ).thenAnswer((_) => Completer<void>().future);
+
+      var done = false;
+      final result = config.fetchAndActivate().whenComplete(() => done = true);
+
+      await tester.pump(const Duration(seconds: 30));
+      expect(done, isTrue);
+      expect(await result, isFalse);
+    });
+
+    test('release：上次的旗標是阻擋時抓取間隔為 0', () async {
+      stub('announcement_blocking', 'true');
+      when(() => rc.fetchAndActivate()).thenAnswer((_) async => true);
+
+      await config.fetchAndActivate(isDebug: false);
+
+      expect(appliedSettings().minimumFetchInterval, Duration.zero);
+    });
+
+    test('release：上次的旗標不是阻擋時抓取間隔為 12 小時', () async {
+      when(() => rc.fetchAndActivate()).thenAnswer((_) async => true);
+
+      await config.fetchAndActivate(isDebug: false);
+
+      expect(appliedSettings().minimumFetchInterval, const Duration(hours: 12));
     });
   });
 }

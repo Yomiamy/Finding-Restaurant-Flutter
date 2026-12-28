@@ -86,7 +86,7 @@ YelpRestaurantSummaryDto get toDto => ...
 
 ### 2. 資料層 (Data Layer) — 實作契約，向內依賴
 
-- **`*Repo` implements `*Repository`**：`MainRepo`、`RestaurantDetailRepo`、`FavorRepo`、`SignInRepo`、`SettingsRepo`、`MenuVisionRepo`、`AiFoodieRepo`、`ReviewSummaryRepo`、`UgcNoteRepo`、`FoodMapRepo`、`FoodCrawlRepo`，以及 PR #160 新增的 `YelpBusinessRepo`、`YelpEventRepo`、`YelpCategoryRepo`、`YelpAutocompleteRepo`。依賴方向朝內——`data_layer` import `domain`，反之絕無。
+- **`*Repo` implements `*Repository`**：`MainRepo`、`RestaurantDetailRepo`、`FavorRepo`、`SignInRepo`、`SettingsRepo`、`MenuVisionRepo`、`AiFoodieRepo`、`ReviewSummaryRepo`、`UgcNoteRepo`、`FoodMapRepo`、`FoodCrawlRepo`、`AnnouncementRepo`，以及 PR #160 新增的 `YelpBusinessRepo`、`YelpEventRepo`、`YelpCategoryRepo`、`YelpAutocompleteRepo`。依賴方向朝內——`data_layer` import `domain`，反之絕無。
 - **Dto 與 Entity 分離**：`lib/api/dto/` 下的 `Yelp*Dto` 以 `@JsonSerializable` 標註，由 `json_serializable` 產生 `*.g.dart`。Dto 是 API 線上格式的鏡射（欄位名對齊 Yelp JSON），Entity 才是 App 內部使用的模型；AI 菜單辨識、評論摘要與美食巡禮行程則透過 `lib/data_layer/models/` 的 `menu_analysis_schema.dart`、`review_summary_schema.dart`、`ai_foodie_schema.dart`、`food_crawl_schema.dart` 定義 Gemini Structured Output Schema，輸出由對應的 Repository 映射為領域 Entity。
 - **轉換點明確**：`RestaurantEntity.fromDto(dto)` 一律在 `data_layer` 內呼叫（`main_repo.dart:63`、`restaurant_detail_repo.dart:22,29`、`sign_in_repo.dart:43`、`favor_data_source.dart:52`）。**Dto 永不外洩到 Presentation 層。**
 - **`FavorDataSource`**：最愛清單在 Firestore 的**單一存取點**，每個最愛項目以 subcollection `favors/{uid}/items/{restaurant_id}` 結構儲存。內含空字串 uid 的 guard——少了它 Firestore 會拋 `ArgumentError`。
@@ -125,7 +125,7 @@ Presentation 層要 `MainRepository`（介面），拿到的是 `MainRepo`（實
 
 ### 2. `routesTable` 是 Composition Root
 
-`lib/app/routes/routes_table.dart` 是全 App 唯一把「路由 → Bloc → Repository」三者接起來的地方：
+`lib/app/routes/routes_table.dart` 是全 App 唯一把「路由 → Bloc → Repository」三者接起來的地方（`AnnouncementBloc` 不屬於任何路由，由 `main.dart` 的 `builder:` 建立）：
 
 ```dart
 MainPage.routeName: (context) => BlocProvider<MainBloc>(

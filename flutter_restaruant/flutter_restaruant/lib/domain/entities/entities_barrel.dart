@@ -23,3 +23,4 @@ export 'food_map_entity.dart';
 export 'food_map_item_entity.dart';
 export 'food_crawl_itinerary_entity.dart';
 export 'app_error_code.dart';
+export 'announcement_entity.dart';

@@ -2,7 +2,7 @@ import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
-/// Gemini 模型參數的唯一來源。
+/// Remote Config 參數的唯一讀取點：Gemini 模型參數、API 金鑰與公告設定。
 ///
 /// Remote Config 有合法值時使用遠端值，否則使用本類別的預設常數。
 /// 每次讀取都即時查詢、不快取；建構時不觸碰 Firebase（可在未初始化 Firebase 的測試中建構）。
@@ -143,10 +143,14 @@ components 陣列內的每個物件必須包含 component_type 與 data：
       'food_crawl_system_instruction';
   static const String _staticMapApiKeyKey = 'static_map_api_key';
   static const String _yelpAuthTokenKey = 'yelp_api_auth_token';
+  static const String _announcementTextKey = 'announcement_text';
+  static const String _announcementBlockingKey = 'announcement_blocking';
 
   static const double _minTemperature = 0.0;
   static const double _maxTemperature = 2.0;
   static const Duration _fetchTimeout = Duration(seconds: 10);
+  // _fetchTimeout 只管設定請求本身，不含 Firebase Installations 取得 token 的時間。
+  static const Duration _overallTimeout = Duration(seconds: 30);
   static const Duration _releaseFetchInterval = Duration(hours: 12);
 
   String get aiFoodieModel => _string(_aiFoodieModelKey, defaultModel);
@@ -193,28 +197,49 @@ components 陣列內的每個物件必須包含 component_type 與 data：
 
   String get yelpAuthToken => _string(_yelpAuthTokenKey, '');
 
-  /// 啟動時呼叫一次：套用 fetch 設定後 fetch 並立即 activate。
+  /// 空字串代表沒有公告。
+  String get announcementText => _string(_announcementTextKey, '');
+
+  // 不用 SDK 的 getBool：它把 '1' 也當成 true。
+  bool get announcementBlocking =>
+      _read(_announcementBlockingKey).trim().toLowerCase() == 'true';
+
+  /// 套用 fetch 設定後 fetch 並立即 activate，回傳有沒有成功。
   ///
-  /// 失敗只記錄、不外拋，AI 參數沿用目前已 activate 的值或預設值。
-  Future<void> fetchAndActivate() async {
+  /// 失敗（含 30 秒逾時）只記錄、不外拋，回傳 `false`，
+  /// 各參數沿用目前已 activate 的值或預設值。
+  Future<bool> fetchAndActivate({
+    @visibleForTesting bool isDebug = kDebugMode,
+  }) async {
     try {
       final rc = _remoteConfig ?? FirebaseRemoteConfig.instance;
-      await rc.setConfigSettings(
-        RemoteConfigSettings(
-          fetchTimeout: _fetchTimeout,
-          minimumFetchInterval: kDebugMode
-              ? Duration.zero
-              : _releaseFetchInterval,
-        ),
-      );
-      await rc.fetchAndActivate();
+      await _applySettingsAndFetch(rc, isDebug).timeout(_overallTimeout);
+      return true;
     } on Exception catch (e, st) {
       Logger().e(
-        'Remote config fetch failed, AI parameters keep current values',
+        'Remote config fetch failed, current values are kept',
         error: e,
         stackTrace: st,
       );
+      return false;
     }
+  }
+
+  Future<void> _applySettingsAndFetch(
+    FirebaseRemoteConfig rc,
+    bool isDebug,
+  ) async {
+    await rc.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: _fetchTimeout,
+        // 阻擋中不受 12 小時限制，更新 App 或改回設定後，下次抓取就能解除。
+        minimumFetchInterval: isDebug || announcementBlocking
+            ? Duration.zero
+            : _releaseFetchInterval,
+      ),
+    );
+    // SDK 回傳的 bool 代表設定有沒有變，不是成敗；沒拋錯就算成功。
+    await rc.fetchAndActivate();
   }
 
   String _read(String key) {

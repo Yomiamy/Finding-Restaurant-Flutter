@@ -269,5 +269,10 @@
   "app_error_not_found": "找不到這家店",
   "app_error_server": "伺服器暫時無法使用，請稍後再試",
   "favorite_store_toggle_failed": "收藏更新失敗，請稍後再試",
-  "master_detail_placeholder": "從左側清單選擇一個項目以查看詳情"
+  "master_detail_placeholder": "從左側清單選擇一個項目以查看詳情",
+  "announcement_title": "公告",
+  "announcement_open_store": "前往商店",
+  "announcement_close": "關閉",
+  "announcement_recheck": "重新檢查",
+  "announcement_open_store_failed": "無法開啟商店，請自行到商店搜尋本 App"
 }
