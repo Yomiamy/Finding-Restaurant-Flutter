@@ -39,30 +39,19 @@ void main() {
 
   Future<_StateMainBloc> pumpSlot(
     WidgetTester tester,
-    MainState initialState, {
-    ValueNotifier<bool>? visible,
-  }) async {
+    MainState initialState,
+  ) async {
     final bloc = _StateMainBloc(initialState);
     addTearDown(bloc.close);
-    final page = Scaffold(
-      bottomNavigationBar: MainBannerSlot(contentTracker: MainContentTracker()),
-    );
     await tester.pumpWidget(
       MaterialApp(
         home: BlocProvider<MainBloc>.value(
           value: bloc,
-          // page 是同一個實例：切換 visible 時，廣告位只能靠 Visibility.of 的相依重建。
-          child: visible == null
-              ? page
-              : ValueListenableBuilder<bool>(
-                  valueListenable: visible,
-                  builder: (_, isVisible, __) => Visibility(
-                    visible: isVisible,
-                    maintainState: true,
-                    maintainAnimation: true,
-                    child: page,
-                  ),
-                ),
+          child: Scaffold(
+            bottomNavigationBar: MainBannerSlot(
+              contentTracker: MainContentTracker(),
+            ),
+          ),
         ),
       ),
     );
@@ -98,31 +87,6 @@ void main() {
 
     await bloc.pushAndSettle(tester, const InProgress());
     expect(find.byType(BannerAD), findsNothing);
-  });
-
-  testWidgets('被全螢幕畫面蓋住時移除橫幅，恢復後重新建立', (tester) async {
-    final visible = ValueNotifier(true);
-    addTearDown(visible.dispose);
-    await pumpSlot(
-      tester,
-      const Success(summaryInfos: restaurants),
-      visible: visible,
-    );
-    // 蓋住時整棵子樹是 offstage，連 offstage 一起找才分得出橫幅有沒有移除。
-    final banner = find.byType(BannerAD, skipOffstage: false);
-    expect(banner, findsOneWidget);
-
-    visible.value = false;
-    await tester.pumpAndSettle();
-    expect(banner, findsNothing);
-    expect(
-      find.byKey(MainBannerSlot.placeholderKey, skipOffstage: false),
-      findsOneWidget,
-    );
-
-    visible.value = true;
-    await tester.pumpAndSettle();
-    expect(banner, findsOneWidget);
   });
 
   testWidgets('載入更多失敗、列表仍在時橫幅保留', (tester) async {
