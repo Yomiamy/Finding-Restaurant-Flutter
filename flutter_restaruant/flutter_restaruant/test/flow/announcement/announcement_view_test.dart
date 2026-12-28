@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
+import 'package:flutter_restaruant/features/foundation/style/style_barrel.dart';
 import 'package:flutter_restaruant/flow/announcement/announcement_barrel.dart';
 import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_restaruant/main.dart' show appRootBuilder;
@@ -172,12 +173,55 @@ void main() {
     }),
   );
 
-  for (final size in const [Size(320, 480), Size(568, 320)]) {
+  Rect dialogRect(WidgetTester tester) => tester.getRect(
+    find
+        .descendant(of: find.byType(Dialog), matching: find.byType(Material))
+        .first,
+  );
+
+  testWidgets(
+    '短文字：高度隨內容縮小，寬螢幕上寬度為 480',
+    (tester) => withAppRootHandlers(() async {
+      setWindowSize(tester, kExpandedWindow);
+      await pumpView(tester, _Data.notice);
+
+      final dialog = dialogRect(tester);
+      expect(dialog.width, ThemeSize.size480);
+      expect(dialog.height, lessThan(kExpandedWindow.height / 2));
+    }),
+  );
+
+  testWidgets(
+    '長文字：不被瀏海與系統列遮住',
+    (tester) => withAppRootHandlers(() async {
+      setWindowSize(tester, kCompactWindow);
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      await pumpView(
+        tester,
+        AnnouncementVisible(
+          AnnouncementEntity(text: _Data.longText, isBlocking: false),
+        ),
+      );
+
+      final dialog = dialogRect(tester);
+      expect(dialog.top, greaterThanOrEqualTo(59));
+      expect(dialog.bottom, lessThanOrEqualTo(kCompactWindow.height - 34));
+    }),
+  );
+
+  for (final (size, locale) in const [
+    (Size(320, 480), Locale('zh', 'TW')),
+    (Size(320, 480), Locale('en')),
+    (Size(568, 320), Locale('zh', 'TW')),
+    (Size(568, 320), Locale('en')),
+  ]) {
     for (final isBlocking in const [false, true]) {
       testWidgets(
-        '${size.width.toInt()}×${size.height.toInt()}、字級 2 倍、長文字'
+        '${size.width.toInt()}×${size.height.toInt()}、$locale、字級 2 倍、長文字'
         '（${isBlocking ? '阻擋' : '公告'}）：文字可捲動，所有按鈕可點擊',
         (tester) => withAppRootHandlers(() async {
+          await S.load(locale);
+          addTearDown(() => S.load(const Locale('zh', 'TW')));
           setWindowSize(tester, size);
           tester.platformDispatcher.textScaleFactorTestValue = 2;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

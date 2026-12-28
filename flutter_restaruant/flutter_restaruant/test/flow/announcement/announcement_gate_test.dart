@@ -19,7 +19,7 @@ class _Data {
   static const both = [('公告', notice), ('阻擋', blocking)];
 }
 
-/// 底下的頁面：按鈕可換頁、輸入框可輸入，並顯示 [Visibility.of] 的結果。
+/// 底下的頁面：按鈕可換頁、輸入框可輸入。
 class _Page extends StatelessWidget {
   const _Page(this.title);
 
@@ -35,7 +35,6 @@ class _Page extends StatelessWidget {
           child: const Text('下一頁'),
         ),
         const TextField(),
-        Text('visible=${Visibility.of(context)}'),
       ],
     ),
   );
@@ -205,15 +204,22 @@ void main() {
 
   group('換頁與狀態保留', () {
     for (final (name, announcement) in _Data.both) {
-      testWidgets('顯示期間 pushNamedAndRemoveUntil 清空堆疊，$name仍在', (tester) async {
+      testWidgets('顯示期間 pushNamedAndRemoveUntil 清空堆疊，$name仍在，焦點也留在公告', (
+        tester,
+      ) async {
         await pumpApp(tester);
         await completeCheck(tester, announcement);
+        final scope = FocusScope.of(
+          tester.element(find.text(announcement.text)),
+        );
+        expect(scope.hasFocus, isTrue);
 
         clearStackToMainPage();
         await tester.pumpAndSettle();
 
+        expect(scope.hasFocus, isTrue);
         expect(find.text(announcement.text), findsOneWidget);
-        expect(find.text('主頁', skipOffstage: false), findsOneWidget);
+        expect(find.text('主頁'), findsOneWidget);
         expect(find.text('登入頁', skipOffstage: false), findsNothing);
       });
     }
@@ -245,15 +251,6 @@ void main() {
       expect(find.text('user@example.com'), findsOneWidget);
       expect(tester.element(find.byType(TextField)), same(field));
       expect(tester.testTextInput.isVisible, isTrue);
-    });
-
-    testWidgets('顯示期間底下子樹的 Visibility.of 為 false，關閉後為 true', (tester) async {
-      await pumpApp(tester);
-      await completeCheck(tester, _Data.notice);
-      expect(find.text('visible=false', skipOffstage: false), findsOneWidget);
-
-      await closeNotice(tester);
-      expect(find.text('visible=true'), findsOneWidget);
     });
   });
 
@@ -381,6 +378,39 @@ void main() {
   });
 
   group('隔離與焦點', () {
+    for (final (name, announcement) in _Data.both) {
+      testWidgets('$name：置中對話框加半透明遮罩，底下看得到；點遮罩不關閉，也點不到底下', (tester) async {
+        await pumpApp(tester);
+        final button = tester.getCenter(find.text('下一頁'));
+        await completeCheck(tester, announcement);
+
+        final dialog = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(Dialog),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(dialog.center, tester.getCenter(find.byType(AnnouncementView)));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is ModalBarrier && w.color == Colors.black54,
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('登入頁'), findsOneWidget);
+
+        // 按鈕在對話框之外，點到的是遮罩。
+        expect(dialog.contains(button), isFalse);
+        await tester.tapAt(button);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AnnouncementView), findsOneWidget);
+        expect(find.text('登入頁'), findsOneWidget);
+      });
+    }
+
     testWidgets('顯示期間底下按鈕點不到，語意樹找不到底下內容，Tab 只在公告內移動', (tester) async {
       await pumpApp(tester);
       final button = find.text('下一頁', skipOffstage: false);

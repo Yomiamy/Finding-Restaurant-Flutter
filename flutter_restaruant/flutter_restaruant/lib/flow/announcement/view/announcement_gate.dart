@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../features/foundation/extension/extension_barrel.dart';
+import '../../../features/foundation/style/style_barrel.dart';
 import '../bloc/announcement_bloc.dart';
 import '../bloc/announcement_event.dart';
 import '../bloc/announcement_state.dart';
 import 'announcement_view.dart';
 
-/// 有公告時蓋住整個 Navigator，並接管返回鍵與鍵盤焦點。
+/// 有公告時以遮罩與對話框蓋在 Navigator 上，並接管返回鍵與鍵盤焦點。
 ///
 /// 掛在 Navigator 之上，換頁與清空堆疊都不會移除公告；
 /// 沒有公告時不攔截任何事件，底下頁面的行為不變。
@@ -98,17 +99,19 @@ class _AnnouncementGateState extends State<AnnouncementGate> {
         builder: (context, state) => Stack(
           fit: StackFit.expand,
           children: [
-            // 不可改用 Offstage：它不擋焦點，底下的廣告也讀不到 Visibility.of。
-            Visibility(
-              visible: state is AnnouncementHidden,
-              maintainState: true,
-              maintainAnimation: true,
+            // ModalBarrier 只擋點擊與螢幕閱讀器，鍵盤焦點要另外排除。
+            ExcludeFocus(
+              excluding: state is AnnouncementVisible,
               child: widget.child,
             ),
-            switch (state) {
-              AnnouncementHidden() => const SizedBox.shrink(),
-              AnnouncementVisible() => AnnouncementView(state: state),
-            },
+            if (state is AnnouncementVisible) ...[
+              // 與 showDialog 的預設遮罩同色。
+              const ModalBarrier(
+                dismissible: false,
+                color: ThemeColor.color8a000000,
+              ),
+              AnnouncementView(state: state),
+            ],
           ],
         ),
       ),

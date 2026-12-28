@@ -11,7 +11,7 @@ import '../bloc/announcement_bloc.dart';
 import '../bloc/announcement_event.dart';
 import '../bloc/announcement_state.dart';
 
-/// 公告與阻擋共用的全螢幕版面。
+/// 公告與阻擋共用的對話框；遮罩由 `AnnouncementGate` 提供。
 ///
 /// 掛在 Navigator 之上，祖先沒有 `Overlay`：不可使用 tooltip、`SelectableText`、
 /// `TextField`、下拉選單、`showDialog` 或 `Navigator.of`。
@@ -27,33 +27,24 @@ class AnnouncementView extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusScope(
       autofocus: true,
-      child: Material(
-        color: context.colorScheme.surface,
-        child: Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          child: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
-                child: Padding(
-                  padding: const EdgeInsets.all(ThemeSize.space16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _AnnouncementMessage(
-                          text: state.announcement.text,
-                        ),
-                      ),
-                      const SizedBox(height: ThemeSize.space16),
-                      _AnnouncementActions(
-                        state: state,
-                        onLaunchUri: onLaunchUri,
-                      ),
-                    ],
+      child: Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        child: SafeArea(
+          child: Dialog(
+            constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
+            child: Padding(
+              padding: const EdgeInsets.all(ThemeSize.space16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: _AnnouncementMessage(text: state.announcement.text),
                   ),
-                ),
+                  const SizedBox(height: ThemeSize.space16),
+                  _AnnouncementActions(state: state, onLaunchUri: onLaunchUri),
+                ],
               ),
             ),
           ),
