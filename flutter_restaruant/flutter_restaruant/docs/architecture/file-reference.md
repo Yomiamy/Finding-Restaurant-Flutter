@@ -142,7 +142,7 @@
 | [`lib/flow/main/view/main_nav_rail.dart`](../../lib/flow/main/view/main_nav_rail.dart) | `MainNavRail` | expanded（寬 ≥ 840）主頁的常駐 `NavigationRail`，項目與 Drawer 共用、全為動作、無選取態。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
 | [`lib/flow/main/view/main_content_tracker.dart`](../../lib/flow/main/view/main_content_tracker.dart) | `MainContentTracker` | 依 `MainState` 每次轉換追蹤目前餐廳清單，回答畫面有沒有餐廳內容；內容區與廣告位共用同一實例，判斷一致；AI 覓食助理的候選店家也取自此清單。 |
-| [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）；整頁被公告／阻擋畫面蓋住（`Visibility.of` 為 false）時同樣移除廣告。 |
+| [`lib/flow/main/view/main_banner_slot.dart`](../../lib/flow/main/view/main_banner_slot.dart) | `MainBannerSlot` | 主頁底部廣告位：有餐廳列表或地圖時顯示 `BannerAD`，載入中、錯誤頁、空列表只保留 50dp 空白（AdMob 無內容畫面政策）；公告／阻擋顯示期間（讀 `AnnouncementBloc`）同樣移除廣告。 |
 | [`lib/flow/main/view/map_widget.dart`](../../lib/flow/main/view/map_widget.dart) | `MapWidget` | Google Maps 地圖與 Marker 呈現，右上角自訂定位按鈕與底部橫向餐廳卡片預覽。 |
 | [`lib/flow/main/view/restaurant_info_list_widget.dart`](../../lib/flow/main/view/restaurant_info_list_widget.dart) | `RestaurantInfoListWidget` | 餐廳列表（已移除內嵌廣告，含載入更多指示器）。 |
 | [`lib/flow/main/view/filter_tags_widget.dart`](../../lib/flow/main/view/filter_tags_widget.dart) | `FilterTagsWidget` | 已套用篩選條件的標籤列。 |
@@ -203,8 +203,8 @@
 | [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：啟動檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效（先隱藏、再寫入關閉紀錄）。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
 | [`lib/flow/announcement/bloc/announcement_event.dart`](../../lib/flow/announcement/bloc/announcement_event.dart) | `AnnouncementEvent`<br>`AnnouncementCheckRequested`<br>`AnnouncementDismissed` | 公告事件定義（sealed，`Equatable`）。 |
 | [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState`<br>`AnnouncementHidden` / `AnnouncementVisible` | 公告狀態（sealed）；`AnnouncementVisible` 帶公告內容與 `isChecking`（重新檢查中）。 |
-| [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的全螢幕版面：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。祖先沒有 `Overlay`，不可使用依賴它的元件。 |
-| [`lib/flow/announcement/view/announcement_gate.dart`](../../lib/flow/announcement/view/announcement_gate.dart) | `AnnouncementGate` | 掛在 Navigator 之上：有公告時以 `Visibility` 蓋住底下頁面（保留狀態），把 `PopEntry` 註冊到最上層路由以接管返回鍵與手勢，公告移除後復原焦點。 |
+| [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的 `Dialog`（寬度上限 480，高度隨內容）：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。祖先沒有 `Overlay`，不可使用依賴它的元件。 |
+| [`lib/flow/announcement/view/announcement_gate.dart`](../../lib/flow/announcement/view/announcement_gate.dart) | `AnnouncementGate` | 掛在 Navigator 之上：有公告時以 `ModalBarrier` 擋住底下頁面的點擊與螢幕閱讀器、以 `ExcludeFocus` 擋住鍵盤焦點（底下頁面仍看得到），把 `PopEntry` 註冊到最上層路由以接管返回鍵與手勢，公告移除後復原焦點。 |
 
 ### 6. 共用元件層 (`lib/features/component/`)
 

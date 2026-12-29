@@ -66,7 +66,8 @@
        │                │           └─ ScrollConfiguration                     │
        │                │               └─ BlocProvider<AnnouncementBloc>      │
        │                │                   └─ AnnouncementGate                │
-       │                │                       ├─ Navigator（公告時隱藏）     │
+       │                │                       ├─ Navigator（公告時排除焦點） │
+       │                │                       ├─ ModalBarrier（公告時）      │
        │                │                       └─ AnnouncementView（公告時）  │
        │                └─ [debug] MagicalTap (5 連點)                         │
        └───────────────────────────────────────────────────────────────────────┘
