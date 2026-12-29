@@ -195,7 +195,10 @@ void main() {
     '長文字：不被瀏海與系統列遮住',
     (tester) => withAppRootHandlers(() async {
       setWindowSize(tester, kCompactWindow);
-      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      const safeArea = FakeViewPadding(top: 59, bottom: 34);
+      tester.view
+        ..padding = safeArea
+        ..viewPadding = safeArea;
       await pumpView(
         tester,
         AnnouncementVisible(
@@ -208,6 +211,33 @@ void main() {
       expect(dialog.bottom, lessThanOrEqualTo(kCompactWindow.height - 34));
     }),
   );
+
+  for (final (size, keyboard) in const [
+    (kCompactWindow, 336.0),
+    (Size(667, 375), 200.0),
+  ]) {
+    testWidgets(
+      '${size.width.toInt()}×${size.height.toInt()}：鍵盤收起前後位置不變，也不溢出',
+      (tester) => withAppRootHandlers(() async {
+        setWindowSize(tester, size);
+        // 鍵盤蓋住底部安全區時，系統回報的 padding 為 0、viewPadding 不變。
+        tester.view
+          ..viewPadding = const FakeViewPadding(bottom: 34)
+          ..viewInsets = FakeViewPadding(bottom: keyboard);
+        await pumpView(tester, _Data.notice);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final withKeyboard = dialogRect(tester);
+
+        tester.view
+          ..padding = const FakeViewPadding(bottom: 34)
+          ..viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+
+        expect(dialogRect(tester), withKeyboard);
+      }),
+    );
+  }
 
   for (final (size, locale) in const [
     (Size(320, 480), Locale('zh', 'TW')),

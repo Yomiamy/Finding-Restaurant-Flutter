@@ -30,21 +30,32 @@ class AnnouncementView extends StatelessWidget {
       child: Semantics(
         scopesRoute: true,
         explicitChildNodes: true,
+        // 公告出現時鍵盤隨即收起：版面不避開鍵盤，否則會先偏上再往下滑。
         child: SafeArea(
-          child: Dialog(
-            constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
-            child: Padding(
-              padding: const EdgeInsets.all(ThemeSize.space16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Flexible(
-                    child: _AnnouncementMessage(text: state.announcement.text),
-                  ),
-                  const SizedBox(height: ThemeSize.space16),
-                  _AnnouncementActions(state: state, onLaunchUri: onLaunchUri),
-                ],
+          maintainBottomViewPadding: true,
+          child: MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: Dialog(
+              constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
+              child: Padding(
+                padding: const EdgeInsets.all(ThemeSize.space16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: _AnnouncementMessage(
+                        text: state.announcement.text,
+                      ),
+                    ),
+                    const SizedBox(height: ThemeSize.space16),
+                    _AnnouncementActions(
+                      state: state,
+                      onLaunchUri: onLaunchUri,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
