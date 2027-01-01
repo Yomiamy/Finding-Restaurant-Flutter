@@ -11,7 +11,7 @@ import 'announcement_state.dart';
 class AnnouncementBloc extends Bloc<AnnouncementEvent, AnnouncementState> {
   AnnouncementBloc({required AnnouncementRepository repository})
     : _repository = repository,
-      super(const AnnouncementHidden()) {
+      super(const AnnouncementState()) {
     on<AnnouncementCheckRequested>(_onCheckRequested);
     on<AnnouncementDismissed>(_onDismissed);
   }
@@ -22,20 +22,13 @@ class AnnouncementBloc extends Bloc<AnnouncementEvent, AnnouncementState> {
     AnnouncementCheckRequested event,
     Emitter<AnnouncementState> emit,
   ) async {
-    final current = state;
-    if (current is AnnouncementVisible) {
-      emit(AnnouncementVisible(current.announcement, isChecking: true));
-    }
+    emit(AnnouncementState(announcement: state.announcement, isChecking: true));
     AnnouncementEntity? announcement;
     try {
       announcement = await _repository.check();
     } finally {
       // 任何意外都要離開「檢查中」，否則阻擋畫面的按鈕會永久停用。
-      emit(
-        announcement == null
-            ? const AnnouncementHidden()
-            : AnnouncementVisible(announcement),
-      );
+      emit(AnnouncementState(announcement: announcement));
     }
   }
 
@@ -43,10 +36,7 @@ class AnnouncementBloc extends Bloc<AnnouncementEvent, AnnouncementState> {
     AnnouncementDismissed event,
     Emitter<AnnouncementState> emit,
   ) {
-    final current = state;
-    if (current is! AnnouncementVisible || current.announcement.isBlocking) {
-      return;
-    }
-    emit(const AnnouncementHidden());
+    if (state.announcement?.isBlocking ?? true) return;
+    emit(const AnnouncementState());
   }
 }

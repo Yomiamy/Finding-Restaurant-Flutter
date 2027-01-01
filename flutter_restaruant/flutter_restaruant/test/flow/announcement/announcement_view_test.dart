@@ -18,15 +18,10 @@ class _MockAnnouncementBloc
     implements AnnouncementBloc {}
 
 class _Data {
-  static const notice = AnnouncementVisible(
-    AnnouncementEntity(text: '系統維護中', isBlocking: false),
-  );
-  static const blocking = AnnouncementVisible(
-    AnnouncementEntity(text: '請更新到最新版本', isBlocking: true),
-  );
-  static const checking = AnnouncementVisible(
-    AnnouncementEntity(text: '請更新到最新版本', isBlocking: true),
-    isChecking: true,
+  static const notice = AnnouncementEntity(text: '系統維護中', isBlocking: false);
+  static const blocking = AnnouncementEntity(
+    text: '請更新到最新版本',
+    isBlocking: true,
   );
   static final longText = '很長的公告文字，中英文寫在同一則。' * 60;
 }
@@ -38,14 +33,19 @@ void main() {
 
   Future<void> pumpView(
     WidgetTester tester,
-    AnnouncementVisible state, {
+    AnnouncementEntity announcement, {
+    bool isChecking = false,
     Future<bool> Function(Uri uri)? onLaunchUri,
   }) => tester.pumpWidget(
     MaterialApp(
       builder: appRootBuilder,
       home: BlocProvider<AnnouncementBloc>.value(
         value: bloc,
-        child: AnnouncementView(state: state, onLaunchUri: onLaunchUri),
+        child: AnnouncementView(
+          announcement: announcement,
+          isChecking: isChecking,
+          onLaunchUri: onLaunchUri,
+        ),
       ),
     ),
   );
@@ -55,7 +55,7 @@ void main() {
     (tester) => withAppRootHandlers(() async {
       await pumpView(tester, _Data.notice);
 
-      expect(find.text(_Data.notice.announcement.text), findsOneWidget);
+      expect(find.text(_Data.notice.text), findsOneWidget);
       expect(
         tester.getSemantics(find.text(S.current.announcement_title)),
         isSemantics(namesRoute: true, isHeader: true),
@@ -66,7 +66,7 @@ void main() {
 
       await pumpView(tester, _Data.blocking);
 
-      expect(find.text(_Data.blocking.announcement.text), findsOneWidget);
+      expect(find.text(_Data.blocking.text), findsOneWidget);
       expect(find.text(S.current.announcement_close), findsNothing);
       await tester.tap(find.text(S.current.announcement_recheck));
       verify(() => bloc.add(const AnnouncementCheckRequested())).called(1);
@@ -142,7 +142,7 @@ void main() {
 
         expect(attempts, attempt);
         expect(failed.hitTestable(), findsOneWidget);
-        expect(find.text(_Data.notice.announcement.text), findsOneWidget);
+        expect(find.text(_Data.notice.text), findsOneWidget);
 
         // 等提示消失，下一輪的斷言才不會撿到上一則。
         await tester.pump(const Duration(seconds: 4));
@@ -156,7 +156,7 @@ void main() {
   testWidgets(
     '檢查中時重新檢查按鈕停用',
     (tester) => withAppRootHandlers(() async {
-      await pumpView(tester, _Data.checking);
+      await pumpView(tester, _Data.blocking, isChecking: true);
 
       final button = tester.widget<OutlinedButton>(
         find.widgetWithText(OutlinedButton, S.current.announcement_recheck),
@@ -193,9 +193,7 @@ void main() {
         ..viewPadding = safeArea;
       await pumpView(
         tester,
-        AnnouncementVisible(
-          AnnouncementEntity(text: _Data.longText, isBlocking: false),
-        ),
+        AnnouncementEntity(text: _Data.longText, isBlocking: false),
       );
 
       final dialog = dialogRect(tester);
@@ -250,9 +248,7 @@ void main() {
           var launches = 0;
           await pumpView(
             tester,
-            AnnouncementVisible(
-              AnnouncementEntity(text: _Data.longText, isBlocking: isBlocking),
-            ),
+            AnnouncementEntity(text: _Data.longText, isBlocking: isBlocking),
             onLaunchUri: (_) async {
               launches++;
               return true;

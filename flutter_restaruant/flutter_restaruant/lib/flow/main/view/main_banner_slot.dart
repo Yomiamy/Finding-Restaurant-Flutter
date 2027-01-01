@@ -39,7 +39,7 @@ class _MainBannerSlotState extends State<MainBannerSlot> {
   Widget build(BuildContext context) {
     // 可為 null：測試單獨掛載廣告位時祖先沒有這個 bloc，視為沒有公告。
     final isAnnouncing = context.select<AnnouncementBloc?, bool>(
-      (bloc) => bloc?.state is AnnouncementVisible,
+      (bloc) => bloc?.state.announcement != null,
     );
     return SafeArea(
       top: false,

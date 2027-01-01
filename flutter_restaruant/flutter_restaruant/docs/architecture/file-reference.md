@@ -202,7 +202,7 @@
 | [`lib/flow/signinup/view/auth_failure_l10n_extension.dart`](../../lib/flow/signinup/view/auth_failure_l10n_extension.dart) | `AuthFailureL10n` | 將 `AuthFailureReason` 領域錯誤列舉映射為本地化 SnackBar 錯誤文字的擴充。 |
 | [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：進主頁時的檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效，只隱藏到下次冷啟動。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
 | [`lib/flow/announcement/bloc/announcement_event.dart`](../../lib/flow/announcement/bloc/announcement_event.dart) | `AnnouncementEvent`<br>`AnnouncementCheckRequested`<br>`AnnouncementDismissed` | 公告事件定義（sealed，`Equatable`）。 |
-| [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState`<br>`AnnouncementHidden` / `AnnouncementVisible` | 公告狀態（sealed）；`AnnouncementVisible` 帶公告內容與 `isChecking`（重新檢查中）。 |
+| [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState` | 公告狀態：`announcement`（`null` 表示不顯示）與 `isChecking`（檢查中）。 |
 | [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的 `Dialog`（寬度上限 480，高度隨內容）：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。 |
 | [`lib/flow/announcement/view/announcement_dialog.dart`](../../lib/flow/announcement/view/announcement_dialog.dart) | `AnnouncementDialog` | `showDialog` 的內容：依 `AnnouncementBloc` 顯示 `AnnouncementView`，不再需要時自行關閉；返回鍵等同「關閉」，阻擋時不解除。 |
 

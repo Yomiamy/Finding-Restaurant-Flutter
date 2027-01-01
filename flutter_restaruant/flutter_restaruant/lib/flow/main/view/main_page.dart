@@ -85,7 +85,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   Widget build(BuildContext context) =>
       BlocListener<AnnouncementBloc, AnnouncementState>(
         listenWhen: (previous, current) =>
-            previous is AnnouncementHidden && current is AnnouncementVisible,
+            previous.announcement == null && current.announcement != null,
         listener: (_, __) => _showAnnouncement(),
         child: _buildPage(context),
       );
@@ -97,7 +97,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
     final bloc = context.read<AnnouncementBloc>();
     while (mounted &&
         (ModalRoute.of(context)?.isActive ?? false) &&
-        bloc.state is AnnouncementVisible) {
+        bloc.state.announcement != null) {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -285,7 +285,7 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
 
       if (!mounted) return;
       // 等定位時可能已跳出公告，不可讓搜尋頁蓋住它。
-      if (context.read<AnnouncementBloc>().state is AnnouncementVisible) return;
+      if (context.read<AnnouncementBloc>().state.announcement != null) return;
 
       autocompleteBloc = AutocompleteBloc(
         repository: getIt<YelpAutocompleteRepository>(),

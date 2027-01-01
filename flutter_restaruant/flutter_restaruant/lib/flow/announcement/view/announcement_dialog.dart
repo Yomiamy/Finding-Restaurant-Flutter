@@ -21,16 +21,21 @@ class AnnouncementDialog extends StatelessWidget {
         context.read<AnnouncementBloc>().add(const AnnouncementDismissed());
       },
       child: BlocConsumer<AnnouncementBloc, AnnouncementState>(
-        listenWhen: (_, current) => current is AnnouncementHidden,
+        listenWhen: (_, current) => current.announcement == null,
         listener: (context, _) {
           // 已被其他流程關掉、還在播放退場動畫時不再 pop，否則會關到底下的頁面。
           if (ModalRoute.of(context)?.isCurrent ?? false) {
             Navigator.of(context).pop();
           }
         },
-        builder: (_, state) => switch (state) {
-          AnnouncementVisible() => AnnouncementView(state: state),
-          AnnouncementHidden() => const SizedBox.shrink(),
+        builder: (_, state) {
+          final announcement = state.announcement;
+          // 關閉後、退場動畫播完前。
+          if (announcement == null) return const SizedBox.shrink();
+          return AnnouncementView(
+            announcement: announcement,
+            isChecking: state.isChecking,
+          );
         },
       ),
     );
