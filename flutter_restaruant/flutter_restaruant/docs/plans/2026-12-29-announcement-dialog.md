@@ -3,7 +3,7 @@
 > 建立日期：2026-12-29
 > 關聯規格：[`docs/features/2026-12-29-announcement-dialog.md`](../features/2026-12-29-announcement-dialog.md)（下稱「規格」，AC 編號沿用規格）
 > 實查基線：`main` @ `3d400228`；路徑一律相對 App 目錄
-> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除。§1、§2、§7、§8 已更新為現在的作法，追加的改動見 §10；§3 至 §6、§9 與附錄是初版的紀錄，僅供參考
+> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除。§1 至 §3、§7、§8 已更新為現在的作法，追加的改動見 §10；§4 至 §6、§9 與附錄是初版的紀錄，僅供參考
 > 估值：**S**（3 個程式檔、4 個測試檔、3 份文件）
 > 原型驗證：本計畫的所有 diff 都在 repo 外的暫存副本跑過，結果見 §6
 
@@ -52,15 +52,20 @@
 
 ## 3. 焦點與返回鍵
 
-`_restoreFocus` 與 `_syncBackEntry` **不改**。原本的 `Visibility` 內部就是用 `ExcludeFocus` 擋焦點，切換時機與現在完全相同。
+焦點完全交給 `showDialog` 的路由處理，專案內沒有相關程式；返回鍵只有 `AnnouncementDialog` 的 `PopScope` 一處。
 
-| 時機 | 發生的事 |
-| --- | --- |
-| 公告出現 | listener 先呼叫 `_syncBackEntry` 接管返回鍵；接著重建，`ExcludeFocus` 開啟，底下的輸入框失去焦點、鍵盤收起；公告的 `FocusScope(autofocus: true)` 取得焦點 |
-| 顯示期間換頁（AC-5） | 新路由加入時會要求焦點（SDK `widgets/routes.dart:1692`）。`ExcludeFocus` 開啟時，底下任何節點的要求都會被忽略（`widgets/focus_manager.dart:544`）。`_syncBackEntry` 照常把返回鍵改註冊到新路由 |
-| 公告關閉（AC-7） | listener 取消註冊返回鍵，並**排到下一幀**才呼叫 `_restoreFocus`。這一幀先把 `ExcludeFocus` 關掉，下一步要求焦點才會成功。原型確認：不等下一幀會讓焦點復原失敗 |
+| 時機 | 發生的事 | 由誰負責 |
+| --- | --- | --- |
+| 公告出現 | 對話框路由取得焦點（SDK `widgets/routes.dart:1690-1695`），底下的輸入框失去焦點、鍵盤收起 | Flutter |
+| 顯示期間按 Tab | 只在對話框路由的焦點範圍內移動（AC-5） | Flutter |
+| 按返回鍵或返回手勢（AC-4） | `PopScope(canPop: false)` 攔下，改送出 `AnnouncementDismissed`。公告由 bloc 移除後關閉；阻擋時 bloc 忽略這個事件，對話框留著 | `AnnouncementDialog`、`AnnouncementBloc` |
+| 顯示期間換頁（AC-3） | 點推播或其他流程把對話框關掉時，`MainPage._showAnnouncement()` 的迴圈立刻重開，新的對話框重新取得焦點 | `MainPage` |
+| 公告關閉（AC-7） | 對話框 `pop` 自己，焦點回到底下頁面原本的輸入框，鍵盤重新出現，輸入內容保留 | Flutter |
 
-`ExcludeFocus` 必須一直留在樹上，只切換 `excluding`，不要改成「有公告才包一層」，否則樹的結構會跟著變。
+- **關閉前要確認 `isCurrent`**：對話框已被其他流程關掉、還在播放退場動畫時，bloc 若剛好解除公告，再 `pop` 一次會關到底下的頁面。
+- **測試**：焦點與鍵盤由「在其他頁打字時出現」驗證，返回鍵由公告、阻擋各一個案例驗證，`isCurrent` 由「退場動畫未完就解除」驗證，都在 `main_page_announcement_test.dart`。Tab 的範圍與返回手勢是框架行為，沒有另外測試。
+
+初版的 `AnnouncementGate` 掛在 Navigator 之上，必須自行以 `ExcludeFocus` 排除焦點、註冊返回鍵、在關閉後復原焦點；這些程式已隨 Gate 一起刪除。
 
 ---
 
