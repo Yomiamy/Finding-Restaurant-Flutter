@@ -15,7 +15,6 @@ class _Data {
 void main() {
   late _MockAnnouncementRepository repo;
   late AnnouncementBloc bloc;
-  AnnouncementState? stateWhenRecorded;
 
   setUp(() => repo = _MockAnnouncementRepository());
 
@@ -78,25 +77,7 @@ void main() {
 
   group('AnnouncementBloc 關閉', () {
     blocTest<AnnouncementBloc, AnnouncementState>(
-      '關閉公告：先隱藏，再記錄文字',
-      setUp: () => when(() => repo.markDismissed(any())).thenAnswer((_) async {
-        stateWhenRecorded = bloc.state;
-      }),
-      build: buildBloc,
-      seed: () => const AnnouncementVisible(_Data.notice),
-      act: (bloc) => bloc.add(const AnnouncementDismissed()),
-      expect: () => const [AnnouncementHidden()],
-      verify: (_) {
-        verify(() => repo.markDismissed(_Data.notice.text)).called(1);
-        expect(stateWhenRecorded, const AnnouncementHidden());
-      },
-    );
-
-    blocTest<AnnouncementBloc, AnnouncementState>(
-      '關閉紀錄寫入失敗：畫面維持隱藏，不外拋',
-      setUp: () => when(
-        () => repo.markDismissed(any()),
-      ).thenAnswer((_) async => throw Exception('write failed')),
+      '關閉公告：隱藏',
       build: buildBloc,
       seed: () => const AnnouncementVisible(_Data.notice),
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
@@ -104,12 +85,11 @@ void main() {
     );
 
     blocTest<AnnouncementBloc, AnnouncementState>(
-      '阻擋狀態下收到關閉事件：不變更狀態、不記錄',
+      '阻擋狀態下收到關閉事件：不變更狀態',
       build: buildBloc,
       seed: () => const AnnouncementVisible(_Data.blocking),
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
       expect: () => const <AnnouncementState>[],
-      verify: (_) => verifyNever(() => repo.markDismissed(any())),
     );
 
     blocTest<AnnouncementBloc, AnnouncementState>(
@@ -117,7 +97,6 @@ void main() {
       build: buildBloc,
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
       expect: () => const <AnnouncementState>[],
-      verify: (_) => verifyNever(() => repo.markDismissed(any())),
     );
   });
 }

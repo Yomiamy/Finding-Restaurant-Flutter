@@ -68,7 +68,7 @@
 | [`lib/domain/entities/restaurant_coordinates_entity.dart`](../../lib/domain/entities/restaurant_coordinates_entity.dart) | `RestaurantCoordinatesEntity` | 經緯度座標。 |
 | [`lib/domain/entities/restaurant_business_time_entity.dart`](../../lib/domain/entities/restaurant_business_time_entity.dart) | `RestaurantBusinessTimeEntity` | 單段營業時間。 |
 | [`lib/domain/entities/restaurant_hours_entity.dart`](../../lib/domain/entities/restaurant_hours_entity.dart) | `RestaurantHoursEntity` | 營業時間集合與是否營業中。 |
-| [`lib/domain/repositories/announcement_repository.dart`](../../lib/domain/repositories/announcement_repository.dart) | `AnnouncementRepository` | 啟動公告的契約（`abstract interface class`）：`check()` 回傳此刻該顯示的公告（沒有則為 null，進行中重複呼叫共用同一次抓取）、`markDismissed()` 記住最後一次關閉的文字。 |
+| [`lib/domain/repositories/announcement_repository.dart`](../../lib/domain/repositories/announcement_repository.dart) | `AnnouncementRepository` | 啟動公告的契約（`abstract interface class`）：`check()` 回傳此刻該顯示的公告（沒有則為 null，進行中重複呼叫共用同一次抓取）。 |
 | [`lib/domain/entities/announcement_entity.dart`](../../lib/domain/entities/announcement_entity.dart) | `AnnouncementEntity` | 一則要顯示的公告：文字與是否阻擋（`isBlocking` 時不可關閉）。 |
 
 ### 3. 資料層 — 契約實作與外部來源 (`lib/data_layer/`)
@@ -90,7 +90,7 @@
 | [`lib/data_layer/repositories/ugc_note_repo.dart`](../../lib/data_layer/repositories/ugc_note_repo.dart) | `UgcNoteRepo` | `UgcNoteRepository` 實作，委派 `UgcNoteDataSource` 讀取 Firestore 探店筆記清單。 |
 | [`lib/data_layer/repositories/food_map_repo.dart`](../../lib/data_layer/repositories/food_map_repo.dart) | `FoodMapRepo` | `FoodMapRepository` 實作，委派 `FoodMapDataSource` 存取 Firestore 共編美食地圖。 |
 | [`lib/data_layer/repositories/food_crawl_repo.dart`](../../lib/data_layer/repositories/food_crawl_repo.dart) | `FoodCrawlRepo` | `FoodCrawlRepository` 實作。並行補拉 Yelp 營業時間、跳脫 XML 並串接 `FirebaseAI` 生成結構化美食巡禮行程（含 60 秒逾時與站點完整性校驗）。 |
-| [`lib/data_layer/repositories/announcement_repo.dart`](../../lib/data_layer/repositories/announcement_repo.dart) | `AnnouncementRepo` | `AnnouncementRepository` 實作。合併進行中的檢查；文字空白不顯示，抓取成功、平台有商店頁（`platformCapabilities().storeUrl`）且旗標為 true 才阻擋，其餘為可關閉公告，已關閉過的同一文字不再顯示（`SharedPreferences` 的 `dismissed_announcement`）。 |
+| [`lib/data_layer/repositories/announcement_repo.dart`](../../lib/data_layer/repositories/announcement_repo.dart) | `AnnouncementRepo` | `AnnouncementRepository` 實作。合併進行中的檢查；文字空白不顯示，抓取成功、平台有商店頁（`platformCapabilities().storeUrl`）且旗標為 true 才阻擋，其餘為可關閉公告。不記錄關閉狀態：設定沒撤下，每次冷啟動都顯示。 |
 | [`lib/data_layer/models/menu_analysis_schema.dart`](../../lib/data_layer/models/menu_analysis_schema.dart) | `menuAnalysisSchema` | Gemini API 結構化輸出 JSON Schema 規範（定義菜品清單、價格、過敏原與辣度）。 |
 | [`lib/data_layer/models/ai_foodie_schema.dart`](../../lib/data_layer/models/ai_foodie_schema.dart) | `aiFoodieResponseSchema` | Gemini 結構化輸出 JSON Schema 規範（約束 text 及 components 格式）。 |
 | [`lib/data_layer/models/review_summary_schema.dart`](../../lib/data_layer/models/review_summary_schema.dart) | `reviewSummarySchema` | Gemini 結構化輸出 JSON Schema 規範（約束 pros, cons, highlights, summary 格式）。 |
@@ -200,7 +200,7 @@
 | [`lib/flow/ai_foodie/view/comparison_matrix_card.dart`](../../lib/flow/ai_foodie/view/comparison_matrix_card.dart) | `ComparisonMatrixCard` | 橫向滑動餐廳比對卡片（支援特色標籤、評分、價格及點擊導航至詳情頁）。只有對應到真實店家的卡片可點擊；沒有評分時不顯示星等。 |
 | [`lib/flow/ai_foodie/view/decision_roulette_dialog.dart`](../../lib/flow/ai_foodie/view/decision_roulette_dialog.dart) | `DecisionRouletteDialog` | 轉盤隨機挑選對話框（視覺化動態指針、勝選呈現與再轉一次控制）。 |
 | [`lib/flow/signinup/view/auth_failure_l10n_extension.dart`](../../lib/flow/signinup/view/auth_failure_l10n_extension.dart) | `AuthFailureL10n` | 將 `AuthFailureReason` 領域錯誤列舉映射為本地化 SnackBar 錯誤文字的擴充。 |
-| [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：啟動檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效（先隱藏、再寫入關閉紀錄）。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
+| [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：啟動檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效，只隱藏到下次冷啟動。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
 | [`lib/flow/announcement/bloc/announcement_event.dart`](../../lib/flow/announcement/bloc/announcement_event.dart) | `AnnouncementEvent`<br>`AnnouncementCheckRequested`<br>`AnnouncementDismissed` | 公告事件定義（sealed，`Equatable`）。 |
 | [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState`<br>`AnnouncementHidden` / `AnnouncementVisible` | 公告狀態（sealed）；`AnnouncementVisible` 帶公告內容與 `isChecking`（重新檢查中）。 |
 | [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的 `Dialog`（寬度上限 480，高度隨內容）：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。祖先沒有 `Overlay`，不可使用依賴它的元件。 |

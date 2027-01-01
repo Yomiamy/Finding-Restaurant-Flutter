@@ -104,7 +104,6 @@ void main() {
     repo = _MockAnnouncementRepository();
     // 呼叫當下才建立：setUp 不在 FakeAsync 內，在這裡建立的 Completer 不受 pump 驅動。
     when(() => repo.check()).thenAnswer((_) => (check = Completer()).future);
-    when(() => repo.markDismissed(any())).thenAnswer((_) async {});
   });
 
   Future<void> pumpApp(
@@ -277,7 +276,6 @@ void main() {
         await back(tester);
         expect(find.byType(AnnouncementView), findsNothing);
         expect(find.text('主頁'), findsOneWidget);
-        verify(() => repo.markDismissed(_Data.notice.text)).called(1);
 
         await back(tester);
         expect(find.text('登入頁'), findsOneWidget);

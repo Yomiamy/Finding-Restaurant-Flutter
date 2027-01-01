@@ -22,7 +22,6 @@ import 'package:flutter_restaruant/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/app_root.dart';
 
@@ -52,7 +51,6 @@ void main() {
     );
   });
   tearDownAll(getIt.reset);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   /// 平台覆蓋與全域錯誤 handler 都要在測試本體內還原。
   Future<void> runOn(
@@ -165,6 +163,22 @@ void main() {
         await pumpFrames(tester);
         expect(find.byType(AnnouncementView), findsNothing);
         expect(find.byType(SignInPage), findsOneWidget);
+      });
+    });
+
+    testWidgets('關閉公告後重新啟動，設定沒撤下就再次顯示', (tester) async {
+      await runOn(TargetPlatform.android, () async {
+        await pumpApp(tester, TargetPlatform.android);
+        await pumpFrames(tester);
+        await tester.tap(find.text(S.current.announcement_close));
+        await pumpFrames(tester);
+        expect(find.byType(AnnouncementView), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpApp(tester, TargetPlatform.android);
+        await pumpFrames(tester);
+
+        expect(find.text(_Data.text), findsOneWidget);
       });
     });
 

@@ -47,7 +47,7 @@
     │     └─ [debug] registerSharedPreferencesSource()
     │     （後續依序啟動 FirebaseAppCheck.activate、unawaited(getIt<AnnouncementRepository>().check())、FcmManager().init()；
     │       任一環節拋錯由 catch 記錄 Logger().e，不阻斷後續 runApp。
-    │       check() 不等待，這個 catch 接不到它的例外：抓取與讀取關閉紀錄失敗由 AiModelConfig、AnnouncementRepo 自行記錄。
+    │       check() 不等待，這個 catch 接不到它的例外：抓取失敗由 AiModelConfig 自行記錄。
     │       第一幀由 AnnouncementBloc 再次檢查，進行中則共用同一次抓取）
     │
     └─ 5. runApp(const FindingRestaruantApp())
