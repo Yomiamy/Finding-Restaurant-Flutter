@@ -132,7 +132,7 @@ Future.wait([
 
 `appRootBuilder` 最內層的 `ScrollConfiguration(AppScrollBehavior)` 包住 Navigator，讓所有捲動元件都能用滑鼠拖曳。它位於 `MaterialApp`／`CupertinoApp` 自帶的 `ScrollConfiguration` 之下，捲動元件取用最近一層，因此兩個分支都生效；不需在 `MaterialAppData.scrollBehavior` 另外指定。
 
-`BlocProvider<AnnouncementBloc>` 掛在 Navigator 之上，主頁重建後仍記得這次啟動已關閉過公告。它在第一次被主頁讀取時才建立並檢查；`MainPage` 收到公告後以 `showDialog` 開啟 `AnnouncementDialog`，對話框被換頁或其他流程的 `pop` 關掉時重新開啟，因此登入頁不會顯示公告。
+`BlocProvider<AnnouncementBloc>` 掛在 Navigator 之上，主頁重建後仍記得這次啟動已關閉過公告。它在第一次被主頁讀取時才建立並檢查；`MainPage` 收到公告後以 `showDialog` 開啟 `AnnouncementDialog`，點推播或重新登入會重建主頁，由新的主頁再次顯示。沒有進過主頁就不會檢查，因此啟動後停在登入頁時不會顯示公告。
 
 ---
 

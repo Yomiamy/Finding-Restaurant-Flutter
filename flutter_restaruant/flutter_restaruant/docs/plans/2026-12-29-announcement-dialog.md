@@ -20,7 +20,7 @@
 | 螢幕閱讀器 | 同上 | `ModalBarrier`（內含 `BlockSemantics`） | `showDialog` |
 | 鍵盤焦點 | `Visibility`（內含 `ExcludeFocus`） | 直接使用 `ExcludeFocus` | `showDialog` |
 | 返回鍵 | Gate 註冊 `PopEntry` | 同左 | `AnnouncementDialog` 的 `PopScope` |
-| 換頁後仍顯示 | 不受換頁影響 | 同左 | 主頁重新開啟對話框 |
+| 換頁後仍顯示 | 不受換頁影響 | 同左 | 主頁重建後由新的主頁顯示 |
 | 避免被較晚換頁的動作蓋住 | 不需要，公告在 Navigator 之上 | 同左 | 搜尋：等完定位後若有公告就不打開。側邊選單：點擊當下就換頁，不再延後一幀 |
 | 關閉 | 狀態改變後直接移除 | 同左 | `AnnouncementDialog` 在公告消失時 `pop` 自己 |
 | 狀態 | sealed：`AnnouncementHidden`／`AnnouncementVisible` | 同左 | 單一 `AnnouncementState`：`announcement`（`null` 表示不顯示）、`isChecking` |
@@ -59,11 +59,11 @@
 | 公告出現 | 對話框路由取得焦點（SDK `widgets/routes.dart:1690-1695`），底下的輸入框失去焦點、鍵盤收起 | Flutter |
 | 顯示期間按 Tab | 只在對話框路由的焦點範圍內移動（AC-5） | Flutter |
 | 按返回鍵或返回手勢（AC-4） | `PopScope(canPop: false)` 攔下，改送出 `AnnouncementDismissed`。公告由 bloc 移除後關閉；阻擋時 bloc 忽略這個事件，對話框留著 | `AnnouncementDialog`、`AnnouncementBloc` |
-| 顯示期間換頁（AC-3） | 點推播或其他流程把對話框關掉時，`MainPage._showAnnouncement()` 的迴圈立刻重開，新的對話框重新取得焦點 | `MainPage` |
+| 顯示期間換頁（AC-3） | 點推播會清掉舊主頁與對話框，新的主頁在 `initState` 後重新顯示，新的對話框取得焦點。換頁動畫期間新舊主頁並存，舊主頁以 `isActive` 排除，不會多開一個 | `MainPage` |
 | 公告關閉（AC-7） | 對話框 `pop` 自己，焦點回到底下頁面原本的輸入框，鍵盤重新出現，輸入內容保留 | Flutter |
 
-- **關閉前要確認 `isCurrent`**：對話框已被其他流程關掉、還在播放退場動畫時，bloc 若剛好解除公告，再 `pop` 一次會關到底下的頁面。
-- **測試**：焦點與鍵盤由「在其他頁打字時出現」驗證，返回鍵由公告、阻擋各一個案例驗證，`isCurrent` 由「退場動畫未完就解除」驗證，都在 `main_page_announcement_test.dart`。Tab 的範圍與返回手勢是框架行為，沒有另外測試。
+- **關閉前要確認 `isCurrent`**：重新檢查途中點推播時，換頁動畫期間新舊對話框並存。此時若解除公告，兩個都會收到通知，只有最上層的可以 `pop`，否則會多關掉一頁。
+- **測試**：焦點與鍵盤由「在其他頁打字時出現」驗證，返回鍵由公告、阻擋各一個案例驗證，`isActive` 與 `isCurrent` 由兩個「點推播、換頁動畫未完」的案例驗證，都在 `main_page_announcement_test.dart`。Tab 的範圍與返回手勢是框架行為，沒有另外測試。
 
 初版的 `AnnouncementGate` 掛在 Navigator 之上，必須自行以 `ExcludeFocus` 排除焦點、註冊返回鍵、在關閉後復原焦點；這些程式已隨 Gate 一起刪除。
 
@@ -381,10 +381,11 @@ Console 的參數與條件設定沿用原計畫 §9.3，使用只符合測試 bu
 | `30574873` | 公告顯示時不打開搜尋 | 等定位期間出現阻擋，搜尋頁會蓋在上面，重新檢查解除後對話框無法關閉 |
 | `1967cd4d` | 側邊選單在點擊當下換頁；對話框維持用 `pop` 關閉，刪除 `buildWhen` | 從來源避免被蓋住，對話框就一定在最上層。`buildWhen` 讓 `Hidden` 分支永遠走不到 |
 | `15d1a872` | `AnnouncementState` 改為單一類別 | 只有兩個欄位，比照 `AiFoodieState`，省去型別判斷 |
+| `be954ede` | `_showAnnouncement` 不再以迴圈重開對話框 | 只有公告被其他流程 `pop` 關掉時才用得到，實際上幾乎不會發生（規格 §5） |
 
 **測試**：`announcement_gate_test.dart` 已刪除，改由 `test/flow/main/view/main_page_announcement_test.dart` 涵蓋主頁的顯示、換頁、點推播、登出、返回鍵、重新檢查、搜尋與側邊選單。
 
-**結果**：`flutter analyze` 零 issue，`flutter test` 1015 項全數通過。實機驗證（§7）尚未執行。
+**結果**：`flutter analyze` 零 issue，`flutter test` 1014 項全數通過。實機驗證（§7）尚未執行。
 
 ---
 
