@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_restaruant/app/di/di_barrel.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
@@ -18,6 +19,9 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockAnnouncementRepository extends Mock
     implements AnnouncementRepository {}
+
+class _MockAutocompleteRepository extends Mock
+    implements YelpAutocompleteRepository {}
 
 class _MockMainBloc extends MockBloc<MainEvent, MainState>
     implements MainBloc {}
@@ -275,6 +279,60 @@ void main() {
     expect(find.byType(AnnouncementView), findsNothing);
     expect(find.byType(MainPage), findsOneWidget);
   });
+
+  testWidgets('阻擋：重新檢查途中被其他頁蓋住再解除，離開該頁後不殘留', (tester) async {
+    await pumpApp(tester);
+    await goToMainPage(tester);
+    await completeCheck(tester, _Data.blocking);
+    await tester.tap(find.text(S.current.announcement_recheck));
+    await tester.pump();
+    unawaited(
+      navigatorKey.currentState?.pushNamed(RestaurantDetailPage.routeName),
+    );
+    await tester.pumpAndSettle();
+
+    await completeCheck(tester, null);
+    expect(find.text('詳情頁'), findsOneWidget);
+
+    navigatorKey.currentState?.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AnnouncementView), findsNothing);
+    expect(find.byType(MainPage), findsOneWidget);
+  });
+
+  for (final (name, announcement) in [('沒有公告', null), ..._Data.both]) {
+    testWidgets('點搜尋後等定位時檢查完成（$name）：有公告就不打開搜尋', (tester) async {
+      // 定位沒有回應，由主頁的 2 秒逾時接手。
+      const geolocator = MethodChannel('flutter.baseflow.com/geolocator');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        geolocator,
+        (_) => Completer<Object?>().future,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(geolocator, null));
+      getIt.registerSingleton<YelpAutocompleteRepository>(
+        _MockAutocompleteRepository(),
+      );
+      await pumpApp(tester);
+      await goToMainPage(tester);
+      await tester.tap(find.byKey(const Key('main_page_search_button')));
+      await completeCheck(tester, announcement);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      final hasAnnouncement = announcement != null;
+      expect(
+        find.byType(TextField),
+        hasAnnouncement ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byType(AnnouncementView).hitTestable(),
+        hasAnnouncement ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('在其他頁打字時出現：鍵盤收起，關閉後內容與焦點都還在', (tester) async {
     await pumpApp(tester);

@@ -284,6 +284,8 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
       }
 
       if (!mounted) return;
+      // 等定位時可能已跳出公告，不可讓搜尋頁蓋住它。
+      if (context.read<AnnouncementBloc>().state is AnnouncementVisible) return;
 
       autocompleteBloc = AutocompleteBloc(
         repository: getIt<YelpAutocompleteRepository>(),

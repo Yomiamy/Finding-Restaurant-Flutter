@@ -23,9 +23,11 @@ class AnnouncementDialog extends StatelessWidget {
       child: BlocConsumer<AnnouncementBloc, AnnouncementState>(
         listenWhen: (_, current) => current is AnnouncementHidden,
         listener: (context, _) {
-          // 已被其他流程關掉、還在播放退場動畫時不再 pop，否則會關到底下的頁面。
-          if (ModalRoute.of(context)?.isCurrent ?? false) {
-            Navigator.of(context).pop();
+          // 只移除自己：上面可能蓋著其他頁，pop 會關錯。
+          // 已被其他流程關掉、還在播放退場動畫時 isActive 為 false。
+          final route = ModalRoute.of(context);
+          if (route != null && route.isActive) {
+            Navigator.of(context).removeRoute(route);
           }
         },
         // 退場動畫期間保留原內容。
