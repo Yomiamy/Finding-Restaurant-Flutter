@@ -198,18 +198,6 @@ void main() {
         expect(find.text(announcement.text).hitTestable(), findsOneWidget);
       });
 
-      testWidgets('被其他流程 pop 掉會重開，底下頁面不變', (tester) async {
-        await pumpApp(tester);
-        await goToMainPage(tester);
-        await completeCheck(tester, announcement);
-
-        navigatorKey.currentState?.pop();
-        await tester.pumpAndSettle();
-
-        expect(find.text(announcement.text), findsOneWidget);
-        expect(find.byType(MainPage), findsOneWidget);
-      });
-
       testWidgets('登出回登入頁時不留在登入頁，重新進主頁再顯示', (tester) async {
         await pumpApp(tester);
         await goToMainPage(tester);
@@ -266,19 +254,43 @@ void main() {
     expect(find.byType(MainPage), findsOneWidget);
   });
 
-  testWidgets('阻擋：重新檢查途中被 pop、退場動畫未完就解除，不會多關掉主頁', (tester) async {
+  /// 點推播重建主頁，停在換頁動畫途中：新舊主頁同時存在。
+  Future<void> startRebuildingMainPage(WidgetTester tester) async {
+    unawaited(
+      navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        MainPage.routeName,
+        (_) => false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(MainPage, skipOffstage: false), findsNWidgets(2));
+  }
+
+  testWidgets('點推播換頁途中公告出現：只顯示一個', (tester) async {
+    await pumpApp(tester);
+    await goToMainPage(tester);
+    await startRebuildingMainPage(tester);
+
+    await completeCheck(tester, _Data.notice);
+    expect(find.byType(AnnouncementDialog), findsOneWidget);
+
+    await tapAndSettle(tester, S.current.announcement_close);
+    expect(find.byType(AnnouncementDialog), findsNothing);
+    expect(find.byType(MainPage), findsOneWidget);
+  });
+
+  testWidgets('阻擋：重新檢查途中點推播，換頁動畫未完就解除，不會多關掉主頁', (tester) async {
     await pumpApp(tester);
     await goToMainPage(tester);
     await completeCheck(tester, _Data.blocking);
     await tester.tap(find.text(S.current.announcement_recheck));
     await tester.pump();
+    await startRebuildingMainPage(tester);
 
-    navigatorKey.currentState?.pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 20));
     await completeCheck(tester, null);
 
-    expect(find.byType(AnnouncementView), findsNothing);
+    expect(find.byType(AnnouncementDialog), findsNothing);
     expect(find.byType(MainPage), findsOneWidget);
   });
 

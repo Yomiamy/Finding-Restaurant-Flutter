@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
@@ -90,22 +92,19 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
         child: _buildPage(context),
       );
 
-  /// 顯示公告，直到 bloc 不再需要它。
-  ///
-  /// 對話框可能被其他流程的 pop 或換頁關掉，此時重開；本頁已被移除則交給新的主頁。
-  Future<void> _showAnnouncement() async {
-    final bloc = context.read<AnnouncementBloc>();
-    while (mounted &&
-        (ModalRoute.of(context)?.isActive ?? false) &&
-        bloc.state.announcement != null) {
-      await showDialog<void>(
+  void _showAnnouncement() {
+    if (context.read<AnnouncementBloc>().state.announcement == null) return;
+    // 點推播換頁的動畫期間新舊主頁並存，只由新的主頁顯示。
+    if (!(ModalRoute.of(context)?.isActive ?? false)) return;
+    unawaited(
+      showDialog<void>(
         context: context,
         barrierDismissible: false,
         // 安全區由 AnnouncementView 處理。
         useSafeArea: false,
         builder: (_) => const AnnouncementDialog(),
-      );
-    }
+      ),
+    );
   }
 
   Widget _buildPage(BuildContext context) {

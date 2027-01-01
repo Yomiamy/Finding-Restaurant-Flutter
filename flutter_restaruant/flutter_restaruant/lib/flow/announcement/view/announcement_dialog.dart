@@ -23,7 +23,7 @@ class AnnouncementDialog extends StatelessWidget {
       child: BlocConsumer<AnnouncementBloc, AnnouncementState>(
         listenWhen: (_, current) => current.announcement == null,
         listener: (context, _) {
-          // 已被其他流程關掉、還在播放退場動畫時不再 pop，否則會關到底下的頁面。
+          // 點推播換頁的動畫期間新舊對話框並存，舊的不可 pop，否則會多關掉一頁。
           if (ModalRoute.of(context)?.isCurrent ?? false) {
             Navigator.of(context).pop();
           }
