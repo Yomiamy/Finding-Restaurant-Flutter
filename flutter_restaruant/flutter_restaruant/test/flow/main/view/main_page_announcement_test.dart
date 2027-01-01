@@ -9,6 +9,7 @@ import 'package:flutter_restaruant/domain/domain_barrel.dart';
 import 'package:flutter_restaruant/features/component/component_barrel.dart';
 import 'package:flutter_restaruant/features/utils/utils_barrel.dart';
 import 'package:flutter_restaruant/flow/announcement/announcement_barrel.dart';
+import 'package:flutter_restaruant/flow/favor/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/main/bloc/bloc_barrel.dart';
 import 'package:flutter_restaruant/flow/main/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/restaurant/view/view_barrel.dart';
@@ -76,6 +77,7 @@ void main() {
             value: mainBloc,
             child: const MainPage(),
           ),
+          FavorPage.routeName: (_) => const Scaffold(body: Text('收藏頁')),
           RestaurantDetailPage.routeName: (_) => const Scaffold(
             body: Column(children: [Text('詳情頁'), TextField()]),
           ),
@@ -280,42 +282,53 @@ void main() {
     expect(find.byType(MainPage), findsOneWidget);
   });
 
-  testWidgets('阻擋：重新檢查途中被其他頁蓋住再解除，離開該頁後不殘留', (tester) async {
+  testWidgets('點側邊選單的同時公告出現：選單頁在底下，公告在最上層', (tester) async {
     await pumpApp(tester);
     await goToMainPage(tester);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(S.current.favorite_stores));
+    await completeCheck(tester, _Data.blocking);
+
+    expect(find.text('收藏頁'), findsOneWidget);
+    expect(find.text(_Data.blocking.text).hitTestable(), findsOneWidget);
+  });
+
+  /// 進主頁後點搜尋；定位沒有回應，由主頁的 2 秒逾時接手。
+  Future<void> tapSearchWithPendingLocation(WidgetTester tester) async {
+    const geolocator = MethodChannel('flutter.baseflow.com/geolocator');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      geolocator,
+      (_) => Completer<Object?>().future,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(geolocator, null));
+    getIt.registerSingleton<YelpAutocompleteRepository>(
+      _MockAutocompleteRepository(),
+    );
+    await pumpApp(tester);
+    await goToMainPage(tester);
+    await tester.tap(find.byKey(const Key('main_page_search_button')));
+  }
+
+  testWidgets('阻擋：重新檢查途中定位逾時，搜尋不打開，解除後回到主頁', (tester) async {
+    await tapSearchWithPendingLocation(tester);
     await completeCheck(tester, _Data.blocking);
     await tester.tap(find.text(S.current.announcement_recheck));
-    await tester.pump();
-    unawaited(
-      navigatorKey.currentState?.pushNamed(RestaurantDetailPage.routeName),
-    );
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
     await completeCheck(tester, null);
-    expect(find.text('詳情頁'), findsOneWidget);
 
-    navigatorKey.currentState?.pop();
-    await tester.pumpAndSettle();
     expect(find.byType(AnnouncementView), findsNothing);
+    expect(find.byType(TextField), findsNothing);
     expect(find.byType(MainPage), findsOneWidget);
   });
 
   for (final (name, announcement) in [('沒有公告', null), ..._Data.both]) {
     testWidgets('點搜尋後等定位時檢查完成（$name）：有公告就不打開搜尋', (tester) async {
-      // 定位沒有回應，由主頁的 2 秒逾時接手。
-      const geolocator = MethodChannel('flutter.baseflow.com/geolocator');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        geolocator,
-        (_) => Completer<Object?>().future,
-      );
-      addTearDown(() => messenger.setMockMethodCallHandler(geolocator, null));
-      getIt.registerSingleton<YelpAutocompleteRepository>(
-        _MockAutocompleteRepository(),
-      );
-      await pumpApp(tester);
-      await goToMainPage(tester);
-      await tester.tap(find.byKey(const Key('main_page_search_button')));
+      await tapSearchWithPendingLocation(tester);
       await completeCheck(tester, announcement);
       expect(find.byType(TextField), findsNothing);
 
