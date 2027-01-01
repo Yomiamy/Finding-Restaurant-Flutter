@@ -3,58 +3,55 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../domain/entities/entities_barrel.dart';
 import '../../../features/foundation/extension/extension_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../bloc/announcement_bloc.dart';
 import '../bloc/announcement_event.dart';
-import '../bloc/announcement_state.dart';
 
-/// 公告與阻擋共用的全螢幕版面。
-///
-/// 掛在 Navigator 之上，祖先沒有 `Overlay`：不可使用 tooltip、`SelectableText`、
-/// `TextField`、下拉選單、`showDialog` 或 `Navigator.of`。
+/// 公告與阻擋共用的對話框版面。
 class AnnouncementView extends StatelessWidget {
-  const AnnouncementView({super.key, required this.state, this.onLaunchUri});
+  const AnnouncementView({
+    super.key,
+    required this.announcement,
+    this.isChecking = false,
+    this.onLaunchUri,
+  });
 
-  final AnnouncementVisible state;
+  final AnnouncementEntity announcement;
+
+  /// 重新檢查進行中。
+  final bool isChecking;
 
   /// 未提供時以外部 App 開啟。
   final Future<bool> Function(Uri uri)? onLaunchUri;
 
   @override
   Widget build(BuildContext context) {
-    return FocusScope(
-      autofocus: true,
-      child: Material(
-        color: context.colorScheme.surface,
-        child: Semantics(
-          scopesRoute: true,
-          explicitChildNodes: true,
-          child: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
-                child: Padding(
-                  padding: const EdgeInsets.all(ThemeSize.space16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _AnnouncementMessage(
-                          text: state.announcement.text,
-                        ),
-                      ),
-                      const SizedBox(height: ThemeSize.space16),
-                      _AnnouncementActions(
-                        state: state,
-                        onLaunchUri: onLaunchUri,
-                      ),
-                    ],
-                  ),
+    // 公告出現時鍵盤隨即收起：版面不避開鍵盤，否則會先偏上再往下滑。
+    return SafeArea(
+      maintainBottomViewPadding: true,
+      child: MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: Dialog(
+          constraints: const BoxConstraints(maxWidth: ThemeSize.size480),
+          child: Padding(
+            padding: const EdgeInsets.all(ThemeSize.space16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(child: _AnnouncementMessage(text: announcement.text)),
+                const SizedBox(height: ThemeSize.space16),
+                _AnnouncementActions(
+                  isBlocking: announcement.isBlocking,
+                  isChecking: isChecking,
+                  onLaunchUri: onLaunchUri,
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -95,9 +92,14 @@ class _AnnouncementMessage extends StatelessWidget {
 }
 
 class _AnnouncementActions extends StatelessWidget {
-  const _AnnouncementActions({required this.state, this.onLaunchUri});
+  const _AnnouncementActions({
+    required this.isBlocking,
+    required this.isChecking,
+    this.onLaunchUri,
+  });
 
-  final AnnouncementVisible state;
+  final bool isBlocking;
+  final bool isChecking;
   final Future<bool> Function(Uri uri)? onLaunchUri;
 
   @override
@@ -132,10 +134,10 @@ class _AnnouncementActions extends StatelessWidget {
           ),
           const SizedBox(height: ThemeSize.space10),
         ],
-        if (state.announcement.isBlocking)
+        if (isBlocking)
           OutlinedButton(
             style: secondaryStyle,
-            onPressed: state.isChecking
+            onPressed: isChecking
                 ? null
                 : () => context.read<AnnouncementBloc>().add(
                     const AnnouncementCheckRequested(),

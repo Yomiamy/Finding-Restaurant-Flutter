@@ -15,7 +15,6 @@ class _Data {
 void main() {
   late _MockAnnouncementRepository repo;
   late AnnouncementBloc bloc;
-  AnnouncementState? stateWhenRecorded;
 
   setUp(() => repo = _MockAnnouncementRepository());
 
@@ -26,12 +25,14 @@ void main() {
 
   group('AnnouncementBloc 檢查', () {
     blocTest<AnnouncementBloc, AnnouncementState>(
-      '檢查結果為 null 時維持 Hidden',
+      '檢查結果為 null 時不顯示',
       setUp: () => stubCheck(null),
       build: buildBloc,
       act: (bloc) => bloc.add(const AnnouncementCheckRequested()),
-      // bloc 的第一次 emit 即使等於初始狀態也會送出。
-      expect: () => const [AnnouncementHidden()],
+      expect: () => const [
+        AnnouncementState(isChecking: true),
+        AnnouncementState(),
+      ],
     );
 
     blocTest<AnnouncementBloc, AnnouncementState>(
@@ -39,22 +40,28 @@ void main() {
       setUp: () => stubCheck(_Data.notice),
       build: buildBloc,
       act: (bloc) => bloc.add(const AnnouncementCheckRequested()),
-      expect: () => const [AnnouncementVisible(_Data.notice)],
+      expect: () => const [
+        AnnouncementState(isChecking: true),
+        AnnouncementState(announcement: _Data.notice),
+      ],
     );
 
     for (final (name, result, expected) in const [
-      ('仍阻擋', _Data.blocking, AnnouncementVisible(_Data.blocking)),
-      ('改為公告', _Data.notice, AnnouncementVisible(_Data.notice)),
-      ('解除', null, AnnouncementHidden()),
+      ('仍阻擋', _Data.blocking, AnnouncementState(announcement: _Data.blocking)),
+      ('改為公告', _Data.notice, AnnouncementState(announcement: _Data.notice)),
+      ('解除', null, AnnouncementState()),
     ]) {
       blocTest<AnnouncementBloc, AnnouncementState>(
         '重新檢查：先進入檢查中，再依結果更新（$name）',
         setUp: () => stubCheck(result),
         build: buildBloc,
-        seed: () => const AnnouncementVisible(_Data.blocking),
+        seed: () => const AnnouncementState(announcement: _Data.blocking),
         act: (bloc) => bloc.add(const AnnouncementCheckRequested()),
         expect: () => [
-          const AnnouncementVisible(_Data.blocking, isChecking: true),
+          const AnnouncementState(
+            announcement: _Data.blocking,
+            isChecking: true,
+          ),
           expected,
         ],
       );
@@ -66,11 +73,11 @@ void main() {
         () => repo.check(),
       ).thenAnswer((_) async => throw StateError('boom')),
       build: buildBloc,
-      seed: () => const AnnouncementVisible(_Data.blocking),
+      seed: () => const AnnouncementState(announcement: _Data.blocking),
       act: (bloc) => bloc.add(const AnnouncementCheckRequested()),
       // handler 拋錯時 bloc_test 不會等 expect 的斷言，狀態要在 errors 內檢查。
       errors: () {
-        expect(bloc.state, const AnnouncementHidden());
+        expect(bloc.state, const AnnouncementState());
         return [isA<StateError>()];
       },
     );
@@ -78,38 +85,19 @@ void main() {
 
   group('AnnouncementBloc 關閉', () {
     blocTest<AnnouncementBloc, AnnouncementState>(
-      '關閉公告：先隱藏，再記錄文字',
-      setUp: () => when(() => repo.markDismissed(any())).thenAnswer((_) async {
-        stateWhenRecorded = bloc.state;
-      }),
+      '關閉公告：隱藏',
       build: buildBloc,
-      seed: () => const AnnouncementVisible(_Data.notice),
+      seed: () => const AnnouncementState(announcement: _Data.notice),
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
-      expect: () => const [AnnouncementHidden()],
-      verify: (_) {
-        verify(() => repo.markDismissed(_Data.notice.text)).called(1);
-        expect(stateWhenRecorded, const AnnouncementHidden());
-      },
+      expect: () => const [AnnouncementState()],
     );
 
     blocTest<AnnouncementBloc, AnnouncementState>(
-      '關閉紀錄寫入失敗：畫面維持隱藏，不外拋',
-      setUp: () => when(
-        () => repo.markDismissed(any()),
-      ).thenAnswer((_) async => throw Exception('write failed')),
+      '阻擋狀態下收到關閉事件：不變更狀態',
       build: buildBloc,
-      seed: () => const AnnouncementVisible(_Data.notice),
-      act: (bloc) => bloc.add(const AnnouncementDismissed()),
-      expect: () => const [AnnouncementHidden()],
-    );
-
-    blocTest<AnnouncementBloc, AnnouncementState>(
-      '阻擋狀態下收到關閉事件：不變更狀態、不記錄',
-      build: buildBloc,
-      seed: () => const AnnouncementVisible(_Data.blocking),
+      seed: () => const AnnouncementState(announcement: _Data.blocking),
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
       expect: () => const <AnnouncementState>[],
-      verify: (_) => verifyNever(() => repo.markDismissed(any())),
     );
 
     blocTest<AnnouncementBloc, AnnouncementState>(
@@ -117,7 +105,6 @@ void main() {
       build: buildBloc,
       act: (bloc) => bloc.add(const AnnouncementDismissed()),
       expect: () => const <AnnouncementState>[],
-      verify: (_) => verifyNever(() => repo.markDismissed(any())),
     );
   });
 }

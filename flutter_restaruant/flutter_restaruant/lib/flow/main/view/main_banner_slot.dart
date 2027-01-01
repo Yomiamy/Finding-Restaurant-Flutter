@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/di/di_barrel.dart';
 import '../../../features/component/component_barrel.dart';
 import '../../../features/foundation/style/style_barrel.dart';
+import '../../announcement/announcement_barrel.dart';
 import '../bloc/bloc_barrel.dart';
 import 'main_content_tracker.dart';
 
@@ -11,8 +12,7 @@ import 'main_content_tracker.dart';
 ///
 /// 畫面有餐廳列表或地圖時顯示 [BannerAD]；載入中、錯誤頁、空列表時
 /// 不建立廣告，只保留同樣 50dp 高的空白，內容出現時版面不會跳動。
-/// 整頁被全螢幕畫面蓋住（[Visibility.of] 為 false）時同樣移除廣告，
-/// 不在看不見的地方放送。
+/// 公告或阻擋顯示期間同樣移除廣告，不在遮罩後面放送。
 class MainBannerSlot extends StatefulWidget {
   static const Key placeholderKey = Key('main_banner_placeholder');
 
@@ -37,13 +37,16 @@ class _MainBannerSlotState extends State<MainBannerSlot> {
 
   @override
   Widget build(BuildContext context) {
-    final isVisible = Visibility.of(context);
+    // 可為 null：測試單獨掛載廣告位時祖先沒有這個 bloc，視為沒有公告。
+    final isAnnouncing = context.select<AnnouncementBloc?, bool>(
+      (bloc) => bloc?.state.announcement != null,
+    );
     return SafeArea(
       top: false,
       child: BlocConsumer<MainBloc, MainState>(
         listener: (context, state) => widget.contentTracker.update(state),
         builder: (context, state) =>
-            isVisible && widget.contentTracker.hasContent(state)
+            !isAnnouncing && widget.contentTracker.hasContent(state)
             ? BannerAD(adState: getIt<BannerADState>())
             : const SizedBox(
                 key: MainBannerSlot.placeholderKey,

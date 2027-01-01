@@ -13,7 +13,6 @@ import 'package:flutter_restaruant/features/component/component_barrel.dart';
 import 'package:flutter_restaruant/features/foundation/style/style_barrel.dart';
 import 'package:flutter_restaruant/features/manager/manager_barrel.dart';
 import 'package:flutter_restaruant/flow/main/bloc/bloc_barrel.dart';
-import 'package:flutter_restaruant/flow/main/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/restaurant/bloc/bloc_barrel.dart'
     show RestaurantDetailBloc;
 import 'package:flutter_restaruant/flow/restaurant/view/view_barrel.dart';
@@ -25,6 +24,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/app_root.dart';
+import '../../../helpers/main_page.dart';
 import '../../../helpers/window_size.dart';
 
 class _RecordingMainBloc extends Bloc<MainEvent, MainState>
@@ -154,7 +154,10 @@ void main() {
         RestaurantDetailPage.routeName: (_) =>
             const Scaffold(body: Text('DetailRouteStub')),
       },
-      home: BlocProvider<MainBloc>.value(value: bloc, child: const MainPage()),
+      home: BlocProvider<MainBloc>.value(
+        value: bloc,
+        child: mainPageWithoutAnnouncement(),
+      ),
     );
   }
 

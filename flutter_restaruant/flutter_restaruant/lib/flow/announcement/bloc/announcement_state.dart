@@ -2,23 +2,12 @@ import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/entities_barrel.dart';
 
-sealed class AnnouncementState extends Equatable {
-  const AnnouncementState();
+final class AnnouncementState extends Equatable {
+  const AnnouncementState({this.announcement, this.isChecking = false});
 
-  @override
-  List<Object?> get props => [];
-}
+  /// 目前要顯示的公告；`null` 表示不顯示。
+  final AnnouncementEntity? announcement;
 
-final class AnnouncementHidden extends AnnouncementState {
-  const AnnouncementHidden();
-}
-
-final class AnnouncementVisible extends AnnouncementState {
-  const AnnouncementVisible(this.announcement, {this.isChecking = false});
-
-  final AnnouncementEntity announcement;
-
-  /// 重新檢查進行中。
   final bool isChecking;
 
   @override

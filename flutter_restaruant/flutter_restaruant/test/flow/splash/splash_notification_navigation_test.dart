@@ -22,6 +22,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/app_root.dart';
+import '../../helpers/main_page.dart';
 
 class _MockSignInRepository extends Mock implements SignInRepository {}
 
@@ -114,7 +115,7 @@ void main() {
             ),
             MainPage.routeName: (_) => BlocProvider<MainBloc>.value(
               value: mainBloc,
-              child: const MainPage(),
+              child: mainPageWithoutAnnouncement(),
             ),
             RestaurantDetailPage.routeName: (context) {
               final args =

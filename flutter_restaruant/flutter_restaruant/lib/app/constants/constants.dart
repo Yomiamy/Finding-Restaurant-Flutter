@@ -17,7 +17,6 @@ class Constants {
   static const prefKeyAccountInfo = 'account_info';
   static const prefKeyBiometricAuthSetting = 'biometric_auth_setting';
   static const prefKeyGuestMode = 'guest_mode';
-  static const prefKeyDismissedAnnouncement = 'dismissed_announcement';
 
   /// [Store]
   static const storeAndroidUrl =

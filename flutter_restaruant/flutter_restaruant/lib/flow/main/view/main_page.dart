@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
@@ -11,6 +13,7 @@ import '../../../features/manager/manager_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../../../models/model_barrel.dart';
+import '../../announcement/announcement_barrel.dart';
 import '../../autocomplete/autocomplete_barrel.dart';
 import '../../favor/view/view_barrel.dart';
 import '../../filter/view/view_barrel.dart';
@@ -70,6 +73,9 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
     );
 
     handleNotificationData();
+    // 主頁重建（點推播、重新登入）時公告可能已在顯示中。排在推播換頁之後，
+    // 公告才會在詳情頁之上。
+    context.runAfterFrame(_showAnnouncement);
   }
 
   @override
@@ -78,7 +84,30 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocListener<AnnouncementBloc, AnnouncementState>(
+        listenWhen: (previous, current) =>
+            previous.announcement == null && current.announcement != null,
+        listener: (_, __) => _showAnnouncement(),
+        child: _buildPage(context),
+      );
+
+  void _showAnnouncement() {
+    if (context.read<AnnouncementBloc>().state.announcement == null) return;
+    // 點推播換頁的動畫期間新舊主頁並存，只由新的主頁顯示。
+    if (!(ModalRoute.of(context)?.isActive ?? false)) return;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        // 安全區由 AnnouncementView 處理。
+        useSafeArea: false,
+        builder: (_) => const AnnouncementDialog(),
+      ),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final isExpanded = context.isExpandedWidth;
     final isMasterDetail = isExpanded && _isListMode;
     final selected = _selectedRestaurant;
@@ -254,6 +283,8 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
       }
 
       if (!mounted) return;
+      // 等定位時可能已跳出公告，不可讓搜尋頁蓋住它。
+      if (context.read<AnnouncementBloc>().state.announcement != null) return;
 
       autocompleteBloc = AutocompleteBloc(
         repository: getIt<YelpAutocompleteRepository>(),

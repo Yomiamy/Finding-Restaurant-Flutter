@@ -1,26 +1,34 @@
 import 'dart:async';
 
+import 'package:bloc_test/bloc_test.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_restaruant/api/dto/ai_model_config.dart';
 import 'package:flutter_restaruant/app/di/di_barrel.dart';
 import 'package:flutter_restaruant/data_layer/repositories/repositories_barrel.dart';
 import 'package:flutter_restaruant/domain/domain_barrel.dart';
+import 'package:flutter_restaruant/features/component/component_barrel.dart';
 import 'package:flutter_restaruant/flow/announcement/announcement_barrel.dart';
+import 'package:flutter_restaruant/flow/main/bloc/bloc_barrel.dart';
+import 'package:flutter_restaruant/flow/main/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/signinup/view/view_barrel.dart';
 import 'package:flutter_restaruant/flow/splash/view/view_barrel.dart';
 import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_restaruant/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/app_root.dart';
 
 class _MockRemoteConfig extends Mock implements FirebaseRemoteConfig {}
+
+class _MockMainBloc extends MockBloc<MainEvent, MainState>
+    implements MainBloc {}
 
 class _Data {
   static const text = '系統維護中';
@@ -43,7 +51,6 @@ void main() {
     );
   });
   tearDownAll(getIt.reset);
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   /// 平台覆蓋與全域錯誤 handler 都要在測試本體內還原。
   Future<void> runOn(
@@ -74,6 +81,40 @@ void main() {
     }
   }
 
+  /// 清空堆疊進主頁。不走 `routesTable`：真實的 `MainBloc` 會呼叫定位與 FCM。
+  Future<void> goToMainPage(WidgetTester tester) async {
+    final mainBloc = _MockMainBloc();
+    whenListen(
+      mainBloc,
+      const Stream<MainState>.empty(),
+      initialState: const Success(
+        summaryInfos: [RestaurantEntity(id: '1', name: 'Restaurant')],
+      ),
+    );
+    unawaited(
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => BlocProvider<MainBloc>.value(
+            value: mainBloc,
+            child: const MainPage(),
+          ),
+        ),
+        (_) => false,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(find.byType(MainPage), findsOneWidget);
+  }
+
+  setUp(() {
+    getIt.pushNewScope();
+    // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
+    getIt.registerSingleton<BannerADState>(
+      BannerADState(Completer<InitializationStatus>().future),
+    );
+  });
+  tearDown(getIt.popScope);
+
   group('Remote Config 有公告', () {
     setUp(() {
       rc = _MockRemoteConfig();
@@ -96,6 +137,7 @@ void main() {
 
           await pumpApp(tester, platform);
           await pumpFrames(tester);
+          await goToMainPage(tester);
 
           expect(
             find.byType(
@@ -110,7 +152,7 @@ void main() {
       });
     }
 
-    testWidgets('啟動前的抓取進行中：Splash 照常換到登入頁，完成後公告出現，且只抓一次', (tester) async {
+    testWidgets('停在登入頁時不顯示；進主頁後等抓取完成才出現，且只抓一次', (tester) async {
       await runOn(TargetPlatform.android, () async {
         // 在測試本體內建立，tester.pump 才推得動。
         final fetch = Completer<bool>();
@@ -119,9 +161,10 @@ void main() {
 
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
-
         expect(find.byType(SplashPage), findsNothing);
         expect(find.byType(SignInPage), findsOneWidget);
+
+        await goToMainPage(tester);
         expect(find.byType(AnnouncementView), findsNothing);
 
         fetch.complete(true);
@@ -140,6 +183,7 @@ void main() {
         addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
+        await goToMainPage(tester);
 
         await tester.tap(find.text(S.current.announcement_open_store));
         await pumpFrames(tester);
@@ -147,13 +191,73 @@ void main() {
           find.text(S.current.announcement_open_store_failed).hitTestable(),
           findsOneWidget,
         );
+        expect(
+          find.semantics.byLabel(S.current.announcement_open_store_failed),
+          findsOne,
+        );
 
         await tester.binding.handlePopRoute();
         await pumpFrames(tester);
         expect(find.byType(AnnouncementView), findsNothing);
-        expect(find.byType(SignInPage), findsOneWidget);
+        expect(find.byType(MainPage), findsOneWidget);
       });
     });
+
+    testWidgets('關閉公告後重新啟動，設定沒撤下就再次顯示', (tester) async {
+      await runOn(TargetPlatform.android, () async {
+        await pumpApp(tester, TargetPlatform.android);
+        await pumpFrames(tester);
+        await goToMainPage(tester);
+        await tester.tap(find.text(S.current.announcement_close));
+        await pumpFrames(tester);
+        expect(find.byType(AnnouncementView), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpApp(tester, TargetPlatform.android);
+        await pumpFrames(tester);
+        await goToMainPage(tester);
+
+        expect(find.text(_Data.text), findsOneWidget);
+      });
+    });
+
+    for (final (name, blocking) in const [('公告', ''), ('阻擋', 'true')]) {
+      testWidgets('$name顯示期間移除主頁橫幅並保留空白，消失後恢復', (tester) async {
+        await runOn(TargetPlatform.android, () async {
+          when(
+            () => rc.getString('announcement_blocking'),
+          ).thenReturn(blocking);
+          final fetch = Completer<bool>();
+          when(() => rc.fetchAndActivate()).thenAnswer((_) => fetch.future);
+          await pumpApp(tester, TargetPlatform.android);
+          await pumpFrames(tester);
+          await goToMainPage(tester);
+          expect(find.byType(BannerAD), findsOneWidget);
+
+          fetch.complete(true);
+          await pumpFrames(tester);
+          expect(find.text(_Data.text), findsOneWidget);
+          expect(find.byType(BannerAD), findsNothing);
+          expect(
+            tester.getSize(find.byKey(MainBannerSlot.placeholderKey)).height,
+            50,
+          );
+
+          // 阻擋不能關閉，改成撤下公告後重新檢查。
+          when(() => rc.getString('announcement_text')).thenReturn('');
+          await tester.tap(
+            find.text(
+              blocking.isEmpty
+                  ? S.current.announcement_close
+                  : S.current.announcement_recheck,
+            ),
+          );
+          await pumpFrames(tester);
+          expect(find.byType(AnnouncementView), findsNothing);
+          expect(find.byType(BannerAD), findsOneWidget);
+        });
+      });
+    }
   });
 
   testWidgets('Firebase 未初始化時不顯示任何畫面、不拋錯', (tester) async {
@@ -163,10 +267,9 @@ void main() {
 
       await pumpApp(tester, TargetPlatform.android);
       await pumpFrames(tester);
+      await goToMainPage(tester);
 
-      expect(find.byType(AnnouncementGate), findsOneWidget);
       expect(find.byType(AnnouncementView), findsNothing);
-      expect(find.byType(SignInPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

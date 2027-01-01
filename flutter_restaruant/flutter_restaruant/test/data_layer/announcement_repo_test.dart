@@ -8,13 +8,11 @@ import 'package:flutter_restaruant/data_layer/repositories/repositories_barrel.d
 import 'package:flutter_restaruant/domain/entities/entities_barrel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockRemoteConfig extends Mock implements FirebaseRemoteConfig {}
 
 class _Data {
   static const text = '系統維護中';
-  static const changedText = '系統維護中（12/27）';
   static const notice = AnnouncementEntity(text: text, isBlocking: false);
   static const blocking = AnnouncementEntity(text: text, isBlocking: true);
 }
@@ -33,7 +31,6 @@ void main() {
   });
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     rc = _MockRemoteConfig();
     when(() => rc.getString(any())).thenReturn('');
     when(() => rc.setConfigSettings(any())).thenAnswer((_) async {});
@@ -91,13 +88,6 @@ void main() {
       expect(await repo.check(), _Data.notice);
     });
 
-    test('抓取失敗、上次的旗標是阻擋、該文字已關閉過時回傳 null', () async {
-      stubRemote(blocking: 'true');
-      stubFetchFailure();
-      await repo.markDismissed(_Data.text);
-      expect(await repo.check(), isNull);
-    });
-
     test('上次是阻擋、這次抓到不阻擋時，不回傳阻擋', () async {
       stubRemote();
       var blocking = 'true';
@@ -110,24 +100,6 @@ void main() {
       });
 
       expect(await repo.check(), _Data.notice);
-    });
-
-    test('關閉過的文字回傳 null，文字改變後再次回傳', () async {
-      stubRemote();
-      await repo.markDismissed(_Data.text);
-      expect(await repo.check(), isNull);
-
-      stubRemote(text: _Data.changedText);
-      expect(
-        await repo.check(),
-        const AnnouncementEntity(text: _Data.changedText, isBlocking: false),
-      );
-    });
-
-    test('阻擋不受關閉紀錄影響', () async {
-      stubRemote(blocking: 'true');
-      await repo.markDismissed(_Data.text);
-      expect(await repo.check(), _Data.blocking);
     });
 
     test('Firebase 未初始化時回傳 null、不外拋', () async {

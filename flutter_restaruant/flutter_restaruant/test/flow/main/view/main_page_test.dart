@@ -19,6 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/main_page.dart';
+
 /// 只記錄派發事件、不執行任何邏輯的 MainBloc。
 ///
 /// bloc 的 `add()` 在 debug 下斷言 handler 已註冊，故以 `on<MainEvent>` 吃掉
@@ -70,7 +72,7 @@ void main() {
         supportedLocales: S.delegate.supportedLocales,
         home: BlocProvider<MainBloc>.value(
           value: bloc,
-          child: const MainPage(),
+          child: mainPageWithoutAnnouncement(),
         ),
       ),
     );
@@ -140,7 +142,7 @@ void main() {
         supportedLocales: S.delegate.supportedLocales,
         home: BlocProvider<MainBloc>.value(
           value: bloc,
-          child: const MainPage(),
+          child: mainPageWithoutAnnouncement(),
         ),
       ),
     );
@@ -179,7 +181,7 @@ void main() {
             supportedLocales: S.delegate.supportedLocales,
             home: BlocProvider<MainBloc>.value(
               value: bloc,
-              child: const MainPage(),
+              child: mainPageWithoutAnnouncement(),
             ),
           ),
         );
@@ -249,7 +251,7 @@ void main() {
             },
             home: BlocProvider<MainBloc>.value(
               value: bloc,
-              child: const MainPage(),
+              child: mainPageWithoutAnnouncement(),
             ),
           ),
         );
@@ -303,7 +305,7 @@ void main() {
           },
           home: BlocProvider<MainBloc>.value(
             value: bloc,
-            child: const MainPage(),
+            child: mainPageWithoutAnnouncement(),
           ),
         ),
       );
