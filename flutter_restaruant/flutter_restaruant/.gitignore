@@ -107,6 +107,9 @@ unlinked_spec.ds
 **/macos/Flutter/Flutter-Release.xcconfig
 **/macos/Flutter/Flutter-Profile.xcconfig
 
+# Firestore rules tests
+firestore_tests/node_modules/
+
 # Coverage
 coverage/
 
