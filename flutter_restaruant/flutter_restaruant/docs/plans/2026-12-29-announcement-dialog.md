@@ -3,7 +3,7 @@
 > 建立日期：2026-12-29
 > 關聯規格：[`docs/features/2026-12-29-announcement-dialog.md`](../features/2026-12-29-announcement-dialog.md)（下稱「規格」，AC 編號沿用規格）
 > 實查基線：`main` @ `3d400228`；路徑一律相對 App 目錄
-> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除；§1、§3 與 T1 中 Gate、焦點與返回鍵的作法僅供參考
+> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除。§1、§2、§7 已更新為現在的作法；§3 至 §6、§8 與附錄是初版的紀錄，僅供參考
 > 估值：**S**（3 個程式檔、4 個測試檔、3 份文件）
 > 原型驗證：本計畫的所有 diff 都在 repo 外的暫存副本跑過，結果見 §6
 
@@ -11,18 +11,21 @@
 
 ## 1. 作法總覽
 
-**【核心判斷】** ✅ 值得做。只換呈現方式，不動資料、規則與 bloc。
+**【核心判斷】** ✅ 值得做。原計畫只換呈現方式；2027-01-01 追加移除關閉紀錄、只在主頁顯示（規格 §2.1 第 4、5 點）。
 
-| 要擋的 | 現況由誰擋 | 改後由誰擋 |
-| --- | --- | --- |
-| 點擊 | `Visibility`（內含 `Offstage`） | `ModalBarrier(dismissible: false)` |
-| 螢幕閱讀器 | 同上 | `ModalBarrier`（內含 `BlockSemantics`） |
-| 鍵盤焦點 | `Visibility`（內含 `ExcludeFocus`） | 直接使用 `ExcludeFocus` |
-| 橫幅廣告 | `Visibility.of` | `MainBannerSlot` 讀 `AnnouncementBloc` |
+| 要處理的 | 改動前（全螢幕） | 初版（`AnnouncementGate`，已刪除） | 現在 |
+| --- | --- | --- | --- |
+| 顯示位置 | Navigator 之上，任何頁面 | 同左 | 主頁以 `showDialog` 開啟 |
+| 點擊 | `Visibility`（內含 `Offstage`） | 自行放置 `ModalBarrier(dismissible: false)` | `showDialog(barrierDismissible: false)` |
+| 螢幕閱讀器 | 同上 | `ModalBarrier`（內含 `BlockSemantics`） | `showDialog` |
+| 鍵盤焦點 | `Visibility`（內含 `ExcludeFocus`） | 直接使用 `ExcludeFocus` | `showDialog` |
+| 返回鍵 | Gate 註冊 `PopEntry` | 同左 | `AnnouncementDialog` 的 `PopScope` |
+| 換頁後仍顯示 | 不受換頁影響 | 同左 | 主頁重新開啟對話框 |
+| 橫幅廣告 | `Visibility.of` | `MainBannerSlot` 讀 `AnnouncementBloc` | 同左 |
 
 - **對話框**：用 Material 的 `Dialog`，圓角與底色取預設值，與 App 其他對話框一致。寬度上限 `ThemeSize.size480`。
-- **瀏海**：`Dialog` 本身不處理，保留原有的 `SafeArea`。
-- **遮罩色**：`ThemeColor.color8a000000`，等於 `Colors.black54`，即 `showDialog` 的預設值（Flutter SDK `material/dialog.dart` 的 `showDialog`，在 `barrierColor` 與 `dialogTheme` 都沒設定時使用；本專案沒有設定 `dialogTheme`）。
+- **瀏海**：由 `AnnouncementView` 的 `SafeArea` 處理，`showDialog` 設 `useSafeArea: false`。
+- **遮罩色**：使用 `showDialog` 的預設值，不另外指定。
 
 ---
 
@@ -32,11 +35,11 @@
 
 | 作法 | 優點 | 缺點 |
 | --- | --- | --- |
-| **A. 讀 `AnnouncementBloc?`（採用）** | 直接讀唯一的狀態來源；只改 `MainBannerSlot` 一處；既有主頁測試不必修改 | 找不到 bloc 時不會拋錯，視為沒有公告 |
+| **A. 讀 `AnnouncementBloc?`（採用）** | 直接讀唯一的狀態來源；只改 `MainBannerSlot` 一處；單獨掛載廣告位的測試不必修改 | 找不到 bloc 時不會拋錯，視為沒有公告 |
 | B. 讀 `AnnouncementBloc`（不可為 null） | 漏接時立即拋錯 | 原型實測：另有 16 個與公告無關的測試因缺少 bloc 而失敗，分布在 5 個檔案，都要補 provider |
 | C. `AnnouncementGate` 另外提供一個 `InheritedWidget` | `main` 不必認識公告的 bloc | 新增一個型別，內容與 bloc 狀態重複 |
 
-**A 的缺點不會在 App 內發生**：`AnnouncementGate` 以不可為 null 的方式讀取同一個 bloc（`announcement_gate.dart:40`），而 Navigator 就在它底下；bloc 不存在時 App 啟動就會拋錯。另外由掛載真實 App 的測試（T2）鎖住這條接線。
+**A 的缺點不會在 App 內發生**：`MainPage` 以不可為 null 的方式讀取同一個 bloc，bloc 不存在時一進主頁就會拋錯。另外由掛載真實 App 的測試（T2）鎖住這條接線。
 
 **分層**：`main` 引用 `announcement` 是表現層之間的引用，沒有碰到 Repository。`main_page.dart:14-23` 已引用其他 feature 的 barrel，做法相同。
 
@@ -334,8 +337,8 @@
 Console 的參數與條件設定沿用原計畫 §9.3，使用只符合測試 build 的條件。
 
 1. **AC-12（Android、iOS，debug build）**：冷啟動後立刻切到地圖模式，等公告出現。在遮罩上點擊、拖曳、雙指縮放，地圖不動；畫面上沒有橫幅。關閉公告後橫幅重新出現，地圖可正常操作。要用 debug build，因為它每次啟動都重新抓取；release 在 12 小時內會直接用上次的值，公告會在切到地圖前就出現。來不及切換時，把網路調慢再試。
-2. **外觀**：公告與阻擋各看一次，直向與橫向都不被瀏海或系統列遮住。另在橫向、登入頁鍵盤開著時等公告出現一次：鍵盤收起期間內容可能短暫溢出，收完後應恢復正常。
-3. **原規格 AC-20（Android、iOS，release build）**：公告 → 關閉 → 重開不再出現；改為阻擋 → 重開後被擋，返回鍵不解除；Console 改回 → 按「重新檢查」解除；其他 build 不受影響。
+2. **外觀**：公告與阻擋各看一次，直向與橫向都不被瀏海或系統列遮住。停在登入頁時不應出現公告，進主頁後才出現。另在橫向、從主頁打開可輸入的頁面並開著鍵盤時，等公告出現一次：鍵盤收起，對話框位置不變，也不溢出。
+3. **原規格 AC-20（Android、iOS，release build）**：公告 → 關閉 → 同一次啟動不再出現，重開後再次出現；改為阻擋 → 重開後被擋，返回鍵不解除；Console 改回 → 按「重新檢查」解除；其他 build 不受影響。
 4. **原規格 AC-21（macOS，Team 簽章版本）**：旗標為 `true` 時只顯示可關閉的公告；點遮罩不關閉。
 
 ---
