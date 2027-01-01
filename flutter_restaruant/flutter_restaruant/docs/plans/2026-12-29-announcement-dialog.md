@@ -3,7 +3,7 @@
 > 建立日期：2026-12-29
 > 關聯規格：[`docs/features/2026-12-29-announcement-dialog.md`](../features/2026-12-29-announcement-dialog.md)（下稱「規格」，AC 編號沿用規格）
 > 實查基線：`main` @ `3d400228`；路徑一律相對 App 目錄
-> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除。§1、§2、§7 已更新為現在的作法；§3 至 §6、§8 與附錄是初版的紀錄，僅供參考
+> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除。§1、§2、§7、§8 已更新為現在的作法，追加的改動見 §10；§3 至 §6、§9 與附錄是初版的紀錄，僅供參考
 > 估值：**S**（3 個程式檔、4 個測試檔、3 份文件）
 > 原型驗證：本計畫的所有 diff 都在 repo 外的暫存副本跑過，結果見 §6
 
@@ -21,6 +21,9 @@
 | 鍵盤焦點 | `Visibility`（內含 `ExcludeFocus`） | 直接使用 `ExcludeFocus` | `showDialog` |
 | 返回鍵 | Gate 註冊 `PopEntry` | 同左 | `AnnouncementDialog` 的 `PopScope` |
 | 換頁後仍顯示 | 不受換頁影響 | 同左 | 主頁重新開啟對話框 |
+| 避免被較晚換頁的動作蓋住 | 不需要，公告在 Navigator 之上 | 同左 | 搜尋：等完定位後若有公告就不打開。側邊選單：點擊當下就換頁，不再延後一幀 |
+| 關閉 | 狀態改變後直接移除 | 同左 | `AnnouncementDialog` 在公告消失時 `pop` 自己 |
+| 狀態 | sealed：`AnnouncementHidden`／`AnnouncementVisible` | 同左 | 單一 `AnnouncementState`：`announcement`（`null` 表示不顯示）、`isChecking` |
 | 橫幅廣告 | `Visibility.of` | `MainBannerSlot` 讀 `AnnouncementBloc` | 同左 |
 
 - **對話框**：用 Material 的 `Dialog`，圓角與底色取預設值，與 App 其他對話框一致。寬度上限 `ThemeSize.size480`。
@@ -332,7 +335,7 @@
 
 ---
 
-## 7. PR 前的實機驗證（使用者執行）
+## 7. 合併前的實機驗證（使用者執行）
 
 Console 的參數與條件設定沿用原計畫 §9.3，使用只符合測試 build 的條件。
 
@@ -345,9 +348,10 @@ Console 的參數與條件設定沿用原計畫 §9.3，使用只符合測試 bu
 
 ## 8. 風險與回滾
 
-- **破壞性**：沒有更動公開介面、路由、資料格式或文案。沒有公告時，底下頁面只從 `Visibility` 換成 `ExcludeFocus`，行為相同。
+- **破壞性**：沒有更動路由、Remote Config 參數或文案。`AnnouncementRepository` 移除 `markDismissed()`，`AnnouncementState` 改為單一類別，`AnnouncementView` 的參數改為 `announcement` 與 `isChecking`；這些都只在 App 內使用，引用處已全部更新。
+- **行為改變**：登入頁不再顯示公告；關閉過的公告在下次冷啟動會再出現；側邊選單的項目改為點擊當下就換頁。
 - **已接受的限制**：開啟商店失敗的提示可能暫時蓋住按鈕約 3 秒（規格 §5）。
-- **回滾**：還原本 PR 的 merge commit 即可，沒有資料遷移。
+- **回滾**：還原本 PR 的 merge commit 即可，沒有資料遷移。本機若留有先前的關閉紀錄，不再讀取，也不影響行為。
 
 ---
 
@@ -357,6 +361,25 @@ Console 的參數與條件設定沿用原計畫 §9.3，使用只符合測試 bu
 | --- | --- |
 | **subagent-driven（建議）** | 同一個 session 依序派發 T1 → T2 → T3，每個任務完成後審查。任務少且有相依，這個方式最直接 |
 | parallel session | 另開 session 在 worktree 內依本計畫執行，適合想把實作與目前對話分開時。任務仍須依序 |
+
+---
+
+## 10. 2027-01-01 追加的改動
+
+初版完成後，依使用者意見與 PR #229 的 review 調整：
+
+| Commit | 改動 | 原因 |
+| --- | --- | --- |
+| `037661c8` | 鍵盤收起時對話框不位移 | 公告出現時鍵盤同時收起，版面會先偏上再往下滑 |
+| `199e46dc` | 移除關閉紀錄 | 「相同文字不再顯示」從設定看不出來 |
+| `e57972c9` | 刪除 `AnnouncementGate`，改由主頁以 `showDialog` 顯示 | 每條路徑都會進主頁，不必包住整個 Navigator |
+| `30574873` | 公告顯示時不打開搜尋 | 等定位期間出現阻擋，搜尋頁會蓋在上面，重新檢查解除後對話框無法關閉 |
+| `1967cd4d` | 側邊選單在點擊當下換頁；對話框維持用 `pop` 關閉，刪除 `buildWhen` | 從來源避免被蓋住，對話框就一定在最上層。`buildWhen` 讓 `Hidden` 分支永遠走不到 |
+| `15d1a872` | `AnnouncementState` 改為單一類別 | 只有兩個欄位，比照 `AiFoodieState`，省去型別判斷 |
+
+**測試**：`announcement_gate_test.dart` 已刪除，改由 `test/flow/main/view/main_page_announcement_test.dart` 涵蓋主頁的顯示、換頁、點推播、登出、返回鍵、重新檢查、搜尋與側邊選單。
+
+**結果**：`flutter analyze` 零 issue，`flutter test` 1015 項全數通過。實機驗證（§7）尚未執行。
 
 ---
 
