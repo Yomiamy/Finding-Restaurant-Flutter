@@ -36,19 +36,16 @@ void main() {
 
   setUp(() => bloc = _MockAnnouncementBloc());
 
-  // 版面取代 builder 的 child（Navigator）：與 App 內的掛載點一致，上方沒有 Overlay。
   Future<void> pumpView(
     WidgetTester tester,
     AnnouncementVisible state, {
     Future<bool> Function(Uri uri)? onLaunchUri,
   }) => tester.pumpWidget(
     MaterialApp(
-      builder: (context, _) => appRootBuilder(
-        context,
-        BlocProvider<AnnouncementBloc>.value(
-          value: bloc,
-          child: AnnouncementView(state: state, onLaunchUri: onLaunchUri),
-        ),
+      builder: appRootBuilder,
+      home: BlocProvider<AnnouncementBloc>.value(
+        value: bloc,
+        child: AnnouncementView(state: state, onLaunchUri: onLaunchUri),
       ),
     ),
   );
@@ -62,11 +59,6 @@ void main() {
       expect(
         tester.getSemantics(find.text(S.current.announcement_title)),
         isSemantics(namesRoute: true, isHeader: true),
-      );
-      // 少了它，螢幕閱讀器不會播報畫面名稱。
-      expect(
-        find.semantics.byPredicate((n) => n.flagsCollection.scopesRoute),
-        findsOne,
       );
       expect(find.text(S.current.announcement_recheck), findsNothing);
       await tester.tap(find.text(S.current.announcement_close));

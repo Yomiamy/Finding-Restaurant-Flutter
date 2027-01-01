@@ -5,7 +5,7 @@ import '../../../domain/repositories/repositories_barrel.dart';
 import 'announcement_event.dart';
 import 'announcement_state.dart';
 
-/// 管理目前顯示的公告：啟動檢查、重新檢查與關閉。
+/// 管理目前顯示的公告：進主頁時檢查、重新檢查與關閉。
 ///
 /// 要不要顯示、是否阻擋都由 [AnnouncementRepository] 決定，這裡不重判。
 class AnnouncementBloc extends Bloc<AnnouncementEvent, AnnouncementState> {

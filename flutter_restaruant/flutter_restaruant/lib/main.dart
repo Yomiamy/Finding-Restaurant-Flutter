@@ -128,18 +128,15 @@ class FindingRestaruantApp extends StatelessWidget {
     // 並在此注入全域 ScaffoldMessenger，確保 iOS/macOS 的 CupertinoApp
     // 分支亦具備 ScaffoldMessenger 祖先，可正常彈出 SnackBar（見 UI-9.2）；
     // 以及全域 AppScrollBehavior，啟用全平台與桌面滑鼠拖曳滾動支援。
-    // 公告掛在 Navigator 之上（換頁清不掉），並沿用這層的 Theme 與
-    // ScaffoldMessenger。
+    // 公告的 bloc 掛在 Navigator 之上：主頁重建後仍記得這次啟動已關閉過。
+    // 第一次被主頁讀取時才建立並檢查，登入頁不顯示公告。
     builder: (context, child) => appRootBuilder(
       context,
       BlocProvider<AnnouncementBloc>(
         create: (_) =>
             AnnouncementBloc(repository: getIt<AnnouncementRepository>())
               ..add(const AnnouncementCheckRequested()),
-        child: AnnouncementGate(
-          navigatorKey: navigatorKey,
-          child: child ?? const SizedBox.shrink(),
-        ),
+        child: child ?? const SizedBox.shrink(),
       ),
     ),
   );

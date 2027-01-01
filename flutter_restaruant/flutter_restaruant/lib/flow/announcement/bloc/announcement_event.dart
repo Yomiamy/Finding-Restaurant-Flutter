@@ -7,7 +7,7 @@ sealed class AnnouncementEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// 啟動時與「重新檢查」共用。
+/// 進主頁時與「重新檢查」共用。
 final class AnnouncementCheckRequested extends AnnouncementEvent {
   const AnnouncementCheckRequested();
 }

@@ -11,6 +11,7 @@ import '../../../features/manager/manager_barrel.dart';
 import '../../../features/utils/utils_barrel.dart';
 import '../../../generated/l10n.dart';
 import '../../../models/model_barrel.dart';
+import '../../announcement/announcement_barrel.dart';
 import '../../autocomplete/autocomplete_barrel.dart';
 import '../../favor/view/view_barrel.dart';
 import '../../filter/view/view_barrel.dart';
@@ -70,6 +71,9 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
     );
 
     handleNotificationData();
+    // 主頁重建（點推播、重新登入）時公告可能已在顯示中。排在推播換頁之後，
+    // 公告才會在詳情頁之上。
+    context.runAfterFrame(_showAnnouncement);
   }
 
   @override
@@ -78,7 +82,33 @@ class MainPageState extends State<MainPage> implements AppOpenADEvent {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocListener<AnnouncementBloc, AnnouncementState>(
+        listenWhen: (previous, current) =>
+            previous is AnnouncementHidden && current is AnnouncementVisible,
+        listener: (_, __) => _showAnnouncement(),
+        child: _buildPage(context),
+      );
+
+  /// 顯示公告，直到 bloc 不再需要它。
+  ///
+  /// 對話框可能被其他流程的 pop 或換頁關掉，此時重開；本頁已被移除則交給新的主頁。
+  Future<void> _showAnnouncement() async {
+    final bloc = context.read<AnnouncementBloc>();
+    while (mounted &&
+        (ModalRoute.of(context)?.isActive ?? false) &&
+        bloc.state is AnnouncementVisible) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        // 安全區由 AnnouncementView 處理。
+        useSafeArea: false,
+        builder: (_) => const AnnouncementDialog(),
+      );
+    }
+  }
+
+  Widget _buildPage(BuildContext context) {
     final isExpanded = context.isExpandedWidth;
     final isMasterDetail = isExpanded && _isListMode;
     final selected = _selectedRestaurant;

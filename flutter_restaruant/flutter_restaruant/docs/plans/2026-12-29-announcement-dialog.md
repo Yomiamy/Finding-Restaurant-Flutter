@@ -3,7 +3,7 @@
 > 建立日期：2026-12-29
 > 關聯規格：[`docs/features/2026-12-29-announcement-dialog.md`](../features/2026-12-29-announcement-dialog.md)（下稱「規格」，AC 編號沿用規格）
 > 實查基線：`main` @ `3d400228`；路徑一律相對 App 目錄
-> 狀態：待使用者確認（STAGE 0b）
+> 狀態：已實作。**2027-01-01 起改為只在主頁以 `showDialog` 顯示**（規格 §2.1 第 5 點），`AnnouncementGate` 已刪除；§1、§3 與 T1 中 Gate、焦點與返回鍵的作法僅供參考
 > 估值：**S**（3 個程式檔、4 個測試檔、3 份文件）
 > 原型驗證：本計畫的所有 diff 都在 repo 外的暫存副本跑過，結果見 §6
 

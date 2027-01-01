@@ -6,7 +6,7 @@
 - **需求來源**：`docs/brainstorm/2026-12-26-features-brainstorm.md` §10.4 E-10.2；gen-grill brief Q1–Q5 五項齊備放行
 - **優先級／估值**：P0／S
 - **發布順序**：須先於 A-10.1（Firestore 規則收緊）與 Server-side Broker 發布
-- **呈現方式更新（2026-12-29）**：公告與阻擋改以 Dialog 呈現，以 [`2026-12-29-announcement-dialog.md`](2026-12-29-announcement-dialog.md) 為準；該文件同時取消「關閉紀錄」（§3.7、AC-14 與相關敘述不再適用），其餘規則不變
+- **呈現方式更新（2026-12-29）**：公告與阻擋改以 Dialog 呈現，以 [`2026-12-29-announcement-dialog.md`](2026-12-29-announcement-dialog.md) 為準；該文件同時取消「關閉紀錄」（§3.7、AC-14 與相關敘述不再適用），並改為只在主頁檢查與顯示（§3.3、AC-7 至 AC-9 中登入頁的部分不再適用），其餘規則不變
 
 ---
 

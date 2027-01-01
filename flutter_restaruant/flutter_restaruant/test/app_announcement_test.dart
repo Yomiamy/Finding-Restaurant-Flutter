@@ -81,6 +81,40 @@ void main() {
     }
   }
 
+  /// 清空堆疊進主頁。不走 `routesTable`：真實的 `MainBloc` 會呼叫定位與 FCM。
+  Future<void> goToMainPage(WidgetTester tester) async {
+    final mainBloc = _MockMainBloc();
+    whenListen(
+      mainBloc,
+      const Stream<MainState>.empty(),
+      initialState: const Success(
+        summaryInfos: [RestaurantEntity(id: '1', name: 'Restaurant')],
+      ),
+    );
+    unawaited(
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => BlocProvider<MainBloc>.value(
+            value: mainBloc,
+            child: const MainPage(),
+          ),
+        ),
+        (_) => false,
+      ),
+    );
+    await pumpFrames(tester);
+    expect(find.byType(MainPage), findsOneWidget);
+  }
+
+  setUp(() {
+    getIt.pushNewScope();
+    // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
+    getIt.registerSingleton<BannerADState>(
+      BannerADState(Completer<InitializationStatus>().future),
+    );
+  });
+  tearDown(getIt.popScope);
+
   group('Remote Config 有公告', () {
     setUp(() {
       rc = _MockRemoteConfig();
@@ -103,6 +137,7 @@ void main() {
 
           await pumpApp(tester, platform);
           await pumpFrames(tester);
+          await goToMainPage(tester);
 
           expect(
             find.byType(
@@ -117,7 +152,7 @@ void main() {
       });
     }
 
-    testWidgets('啟動前的抓取進行中：Splash 照常換到登入頁，完成後公告出現，且只抓一次', (tester) async {
+    testWidgets('停在登入頁時不顯示；進主頁後等抓取完成才出現，且只抓一次', (tester) async {
       await runOn(TargetPlatform.android, () async {
         // 在測試本體內建立，tester.pump 才推得動。
         final fetch = Completer<bool>();
@@ -126,9 +161,10 @@ void main() {
 
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
-
         expect(find.byType(SplashPage), findsNothing);
         expect(find.byType(SignInPage), findsOneWidget);
+
+        await goToMainPage(tester);
         expect(find.byType(AnnouncementView), findsNothing);
 
         fetch.complete(true);
@@ -147,6 +183,7 @@ void main() {
         addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
+        await goToMainPage(tester);
 
         await tester.tap(find.text(S.current.announcement_open_store));
         await pumpFrames(tester);
@@ -162,7 +199,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await pumpFrames(tester);
         expect(find.byType(AnnouncementView), findsNothing);
-        expect(find.byType(SignInPage), findsOneWidget);
+        expect(find.byType(MainPage), findsOneWidget);
       });
     });
 
@@ -170,6 +207,7 @@ void main() {
       await runOn(TargetPlatform.android, () async {
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
+        await goToMainPage(tester);
         await tester.tap(find.text(S.current.announcement_close));
         await pumpFrames(tester);
         expect(find.byType(AnnouncementView), findsNothing);
@@ -177,6 +215,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpApp(tester, TargetPlatform.android);
         await pumpFrames(tester);
+        await goToMainPage(tester);
 
         expect(find.text(_Data.text), findsOneWidget);
       });
@@ -190,35 +229,9 @@ void main() {
           ).thenReturn(blocking);
           final fetch = Completer<bool>();
           when(() => rc.fetchAndActivate()).thenAnswer((_) => fetch.future);
-          // 永不完成的初始化：BannerAD 停在佔位狀態，不碰 AdMob platform channel。
-          getIt.registerSingleton<BannerADState>(
-            BannerADState(Completer<InitializationStatus>().future),
-          );
-          final mainBloc = _MockMainBloc();
-          whenListen(
-            mainBloc,
-            const Stream<MainState>.empty(),
-            initialState: const Success(
-              summaryInfos: [RestaurantEntity(id: '1', name: 'Restaurant')],
-            ),
-          );
           await pumpApp(tester, TargetPlatform.android);
           await pumpFrames(tester);
-          unawaited(
-            navigatorKey.currentState?.push(
-              MaterialPageRoute<void>(
-                builder: (_) => BlocProvider<MainBloc>.value(
-                  value: mainBloc,
-                  child: Scaffold(
-                    bottomNavigationBar: MainBannerSlot(
-                      contentTracker: MainContentTracker(),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-          await pumpFrames(tester);
+          await goToMainPage(tester);
           expect(find.byType(BannerAD), findsOneWidget);
 
           fetch.complete(true);
@@ -254,10 +267,9 @@ void main() {
 
       await pumpApp(tester, TargetPlatform.android);
       await pumpFrames(tester);
+      await goToMainPage(tester);
 
-      expect(find.byType(AnnouncementGate), findsOneWidget);
       expect(find.byType(AnnouncementView), findsNothing);
-      expect(find.byType(SignInPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

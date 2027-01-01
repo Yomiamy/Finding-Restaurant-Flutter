@@ -22,6 +22,7 @@ import 'package:flutter_restaruant/generated/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../../helpers/main_page.dart';
 import '../../../helpers/window_size.dart';
 
 class _RecordingMainBloc extends Bloc<MainEvent, MainState>
@@ -106,7 +107,7 @@ void main() {
           theme: AppThemeData.materialLight,
           home: BlocProvider<MainBloc>.value(
             value: bloc,
-            child: const MainPage(),
+            child: mainPageWithoutAnnouncement(),
           ),
         ),
       );
@@ -148,7 +149,7 @@ void main() {
           routes: stubRoutes(),
           home: BlocProvider<MainBloc>.value(
             value: bloc,
-            child: const MainPage(),
+            child: mainPageWithoutAnnouncement(),
           ),
         ),
       );
@@ -212,7 +213,7 @@ void main() {
             theme: AppThemeData.materialLight,
             home: BlocProvider<MainBloc>.value(
               value: bloc,
-              child: const MainPage(),
+              child: mainPageWithoutAnnouncement(),
             ),
           ),
         );
@@ -250,7 +251,7 @@ void main() {
           theme: AppThemeData.materialLight,
           home: BlocProvider<MainBloc>.value(
             value: bloc,
-            child: const MainPage(),
+            child: mainPageWithoutAnnouncement(),
           ),
         ),
       );
@@ -284,7 +285,7 @@ void main() {
           theme: AppThemeData.materialLight,
           home: BlocProvider<MainBloc>.value(
             value: bloc,
-            child: const MainPage(),
+            child: mainPageWithoutAnnouncement(),
           ),
         ),
       );

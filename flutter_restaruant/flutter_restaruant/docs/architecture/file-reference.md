@@ -14,7 +14,7 @@
 
 | 檔案路徑 | 關鍵類別/變數 | 單一職責 (Single Responsibility) |
 | :--- | :--- | :--- |
-| [`lib/main.dart`](../../lib/main.dart) | `main()`<br>`FindingRestaruantApp`<br>`navigatorKey`<br>`appRootBuilder` | App 入口。初始化 binding、DI、Firebase 與登入狀態後 `runApp`；`runApp` 前非阻塞呼叫 `AnnouncementRepository.check()`（同一次抓取帶回 AI 參數與 Yelp token）。組裝 `PlatformApp`（iOS/Android 雙分支）、掛載 `navigatorKey`、`navigatorObservers` 與 debug-only 的 5 連點喚起手勢。`builder:` 把公告層（`BlocProvider<AnnouncementBloc>` ＋ `AnnouncementGate`，包住 Navigator）交給 `appRootBuilder`；後者注入 `Theme`、全域 `ScaffoldMessenger` 與透明根 `Scaffold`，讓兩個分支都能顯示 SnackBar，並以 `ScrollConfiguration(AppScrollBehavior)` 讓兩個分支都能用滑鼠拖曳捲動。 |
+| [`lib/main.dart`](../../lib/main.dart) | `main()`<br>`FindingRestaruantApp`<br>`navigatorKey`<br>`appRootBuilder` | App 入口。初始化 binding、DI、Firebase 與登入狀態後 `runApp`；`runApp` 前非阻塞呼叫 `AnnouncementRepository.check()`（同一次抓取帶回 AI 參數與 Yelp token）。組裝 `PlatformApp`（iOS/Android 雙分支）、掛載 `navigatorKey`、`navigatorObservers` 與 debug-only 的 5 連點喚起手勢。`builder:` 以 `BlocProvider<AnnouncementBloc>` 包住 Navigator 再交給 `appRootBuilder`；後者注入 `Theme`、全域 `ScaffoldMessenger` 與透明根 `Scaffold`，讓兩個分支都能顯示 SnackBar，並以 `ScrollConfiguration(AppScrollBehavior)` 讓兩個分支都能用滑鼠拖曳捲動。 |
 | [`lib/app/di/injection.dart`](../../lib/app/di/injection.dart) | `getIt`<br>`setupInjection()` | GetIt 依賴注入註冊中心。以**介面為 key、實作為 value** 註冊全部 Repository、DataSource 與 Manager，全數 `registerLazySingleton`。 |
 | [`lib/features/utils/inspector/inspector.dart`](../../lib/features/utils/inspector/inspector.dart) | `inspector`<br>`registerSharedPreferencesSource()` | Debug-only 除錯工具實例與 SharedPreferences 來源註冊。`kDebugMode` 為 false 時恆為 `null`，release build 中所有引用點成為 dead code 被 tree-shaking 移除。 |
 | [`lib/features/utils/inspector/shared_preferences_source.dart`](../../lib/features/utils/inspector/shared_preferences_source.dart) | `SharedPreferencesSource` | `KeyValueBrowserSource` 介面實作，支援除錯工具之 Key-Value Storage 瀏覽與增刪改查。 |
@@ -137,7 +137,7 @@
 | [`lib/flow/main/bloc/main_bloc.dart`](../../lib/flow/main/bloc/main_bloc.dart) | `MainBloc` | 主畫面業務邏輯：搜尋、載入更多、關鍵字過濾、最愛切換、推播設定。 |
 | [`lib/flow/main/bloc/main_event.dart`](../../lib/flow/main/bloc/main_event.dart) | `MainEvent`<br>`FetchSearchInfo`<br>`FilterListByKeyword`<br>`ToggleFavor`<br>`Reset`<br>`NotificationSetup` | 主畫面事件定義（`Equatable`）。 |
 | [`lib/flow/main/bloc/main_state.dart`](../../lib/flow/main/bloc/main_state.dart) | `MainState`<br>`MainInitial` / `InProgress` / `Success` / `Failure` / `LoadMoreSuccess` / `ResetSuccess` / `ToggleFavorSuccess` | 主畫面狀態。以**具名子類別**表達互斥狀態，而非布林旗標組合。 |
-| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部 `MainBannerSlot`；持有兩者共用的 `MainContentTracker`。視窗寬 ≥ 840 時改以 `MainNavRail` 取代 Drawer，並以 `MasterDetailLayout` 在右欄內嵌餐廳詳情。 |
+| [`lib/flow/main/view/main_page.dart`](../../lib/flow/main/view/main_page.dart) | `MainPage` | 主畫面 Scaffold，組合 `MainPageContentWidget`、`DrawerWidget` 與底部 `MainBannerSlot`；持有兩者共用的 `MainContentTracker`。視窗寬 ≥ 840 時改以 `MainNavRail` 取代 Drawer，並以 `MasterDetailLayout` 在右欄內嵌餐廳詳情。也是公告的唯一檢查點：`AnnouncementBloc` 有公告時以 `showDialog` 顯示，被意外關掉時重開。 |
 | [`lib/flow/main/view/drawer_widget.dart`](../../lib/flow/main/view/drawer_widget.dart) | `DrawerWidget`<br>`mainNavItems` | 側邊導航抽屜（重設位置、我的最愛、美食地圖、探店筆記、設定）；`mainNavItems` 是 Drawer 與 `MainNavRail` 共用的導覽項目唯一來源。 |
 | [`lib/flow/main/view/main_nav_rail.dart`](../../lib/flow/main/view/main_nav_rail.dart) | `MainNavRail` | expanded（寬 ≥ 840）主頁的常駐 `NavigationRail`，項目與 Drawer 共用、全為動作、無選取態。 |
 | [`lib/flow/main/view/main_page_content_widget.dart`](../../lib/flow/main/view/main_page_content_widget.dart) | `MainPageContentWidget` | 主頁內容容器（地圖與列表模式切換呈現、載入骨架屏）；清單由 `MainContentTracker` 提供。 |
@@ -200,11 +200,11 @@
 | [`lib/flow/ai_foodie/view/comparison_matrix_card.dart`](../../lib/flow/ai_foodie/view/comparison_matrix_card.dart) | `ComparisonMatrixCard` | 橫向滑動餐廳比對卡片（支援特色標籤、評分、價格及點擊導航至詳情頁）。只有對應到真實店家的卡片可點擊；沒有評分時不顯示星等。 |
 | [`lib/flow/ai_foodie/view/decision_roulette_dialog.dart`](../../lib/flow/ai_foodie/view/decision_roulette_dialog.dart) | `DecisionRouletteDialog` | 轉盤隨機挑選對話框（視覺化動態指針、勝選呈現與再轉一次控制）。 |
 | [`lib/flow/signinup/view/auth_failure_l10n_extension.dart`](../../lib/flow/signinup/view/auth_failure_l10n_extension.dart) | `AuthFailureL10n` | 將 `AuthFailureReason` 領域錯誤列舉映射為本地化 SnackBar 錯誤文字的擴充。 |
-| [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：啟動檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效，只隱藏到下次冷啟動。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
+| [`lib/flow/announcement/bloc/announcement_bloc.dart`](../../lib/flow/announcement/bloc/announcement_bloc.dart) | `AnnouncementBloc` | 啟動公告業務邏輯：進主頁時的檢查與「重新檢查」共用同一事件；關閉只對非阻擋公告生效，只隱藏到下次冷啟動。要不要顯示、是否阻擋由 `AnnouncementRepository` 決定。 |
 | [`lib/flow/announcement/bloc/announcement_event.dart`](../../lib/flow/announcement/bloc/announcement_event.dart) | `AnnouncementEvent`<br>`AnnouncementCheckRequested`<br>`AnnouncementDismissed` | 公告事件定義（sealed，`Equatable`）。 |
 | [`lib/flow/announcement/bloc/announcement_state.dart`](../../lib/flow/announcement/bloc/announcement_state.dart) | `AnnouncementState`<br>`AnnouncementHidden` / `AnnouncementVisible` | 公告狀態（sealed）；`AnnouncementVisible` 帶公告內容與 `isChecking`（重新檢查中）。 |
-| [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的 `Dialog`（寬度上限 480，高度隨內容）：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。祖先沒有 `Overlay`，不可使用依賴它的元件。 |
-| [`lib/flow/announcement/view/announcement_gate.dart`](../../lib/flow/announcement/view/announcement_gate.dart) | `AnnouncementGate` | 掛在 Navigator 之上：有公告時以 `ModalBarrier` 擋住底下頁面的點擊與螢幕閱讀器、以 `ExcludeFocus` 擋住鍵盤焦點（底下頁面仍看得到），把 `PopEntry` 註冊到最上層路由以接管返回鍵與手勢，公告移除後復原焦點。 |
+| [`lib/flow/announcement/view/announcement_view.dart`](../../lib/flow/announcement/view/announcement_view.dart) | `AnnouncementView` | 公告與阻擋共用的 `Dialog`（寬度上限 480，高度隨內容）：標題與文字可捲動，按鈕固定在下方（有商店頁的平台顯示「前往商店」；阻擋顯示「重新檢查」，公告顯示「關閉」）。 |
+| [`lib/flow/announcement/view/announcement_dialog.dart`](../../lib/flow/announcement/view/announcement_dialog.dart) | `AnnouncementDialog` | `showDialog` 的內容：依 `AnnouncementBloc` 顯示 `AnnouncementView`，不再需要時自行關閉；返回鍵等同「關閉」，阻擋時不解除。 |
 
 ### 6. 共用元件層 (`lib/features/component/`)
 

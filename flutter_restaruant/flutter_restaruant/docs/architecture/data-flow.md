@@ -48,7 +48,7 @@
     │     （後續依序啟動 FirebaseAppCheck.activate、unawaited(getIt<AnnouncementRepository>().check())、FcmManager().init()；
     │       任一環節拋錯由 catch 記錄 Logger().e，不阻斷後續 runApp。
     │       check() 不等待，這個 catch 接不到它的例外：抓取失敗由 AiModelConfig 自行記錄。
-    │       第一幀由 AnnouncementBloc 再次檢查，進行中則共用同一次抓取）
+    │       進主頁時由 AnnouncementBloc 再次檢查，進行中則共用同一次抓取）
     │
     └─ 5. runApp(const FindingRestaruantApp())
               │
@@ -65,10 +65,7 @@
        │                │       └─ Scaffold（透明根）                          │
        │                │           └─ ScrollConfiguration                     │
        │                │               └─ BlocProvider<AnnouncementBloc>      │
-       │                │                   └─ AnnouncementGate                │
-       │                │                       ├─ Navigator（公告時排除焦點） │
-       │                │                       ├─ ModalBarrier（公告時）      │
-       │                │                       └─ AnnouncementView（公告時）  │
+       │                │                   └─ Navigator                       │
        │                └─ [debug] MagicalTap (5 連點)                         │
        └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -133,9 +130,9 @@ Future.wait([
 
 同一層也注入 `ScaffoldMessenger` 與透明根 `Scaffold`：`CupertinoApp` 不自帶 messenger，Cupertino 頁面也沒有 Material `Scaffold` 可承載 SnackBar。Android 會與 `MaterialApp` 自帶的 messenger 重疊，實際生效的是內層這個。根 `Scaffold` 設 `resizeToAvoidBottomInset: false`，鍵盤開啟時改由 `showAppSnackBar` 依 `viewInsets` 把 SnackBar 改為 floating 並上移。
 
-`appRootBuilder` 最內層的 `ScrollConfiguration(AppScrollBehavior)` 包住公告層與 Navigator，讓所有捲動元件都能用滑鼠拖曳。它位於 `MaterialApp`／`CupertinoApp` 自帶的 `ScrollConfiguration` 之下，捲動元件取用最近一層，因此兩個分支都生效；不需在 `MaterialAppData.scrollBehavior` 另外指定。
+`appRootBuilder` 最內層的 `ScrollConfiguration(AppScrollBehavior)` 包住 Navigator，讓所有捲動元件都能用滑鼠拖曳。它位於 `MaterialApp`／`CupertinoApp` 自帶的 `ScrollConfiguration` 之下，捲動元件取用最近一層，因此兩個分支都生效；不需在 `MaterialAppData.scrollBehavior` 另外指定。
 
-公告層（`BlocProvider<AnnouncementBloc>` ＋ `AnnouncementGate`）是 `builder:` 交給 `appRootBuilder` 的 `child`：位置在 Navigator 之上，換頁與清空堆疊都移除不了它，同時仍在 `Theme` 與 `ScaffoldMessenger` 之內。
+`BlocProvider<AnnouncementBloc>` 掛在 Navigator 之上，主頁重建後仍記得這次啟動已關閉過公告。它在第一次被主頁讀取時才建立並檢查；`MainPage` 收到公告後以 `showDialog` 開啟 `AnnouncementDialog`，對話框被換頁或其他流程的 `pop` 關掉時重新開啟，因此登入頁不會顯示公告。
 
 ---
 
