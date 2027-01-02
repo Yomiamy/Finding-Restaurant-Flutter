@@ -155,7 +155,7 @@ export interface SiteLocaleData {
 export const SITE_META = {
   baseUrl: 'https://findrestaurant-c80ea.web.app',
   projectId: 'findrestaurant-c80ea',
-  appVersion: '2.7.2+46',
+  appVersion: '2.7.3+47',
   repoUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter',
   releasesUrl: 'https://github.com/Yomiamy/Finding-Restaurant-Flutter/releases',
   appStoreUrl: 'https://apps.apple.com/tw/app/findrestaurant/id1490223710',
@@ -188,7 +188,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: 'Skip to main content',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.7.2+46',
+      brandSub: 'v2.7.3+47',
       links: [
         { label: 'Experience', href: '#experience' },
         { label: 'Multimodal AI', href: '#ai' },
@@ -212,7 +212,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant product preview showcasing AI Assistant, Menu Vision, and Discovery screens',
     },
     hero: {
-      badge: 'Open Source · v2.7.2+46 · Flutter + Firebase AI',
+      badge: 'Open Source · v2.7.3+47 · Flutter + Firebase AI',
       title: 'Dining discovery shaped by ',
       titleAccent: 'multimodal AI & clean craft.',
       lead: 'An engineering-first Flutter application pairing real Yelp Fusion spatial search and Cloud Firestore favorites with Gemini-powered GenUI decision canvases, menu allergen vision, and graceful Mobile/macOS capability gating.',
@@ -460,6 +460,12 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           macos: 'Gracefully Disabled',
           reason: 'AdMob supports mobile targets only; desktop workspace remains distraction-free',
         },
+        {
+          capability: 'Store Link in Announcements',
+          mobile: 'Opens App Store / Google Play',
+          macos: 'No Store Button, Always Dismissible',
+          reason: 'storeUrl is set on iOS and Android only; without it an announcement is never allowed to block the app',
+        },
       ],
       securityHeading: 'Remote Config & API Security Principles',
       securityPrinciples: [
@@ -477,7 +483,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: 'Recent Codebase Evolution (Honest Uncaptured Features)',
       evolutionBadge: 'Verified in main · Screenshots Pending',
       evolutionBody:
-        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). v2.5.0 adds collaborative Food Maps: create themed maps, invite friends with an 8-character invite code, recommend restaurants with notes, import from Favorites, and switch between list and map views. v2.7.0 adds a responsive wide-window layout: at 840 px and wider (macOS windows, iPad and tablets in landscape), the home page keeps a persistent NavigationRail, the home list, Favorites, Food Notes and Food Maps show list and details side by side, and bottom sheets open as centered dialogs. Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
+        'Recent releases on main also shipped two-column UGC Food Notes (NotesFeedPage / NoteDetailPage with 15-second video playback and location check-in summary sheets) and extended Yelp Filter controls (FilterCuisineBloc, search radius chips up to 40 km, and open-now toggle). v2.5.0 adds collaborative Food Maps: create themed maps, invite friends with an 8-character invite code, recommend restaurants with notes, import from Favorites, and switch between list and map views. v2.7.0 adds a responsive wide-window layout: at 840 px and wider (macOS windows, iPad and tablets in landscape), the home page keeps a persistent NavigationRail, the home list, Favorites, Food Notes and Food Maps show list and details side by side, and bottom sheets open as centered dialogs. v2.7.3 adds in-app announcements: a notice set in Firebase Remote Config opens as a centered dialog on the home page, and on iOS and Android it includes a Go to store button and can block use of the app until the app is updated or Check again finds the block lifted. Dedicated device screenshots for these flows are intentionally omitted here until real captures are added to doc/screenshots/.',
     },
     closing: {
       eyebrow: 'Build From Source · Open Architecture',
@@ -489,7 +495,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant — Clean Architecture Flutter Showcase',
-      versionText: 'Baseline main @ d744c9b2 · App v2.7.2+46',
+      versionText: 'Baseline main @ 1d16b115 · App v2.7.3+47',
       licenseNote: 'Static showcase hosted on Firebase Hosting (Spark). Source code available on GitHub.',
       trademarkNote:
         'Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.',
@@ -511,7 +517,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     skipToContent: '跳至主要內容',
     nav: {
       brandName: 'Find Restaurant',
-      brandSub: 'v2.7.2+46',
+      brandSub: 'v2.7.3+47',
       links: [
         { label: '核心體驗', href: '#experience' },
         { label: '多模態 AI', href: '#ai' },
@@ -535,7 +541,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       ogImageAlt: 'Find Restaurant 產品預覽圖，展示 AI 智能覓食助理、Menu Vision 與首頁探索畫面',
     },
     hero: {
-      badge: '開源專案 · v2.7.2+46 · Flutter + Firebase AI',
+      badge: '開源專案 · v2.7.3+47 · Flutter + Firebase AI',
       title: '以多模態 AI 與簡潔架構，',
       titleAccent: '重新定義日常覓食決策。',
       lead: '將即時 Yelp Fusion 空間搜尋與 Cloud Firestore 收藏清單，結合 Gemini 驅動的 GenUI 決策畫布、菜單視覺過敏原拆解與跨平台能力閘門，打造橫跨行動裝置與 macOS 桌面的工程示範級 Flutter 應用。',
@@ -783,6 +789,12 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
           macos: '優雅停用',
           reason: 'AdMob 套件僅支援行動端，桌面版保持無廣告干擾工作流',
         },
+        {
+          capability: '公告的商店連結',
+          mobile: '前往 App Store／Google Play',
+          macos: '不顯示商店按鈕，公告一律可關閉',
+          reason: 'storeUrl 僅在 iOS 與 Android 有值；沒有商店頁的平台，公告不得阻擋使用',
+        },
       ],
       securityHeading: 'Remote Config 治理與不直連 Web 的誠實原因',
       securityPrinciples: [
@@ -800,7 +812,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
       evolutionHeading: '近期主幹演進（誠實揭露尚無截圖之新能力）',
       evolutionBadge: '已合入 main · 待補拍實機截圖',
       evolutionBody:
-        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。v2.5.0 新增共編美食地圖：建立主題地圖、以 8 碼邀請碼邀請好友共編、附私房推薦短評加入餐廳、從我的最愛匯入，並可切換列表與地圖檢視。v2.7.0 新增寬視窗響應式版面：視窗寬度達 840 px 以上（macOS 視窗、iPad／平板橫向）時，主頁改為常駐 NavigationRail，主頁清單、我的最愛、探店筆記與美食地圖以清單／詳情雙欄並排，底部面板改為置中對話框。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
+        '近期 main 主幹亦已落地雙排瀑布流 UGC 探店筆記（NotesFeedPage／NoteDetailPage，支援 15 秒短影片與地點打卡摘要彈窗）以及擴充版搜尋篩選器（FilterCuisineBloc、40 公里搜尋半徑晶片與「僅看營業中」開關）。v2.5.0 新增共編美食地圖：建立主題地圖、以 8 碼邀請碼邀請好友共編、附私房推薦短評加入餐廳、從我的最愛匯入，並可切換列表與地圖檢視。v2.7.0 新增寬視窗響應式版面：視窗寬度達 840 px 以上（macOS 視窗、iPad／平板橫向）時，主頁改為常駐 NavigationRail，主頁清單、我的最愛、探店筆記與美食地圖以清單／詳情雙欄並排，底部面板改為置中對話框。v2.7.3 新增 App 內公告：在 Firebase Remote Config 設定公告後，主頁會以置中對話框顯示；iOS 與 Android 另提供「前往商店」按鈕，必要時可阻擋使用，直到更新 App，或按「重新檢查」確認已解除為止。為堅持不捏造假圖原則，本版暫於工程脈絡章節如實說明，待後續補拍實機截圖後再擴充鏡頭。',
     },
     closing: {
       eyebrow: '原始碼驅動 · 誠實開源分發',
@@ -812,7 +824,7 @@ export const SITE_DATA: Record<Locale, SiteLocaleData> = {
     },
     footer: {
       tagline: 'Find Restaurant（尋找餐廳）— Clean Architecture Flutter 產品官網',
-      versionText: '基線 main @ d744c9b2 · App v2.7.2+46',
+      versionText: '基線 main @ 1d16b115 · App v2.7.3+47',
       licenseNote: '本靜態官網託管於 Firebase Hosting（Spark 方案），完整原始碼公開於 GitHub。',
       trademarkNote:
         'Apple 和 Apple 標誌是 Apple Inc. 在美國及其他國家和地區註冊的商標。App Store 是 Apple Inc. 的服務標誌。Google Play 和 Google Play 標誌是 Google LLC 的商標。',
