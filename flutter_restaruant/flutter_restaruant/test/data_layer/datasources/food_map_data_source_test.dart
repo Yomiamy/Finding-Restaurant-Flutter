@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -306,6 +307,63 @@ void main() {
 
         final myMaps = await dataSource.fetchMyFoodMaps();
         expect(myMaps.map((m) => m.id), [created.id]);
+      },
+    );
+
+    test('keeps a member who joins between the read and the write', () async {
+      final created = await dataSource.createFoodMap(title: '週末聚餐');
+      final mapRef = fakeFirestore.collection('food_maps').doc(created.id);
+
+      // nowMsProvider runs after the transaction reads the map and before it writes.
+      final racing = FoodMapDataSource(
+        firestore: fakeFirestore,
+        uidProvider: () => 'user-b',
+        displayNameProvider: () => 'Bob',
+        nowMsProvider: () {
+          unawaited(
+            mapRef.update(<String, dynamic>{
+              'member_uids': <String>['user-a', 'user-c'],
+              'member_names.user-c': 'Carol',
+            }),
+          );
+          return clockMs += 100;
+        },
+        logger: Logger(level: Level.off),
+      );
+      await racing.joinFoodMapByInviteCode(created.inviteCode);
+
+      final data = (await mapRef.get()).data()!;
+      expect(data['member_uids'], ['user-a', 'user-c', 'user-b']);
+      expect(data['member_names'], {
+        'user-a': 'Alice',
+        'user-b': 'Bob',
+        'user-c': 'Carol',
+      });
+    });
+
+    test(
+      'returns the stored map on first join and writes nothing on rejoin',
+      () async {
+        final created = await dataSource.createFoodMap(title: '週末聚餐');
+        final mapRef = fakeFirestore.collection('food_maps').doc(created.id);
+        currentUid = 'user-b';
+        currentName = 'Bob';
+
+        final first = await dataSource.joinFoodMapByInviteCode(
+          created.inviteCode,
+        );
+        final stored = await dataSource.fetchFoodMapDetail(created.id);
+        expect(first.alreadyMember, isFalse);
+        expect(first.map, stored.map);
+        expect(first.map.memberUids.last, 'user-b');
+
+        final before = (await mapRef.get()).data();
+        final second = await dataSource.joinFoodMapByInviteCode(
+          created.inviteCode,
+        );
+        expect(second.alreadyMember, isTrue);
+        expect(second.map, stored.map);
+        expect((await mapRef.get()).data(), before);
       },
     );
 
